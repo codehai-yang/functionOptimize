@@ -83,8 +83,6 @@ public class FuntionOptimize {
     //    对每个样本进行计算找出当中最优的是个值
     public static List<Map<String, Object>> findBest(List<Map<String, Object>> radomList) {
 //       找出当中的最大值最小值
-
-
         Double minCost = (Double) ((Map<String, Object>) radomList.get(0).get("projectInfo")).get("总成本");
         Double maxCost = (Double) ((Map<String, Object>) radomList.get(0).get("projectInfo")).get("总成本");
         Double minWeight = (Double) ((Map<String, Object>) radomList.get(0).get("projectInfo")).get("回路总重量");

@@ -24,8 +24,10 @@ public class Filtration {
 //        Map<String, Object> mapFile = jsonToMap.TransJsonToMap(jsonContent);
 //        ReadProjectInfo readProjectInfo = new ReadProjectInfo();
 //        Map<String, Object> projectInfo = readProjectInfo.getProjectInfo(mapFile);
+        long l = System.currentTimeMillis();
         Filtration filtration = new Filtration();
         filtration.filtration();
+        System.out.println("耗时："+(System.currentTimeMillis()-l));
     }
 
     public Map<String, Object> filtration() throws Exception {
