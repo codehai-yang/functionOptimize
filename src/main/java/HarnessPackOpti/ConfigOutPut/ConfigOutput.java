@@ -1,0 +1,63 @@
+package HarnessPackOpti.ConfigOutPut;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.io.*;
+import java.net.URL;
+import java.util.*;
+
+import java.util.Map;
+import java.util.HashMap;
+
+public class ConfigOutput {
+
+    public static Properties resource;
+
+    public ConfigOutput() throws IOException {
+        resource = new Properties();
+        //读取resources文件夹下的HarnessOpti.properties文件
+        try (InputStream input = this.getClass().getClassLoader().getResourceAsStream("HarnessOpti.properties")) {
+            if (input != null) {
+                resource.load(input);
+            } else {
+                System.err.println("Sorry, unable to find HarnessOpti.properties");
+            }
+        } catch (Exception ex) {
+            ex.printStackTrace();
+        }
+    }
+
+    public String getConfig() throws JsonProcessingException {
+
+        Map<String, Object> configMap = new HashMap<>();
+
+        // resource.getProperty("drivingType")是字符串。例：左驾,右驾
+        // .split(",")是按逗号切割字符串后的数组。
+        // Arrays.asList()将上述数组转换为 List。例：[左驾, 右驾]
+        List<String> drivingType = Arrays.asList(resource.getProperty("drivingType").split(","));//左右驾信息
+        List<String> bodyStyle = Arrays.asList(resource.getProperty("bodyStyle").split(","));//车辆类型
+        List<String> powerType = Arrays.asList(resource.getProperty("powerType").split(","));//动力类型
+        List<String> wireType = Arrays.asList(resource.getProperty("wireType").split(","));//导线选型
+        List<String> circuitProperty = Arrays.asList(resource.getProperty("circuitProperty").split(","));//回路属性
+        configMap.put("drivingType", drivingType);
+        configMap.put("bodyStyle", bodyStyle);
+        configMap.put("powerType", powerType);
+        configMap.put("wireType", wireType);
+        configMap.put("circuitProperty", circuitProperty);
+//        System.out.println("config:" + configMap);
+
+        //将configMap转为json文件
+        ObjectMapper objectMapper = new ObjectMapper();// 创建ObjectMapper实例
+        String json = objectMapper.writeValueAsString(configMap);// 将Map转换为JSON字符串
+
+        System.out.println("配置信息：" + json);
+        return json;
+
+
+        /*
+        新增回路相关配置输出
+         */
+
+    }
+}
