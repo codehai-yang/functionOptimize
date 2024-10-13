@@ -43,6 +43,7 @@ public class ReadProjectInfo {
                 edge.put("分支终点x坐标",k.get("endXCoordinate"));
                 edge.put("分支终点y坐标",k.get("endYCoordinate"));
 
+
                 edge.put("分支名称",k.get("edgeName"));
                 edge.put("分支颜色",k.get("color"));
                 edge.put("分支公式",k.get("formula"));
