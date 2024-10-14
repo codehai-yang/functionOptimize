@@ -1,10 +1,8 @@
-package HarnessPackOpti.demo;
+package HarnessPackOpti.optimize;
 
 import HarnessPackOpti.Algorithm.GenerateTopoMatrix;
 import HarnessPackOpti.InfoRead.ReadProjectInfo;
 import HarnessPackOpti.JsonToMap;
-import HarnessPackOpti.integration.Filtration;
-import HarnessPackOpti.integration.GeneralMethod;
 import HarnessPackOpti.test.CircuitinfoOutPut;
 import HarnessPackOpti.zc.ReadWireInfoLibrary;
 import org.apache.commons.collections4.map.LinkedMap;
@@ -24,6 +22,8 @@ public class FunctionOptimize {
     public static final Integer ControllerNumber = 3;
     //    随机样本数量
     public static final Integer RandomSamleNumber = 100;
+    //    变种数量
+    public static final Integer VariantNumber = 100;
 
     public void functionOptimize(String fileStringFormat) throws Exception {
 //       首先对输入的txt文件进行处理
@@ -68,7 +68,7 @@ public class FunctionOptimize {
         }
         FunctionOptimize functionOptimize = new FunctionOptimize();
 //        创建一个字典
-        Map<String, Object> filtration = functionOptimize.filtration(projectInfo, adjacencyMatrixGraph, multiLoopAddress, elecFixedLocationLibrary, allFunctionalAssociation,pointNameList);
+        Map<String, Object> filtration = functionOptimize.filtration(projectInfo, adjacencyMatrixGraph, multiLoopAddress, elecFixedLocationLibrary, allFunctionalAssociation, pointNameList);
 //        建立初始样本群
         List<Map<String, Object>> topTenList = functionOptimize.functionOptimize(projectInfo, allFunctionalAssociation, pointNameList, filtration);
 //        对top10 进行交叉变
@@ -87,7 +87,7 @@ public class FunctionOptimize {
      * @Return
      */
 
-    public static List<Map<String, Object>> functionOptimize(Map<String, Object> projectInfo,  Map<String, Object> functionPointList, List<String> pointNameList,Map<String, Object> dictionary) throws Exception {
+    public static List<Map<String, Object>> functionOptimize(Map<String, Object> projectInfo, Map<String, Object> functionPointList, List<String> pointNameList, Map<String, Object> dictionary) throws Exception {
 //      获取素有的用电器位置信息
         List<Map<String, Object>> appPositions = (List<Map<String, Object>>) projectInfo.get("用电器信息");
 
@@ -102,16 +102,16 @@ public class FunctionOptimize {
 //     所有的功能点集合
 //        获取单个功能点的所有功能点名称
         Set<String> keySet = oneFunctionalAssociation.keySet();
-        Set<String> functionSet=new HashSet<>(keySet);
+        Set<String> functionSet = new HashSet<>(keySet);
         for (Map<String, Object> objectMap : twoFunctionalAssociation) {
-            if (objectMap.get("回路起点用电器").toString().startsWith("<")){
+            if (objectMap.get("回路起点用电器").toString().startsWith("<")) {
                 functionSet.add(objectMap.get("回路起点用电器").toString());
             }
-            if (objectMap.get("回路终点用电器").toString().startsWith("<")){
+            if (objectMap.get("回路终点用电器").toString().startsWith("<")) {
                 functionSet.add(objectMap.get("回路终点用电器").toString());
             }
         }
-        List<String> functionList =functionSet.stream().collect(Collectors.toList());
+        List<String> functionList = functionSet.stream().collect(Collectors.toList());
 //       循环一定的次数
         for (int i = 0; i < RandomSamleNumber; i++) {
             Map<String, Object> basket = findBasket(functionList, pointNameList);
@@ -129,7 +129,7 @@ public class FunctionOptimize {
                 for (String address : basketAddress) {
                     Map<String, Object> objectMap = (Map<String, Object>) basket.get(address);
                     List<String> list = (List<String>) objectMap.get("functionPoint");
-                    if (list.contains(s)){
+                    if (list.contains(s)) {
                         Map<String, Double> pointData = (Map<String, Double>) pointCost.get(objectMap.get("adress").toString());
                         costFunctionData.put("总成本", costFunctionData.get("总成本") + pointData.get("总成本"));
                         costFunctionData.put("总长度", costFunctionData.get("总长度") + pointData.get("总长度"));
@@ -148,10 +148,10 @@ public class FunctionOptimize {
                 for (String address : basketAddress) {
                     Map<String, Object> objectMap = (Map<String, Object>) basket.get(address);
                     List<String> list = (List<String>) objectMap.get("functionPoint");
-                    if (list.contains(split[0])){
+                    if (list.contains(split[0])) {
                         startPoint = objectMap.get("adress").toString();
                     }
-                    if (list.contains(split[1])){
+                    if (list.contains(split[1])) {
                         endPoint = objectMap.get("adress").toString();
                     }
                 }
@@ -169,7 +169,7 @@ public class FunctionOptimize {
             radomList.add(projectDataInfo);
         }
 //       找出当中最优的十条样本信息
-        List<Map<String, Object>> best = findBest(radomList,"projectInfo");
+        List<Map<String, Object>> best = findBest(radomList, "projectInfo");
         return best;
     }
 
@@ -182,10 +182,10 @@ public class FunctionOptimize {
      * @inputExample
      * @Return
      */
-    public   List<Map<String, Object>> variant( List<Map<String, Object>> topTenList,
-                                                Map<String, Object> filtrationResult,
-                                                Map<String, Object> mapFile,
-                                                List<String> pointNameList) throws Exception {
+    public List<Map<String, Object>> variant(List<Map<String, Object>> topTenList,
+                                             Map<String, Object> filtrationResult,
+                                             Map<String, Object> mapFile,
+                                             List<String> pointNameList) throws Exception {
 
 
         Map<String, Object> twoRsult = (Map<String, Object>) filtrationResult.get("twoRsult");
@@ -295,56 +295,8 @@ public class FunctionOptimize {
             }
         }
 
-        return   findBest(maps,"成本");
+        return findBest(maps, "成本");
     }
-
-
-    //    对交叉变化后每个样本进行计算找出当中最优的是个值
-    public static List<Map<String, Object>> findBest(List<Map<String, Object>> radomList,String name) {
-//       找出当中的最大值最小值
-        Double minCost = (Double) ((Map<String, Object>) radomList.get(0).get(name)).get("总成本");
-        Double maxCost = (Double) ((Map<String, Object>) radomList.get(0).get(name)).get("总成本");
-        Double minWeight = (Double) ((Map<String, Object>) radomList.get(0).get(name)).get("总重量");
-        Double maxWeight = (Double) ((Map<String, Object>) radomList.get(0).get(name)).get("总重量");
-        Double minLength = (Double) ((Map<String, Object>) radomList.get(0).get(name)).get("总长度");
-        Double maxLength = (Double) ((Map<String, Object>) radomList.get(0).get(name)).get("总长度");
-//        首先最大最小值
-        for (Map<String, Object> map : radomList) {
-            if (minCost > (Double) ((Map<String, Object>)map.get(name)).get("总成本")) {
-                minCost = (Double) ((Map<String, Object>)map.get(name)).get("总成本");
-            }
-            if (maxCost < (Double) ((Map<String, Object>)map.get(name)).get("总成本")) {
-                maxCost = (Double) ((Map<String, Object>)map.get(name)).get("总成本");
-            }
-            if (minWeight > (Double) ((Map<String, Object>)map.get(name)).get("总重量")) {
-                minWeight = (Double) ((Map<String, Object>)map.get(name)).get("总重量");
-            }
-            if (maxWeight < (Double) ((Map<String, Object>)map.get(name)).get("总重量")) {
-                maxWeight = (Double) ((Map<String, Object>)map.get(name)).get("总重量");
-            }
-
-            if (minLength > (Double) ((Map<String, Object>)map.get(name)).get("总长度")) {
-                minLength = (Double) ((Map<String, Object>)map.get(name)).get("总长度");
-            }
-            if (maxLength < (Double) ((Map<String, Object>)map.get(name)).get("总长度")) {
-                maxLength = (Double) ((Map<String, Object>)map.get(name)).get("总长度");
-            }
-        }
-//        对每一个list 添加一个评分
-        for (Map<String, Object> map : radomList) {
-            Double allCost = (Double) ((Map<String, Object>)map.get(name)).get("总成本");
-            Double weight= (Double) ((Map<String, Object>)map.get(name)).get("总重量");
-            Double length = (Double) ((Map<String, Object>)map.get(name)).get("总长度");
-            Double score = (allCost - minCost) / (maxCost - minCost) * 0.6 + (weight - minWeight) / (maxWeight - minWeight) * 0.3 + (length - minLength) / (maxLength - minLength) * 0.1 ;
-            map.put("score", score);
-        }
-        List<Map<String, Object>> score = findTopTenMinDoubleMaps(radomList, "score");
-//        for (Map<String, Object> objectMap : score) {
-//            objectMap.remove("score");
-//        }
-        return score;
-    }
-
 
     /**
      * @Description 创建数据字典
@@ -363,19 +315,17 @@ public class FunctionOptimize {
                                           Map<String, Object> allFunctionalAssociation,
                                           List<String> pointNameList) throws Exception {
         List<Map<String, String>> appPositions = (List<Map<String, String>>) projectInfo.get("用电器信息");
-        List<Map<String, String>> edges = (List<Map<String, String>>) projectInfo.get("所有分支信息");
 //        找出所有的功能点
         Map<String, List> oneFunctionalAssociation = (Map<String, List>) allFunctionalAssociation.get("oneloopInfoList");
         List<Map<String, Object>> twoFunctionalAssociation = (List<Map<String, Object>>) allFunctionalAssociation.get("twoloopInfoList");
-
 //        开始遍历每一个功能点
         Set<String> functionNameList = oneFunctionalAssociation.keySet();
 //        最总呈现的结果
         Map<String, Object> oneRsult = new HashMap<>();
-        GeneralMethod generalMethod = new GeneralMethod();
+        CalculateCircuitCostWeight generalMethod = new CalculateCircuitCostWeight();
         for (String functionName : functionNameList) {
             List<Map<String, Object>> functionPointList = oneFunctionalAssociation.get(functionName);
-            //                 每一个功能点在不同位置的最终的长度、重量、成本
+//                 每一个功能点在不同位置的最终的长度、重量、成本
             Map<String, Object> everyPointDataMap = new HashMap<>();
 
             for (String s : pointNameList) {
@@ -429,11 +379,8 @@ public class FunctionOptimize {
         Map<String, Object> result = new HashMap<>();
         result.put("oneRsult", oneRsult);
         result.put("twoRsult", twoRsult);
-
         return result;
     }
-
-
 
     public static List<Map<String, Object>> findTopTenMinDoubleMaps(List<Map<String, Object>> maps, String key) {
         return maps.stream()
@@ -445,6 +392,7 @@ public class FunctionOptimize {
                 .limit(10)
                 .collect(Collectors.toList());
     }
+
     private static Double getDoubleValue(Map<String, Object> map, String key) {
         Object value = map.get(key);
         if (value instanceof Double) {
@@ -453,7 +401,6 @@ public class FunctionOptimize {
             return Double.MAX_VALUE;
         }
     }
-
 
     //   寻找篮子和分配功能点所在的篮子
     public static Map<String, Object> findBasket(List<String> functionPointList, List<String> pointNameList) {
@@ -535,7 +482,6 @@ public class FunctionOptimize {
         return set.stream().collect(Collectors.toList());
     }
 
-
     /**
      * @Description 根据app名称找到对应的节点
      * @input 用电器名称
@@ -559,6 +505,51 @@ public class FunctionOptimize {
         return "";
     }
 
+    //    对交叉变化后每个样本进行计算找出当中最优的是个值
+    public static List<Map<String, Object>> findBest(List<Map<String, Object>> radomList, String name) {
+//       找出当中的最大值最小值
+        Double minCost = (Double) ((Map<String, Object>) radomList.get(0).get(name)).get("总成本");
+        Double maxCost = (Double) ((Map<String, Object>) radomList.get(0).get(name)).get("总成本");
+        Double minWeight = (Double) ((Map<String, Object>) radomList.get(0).get(name)).get("总重量");
+        Double maxWeight = (Double) ((Map<String, Object>) radomList.get(0).get(name)).get("总重量");
+        Double minLength = (Double) ((Map<String, Object>) radomList.get(0).get(name)).get("总长度");
+        Double maxLength = (Double) ((Map<String, Object>) radomList.get(0).get(name)).get("总长度");
+//        首先最大最小值
+        for (Map<String, Object> map : radomList) {
+            if (minCost > (Double) ((Map<String, Object>) map.get(name)).get("总成本")) {
+                minCost = (Double) ((Map<String, Object>) map.get(name)).get("总成本");
+            }
+            if (maxCost < (Double) ((Map<String, Object>) map.get(name)).get("总成本")) {
+                maxCost = (Double) ((Map<String, Object>) map.get(name)).get("总成本");
+            }
+            if (minWeight > (Double) ((Map<String, Object>) map.get(name)).get("总重量")) {
+                minWeight = (Double) ((Map<String, Object>) map.get(name)).get("总重量");
+            }
+            if (maxWeight < (Double) ((Map<String, Object>) map.get(name)).get("总重量")) {
+                maxWeight = (Double) ((Map<String, Object>) map.get(name)).get("总重量");
+            }
+
+            if (minLength > (Double) ((Map<String, Object>) map.get(name)).get("总长度")) {
+                minLength = (Double) ((Map<String, Object>) map.get(name)).get("总长度");
+            }
+            if (maxLength < (Double) ((Map<String, Object>) map.get(name)).get("总长度")) {
+                maxLength = (Double) ((Map<String, Object>) map.get(name)).get("总长度");
+            }
+        }
+//        对每一个list 添加一个评分
+        for (Map<String, Object> map : radomList) {
+            Double allCost = (Double) ((Map<String, Object>) map.get(name)).get("总成本");
+            Double weight = (Double) ((Map<String, Object>) map.get(name)).get("总重量");
+            Double length = (Double) ((Map<String, Object>) map.get(name)).get("总长度");
+            Double score = (allCost - minCost) / (maxCost - minCost) * 0.6 + (weight - minWeight) / (maxWeight - minWeight) * 0.3 + (length - minLength) / (maxLength - minLength) * 0.1;
+            map.put("score", score);
+        }
+        List<Map<String, Object>> score = findTopTenMinDoubleMaps(radomList, "score");
+//        for (Map<String, Object> objectMap : score) {
+//            objectMap.remove("score");
+//        }
+        return score;
+    }
 
     //    交叉方法
     public static List<List<String>> intersect(List<List<String>> list) {
@@ -583,7 +574,7 @@ public class FunctionOptimize {
     public static List<List<String>> variant(List<List<String>> list, List<String> points) {
         Random random = new Random();
         List<List<String>> result = new ArrayList<>();
-        for (int i = 0; i < RandomSamleNumber; i++) {
+        for (int i = 0; i < VariantNumber; i++) {
             for (List<String> strings : list) {
                 for (int j = 0; j < strings.size(); j++) {
                     List<String> stringsCopy = new ArrayList<>(strings);
