@@ -150,9 +150,6 @@ public class IntersectVariant {
                 maps.add(map);
             }
         }
-
-
-
         return maps;
     }
 

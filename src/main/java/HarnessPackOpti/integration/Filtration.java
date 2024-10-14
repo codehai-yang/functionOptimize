@@ -14,112 +14,112 @@ import java.util.stream.Collectors;
 public class Filtration {
 
 
-    public Map<String, Object> filtration( Map<String, Object> map) throws Exception {
-
-
-        List<Map<String, String>> appPositions = (List<Map<String, String>>) map.get("用电器信息");
-        List<Map<String, String>> edges = (List<Map<String, String>>) map.get("所有分支信息");
-
-        ReadWireInfoLibrary readWireInfoLibrary = new ReadWireInfoLibrary();
-        Map<String, Map<String, String>> elecFixedLocationLibrary = readWireInfoLibrary.getElecFixedLocationLibrary();
-//        首先对当前的数据进行一个计算
-        CircuitinfoOutPut circuitinfoOutPut = new CircuitinfoOutPut();
-        Map<String, Object> objectMap = circuitinfoOutPut.circuitinfoOutPut(map);
-//       找出每个焊点对应的位置点
-        Map<String, String> multiLoopAddress = new HashMap<>();
-        Map<String, Object> multiLoopInfos = (Map<String, Object>) objectMap.get("multiLoopInfos");
-        Set<String> stringSet = multiLoopInfos.keySet();
-        for (String s : stringSet) {
-//            当前焊点的详细信息
-            Map<String, Object> solderJoint = (Map<String, Object>) multiLoopInfos.get(s);
-            String centerPointName = solderJoint.get("中心点名称").toString();
-            multiLoopAddress.put(s, centerPointName);
-        }
-
-//        找出所有的功能点
-        Map<String, Object> allFunctionalAssociation = funtionBlock((List<Map<String, Object>>) map.get("回路用电器信息"));
-        Map<String, List> oneFunctionalAssociation=(Map<String, List>)allFunctionalAssociation.get("oneloopInfoList");
-        List<Map<String, Object>> twoFunctionalAssociation=( List<Map<String, Object>>)allFunctionalAssociation.get("twoloopInfoList");
-        List<String> pointNameList = findAllPoints((List<Map<String, Object>>) map.get("所有端点信息"));
-
-        //        构建图
-        List<String> strPointName = new ArrayList<>();
-        List<String> endPointName = new ArrayList<>();
-        for (Map<String, String> k : edges) {
-            strPointName.add(k.get("分支起点名称"));
-            endPointName.add(k.get("分支终点名称"));
-        }
-        GenerateTopoMatrix adjacencyMatrixGraph = new GenerateTopoMatrix(strPointName, endPointName);//获取邻接矩阵基本信息
-        adjacencyMatrixGraph.adjacencyMatrix();//构建邻接矩阵列表及数组
-        adjacencyMatrixGraph.addEdge();//为邻接矩阵添加”边“元素
-        adjacencyMatrixGraph.getAdj();
-//        开始遍历每一个功能点
-        Set<String> functionNameList = oneFunctionalAssociation.keySet();
-//        最总呈现的结果
-        Map<String, Object> oneRsult = new HashMap<>();
-        GeneralMethod generalMethod = new GeneralMethod();
-        for (String functionName : functionNameList) {
-            List<Map<String, Object>> functionPointList = oneFunctionalAssociation.get(functionName);
- //                 每一个功能点在不同位置的最终的长度、重量、成本
-            Map<String, Object> everyPointDataMap = new HashMap<>();
-
-            for (String s : pointNameList) {
-                Map<String, Double> singleFunctionData = new HashMap<>();
-                singleFunctionData.put("总成本", 0.0);
-                singleFunctionData.put("总长度", 0.0);
-                singleFunctionData.put("总重量", 0.0);
-                for (Map<String, Object> stringObjectMap : functionPointList) {
-                    String materials = stringObjectMap.get("回路导线选型").toString();
-//                不是功能点用电器名称
-                    String nofunctionName = "";
-//                不是功能点用电器位置
-                    String nofunctionPoint = "";
-//                获取非功能点位置信息
-                    if (stringObjectMap.get("回路起点用电器").toString().startsWith("<")) {
-                        nofunctionName = stringObjectMap.get("回路终点用电器").toString();
-                    } else {
-                        nofunctionName = stringObjectMap.get("回路起点用电器").toString();
-                    }
-//               对应的用电器名称对应的位置信息
-                    if (nofunctionName.startsWith("[")) {
-                        nofunctionPoint = multiLoopAddress.get(nofunctionName);
-                    } else {
-                        nofunctionPoint = findNode(nofunctionName, appPositions);
-                    }
-
-//                      对当前的路径取最优的一种情况
-                    Map<String, Object> bestMap = generalMethod.findTwoPointInfo(map,s,nofunctionPoint,adjacencyMatrixGraph, nofunctionName.startsWith("["), elecFixedLocationLibrary, materials);
-                    singleFunctionData.put("总成本", singleFunctionData.get("总成本") + (Double) bestMap.get("回路总成本"));
-                    singleFunctionData.put("总长度", singleFunctionData.get("总长度") + (Double) bestMap.get("回路长度"));
-                    singleFunctionData.put("总重量", singleFunctionData.get("总重量") + (Double) bestMap.get("回路重量"));
-
-                }
-                everyPointDataMap.put(s, singleFunctionData);
-            }
-            oneRsult.put(functionName, everyPointDataMap);
-        }
-        Map<String, Object> twoRsult = new HashMap<>();
-//        对两端都是功能点的状况进行计算
-        for (Map<String, Object> stringObjectMap : twoFunctionalAssociation) {
-            String start = stringObjectMap.get("回路起点用电器").toString();
-            String end = stringObjectMap.get("回路终点用电器").toString();
-            String materials = stringObjectMap.get("回路导线选型").toString();
-            Map<String, Object> funtionCirut = new HashMap<>();
-            for (String startPoint : pointNameList) {
-                for (String endPoint : pointNameList) {
-                    Map<String, Object> bestMap = generalMethod.findTwoPointInfo(map,startPoint,endPoint,adjacencyMatrixGraph, false, elecFixedLocationLibrary, materials);
-                    funtionCirut.put(startPoint + "->" + endPoint, bestMap);
-                }
-            }
-            twoRsult.put(start + "&" + end, funtionCirut);
-        }
-
-        Map<String,Object> result = new HashMap<>();
-        result.put("oneRsult", oneRsult);
-        result.put("twoRsult", twoRsult);
-
-        return result;
-    }
+//    public Map<String, Object> filtration( Map<String, Object> map) throws Exception {
+//
+//
+//        List<Map<String, String>> appPositions = (List<Map<String, String>>) map.get("用电器信息");
+//        List<Map<String, String>> edges = (List<Map<String, String>>) map.get("所有分支信息");
+//
+//        ReadWireInfoLibrary readWireInfoLibrary = new ReadWireInfoLibrary();
+//        Map<String, Map<String, String>> elecFixedLocationLibrary = readWireInfoLibrary.getElecFixedLocationLibrary();
+////        首先对当前的数据进行一个计算
+//        CircuitinfoOutPut circuitinfoOutPut = new CircuitinfoOutPut();
+//        Map<String, Object> objectMap = circuitinfoOutPut.circuitinfoOutPut(map);
+////       找出每个焊点对应的位置点
+//        Map<String, String> multiLoopAddress = Map<String, String> multiLoopAddress new HashMap<>();
+//        Map<String, Object> multiLoopInfos = (Map<String, Object>) objectMap.get("multiLoopInfos");
+//        Set<String> stringSet = multiLoopInfos.keySet();
+//        for (String s : stringSet) {
+////            当前焊点的详细信息
+//            Map<String, Object> solderJoint = (Map<String, Object>) multiLoopInfos.get(s);
+//            String centerPointName = solderJoint.get("中心点名称").toString();
+//            multiLoopAddress.put(s, centerPointName);
+//        }
+//
+////        找出所有的功能点
+//        Map<String, Object> allFunctionalAssociation = funtionBlock((List<Map<String, Object>>) map.get("回路用电器信息"));
+//        Map<String, List> oneFunctionalAssociation=(Map<String, List>)allFunctionalAssociation.get("oneloopInfoList");
+//        List<Map<String, Object>> twoFunctionalAssociation=( List<Map<String, Object>>)allFunctionalAssociation.get("twoloopInfoList");
+//        List<String> pointNameList = findAllPoints((List<Map<String, Object>>) map.get("所有端点信息"));
+//
+//        //        构建图
+//        List<String> strPointName = new ArrayList<>();
+//        List<String> endPointName = new ArrayList<>();
+//        for (Map<String, String> k : edges) {
+//            strPointName.add(k.get("分支起点名称"));
+//            endPointName.add(k.get("分支终点名称"));
+//        }
+//        GenerateTopoMatrix adjacencyMatrixGraph = new GenerateTopoMatrix(strPointName, endPointName);//获取邻接矩阵基本信息
+//        adjacencyMatrixGraph.adjacencyMatrix();//构建邻接矩阵列表及数组
+//        adjacencyMatrixGraph.addEdge();//为邻接矩阵添加”边“元素
+//        adjacencyMatrixGraph.getAdj();
+////        开始遍历每一个功能点
+//        Set<String> functionNameList = oneFunctionalAssociation.keySet();
+////        最总呈现的结果
+//        Map<String, Object> oneRsult = new HashMap<>();
+//        GeneralMethod generalMethod = new GeneralMethod();
+//        for (String functionName : functionNameList) {
+//            List<Map<String, Object>> functionPointList = oneFunctionalAssociation.get(functionName);
+// //                 每一个功能点在不同位置的最终的长度、重量、成本
+//            Map<String, Object> everyPointDataMap = new HashMap<>();
+//
+//            for (String s : pointNameList) {
+//                Map<String, Double> singleFunctionData = new HashMap<>();
+//                singleFunctionData.put("总成本", 0.0);
+//                singleFunctionData.put("总长度", 0.0);
+//                singleFunctionData.put("总重量", 0.0);
+//                for (Map<String, Object> stringObjectMap : functionPointList) {
+//                    String materials = stringObjectMap.get("回路导线选型").toString();
+////                不是功能点用电器名称
+//                    String nofunctionName = "";
+////                不是功能点用电器位置
+//                    String nofunctionPoint = "";
+////                获取非功能点位置信息
+//                    if (stringObjectMap.get("回路起点用电器").toString().startsWith("<")) {
+//                        nofunctionName = stringObjectMap.get("回路终点用电器").toString();
+//                    } else {
+//                        nofunctionName = stringObjectMap.get("回路起点用电器").toString();
+//                    }
+////               对应的用电器名称对应的位置信息
+//                    if (nofunctionName.startsWith("[")) {
+//                        nofunctionPoint = multiLoopAddress.get(nofunctionName);
+//                    } else {
+//                        nofunctionPoint = findNode(nofunctionName, appPositions);
+//                    }
+//
+////                      对当前的路径取最优的一种情况
+//                    Map<String, Object> bestMap = generalMethod.findTwoPointInfo(map,s,nofunctionPoint,adjacencyMatrixGraph, nofunctionName.startsWith("["), elecFixedLocationLibrary, materials);
+//                    singleFunctionData.put("总成本", singleFunctionData.get("总成本") + (Double) bestMap.get("回路总成本"));
+//                    singleFunctionData.put("总长度", singleFunctionData.get("总长度") + (Double) bestMap.get("回路长度"));
+//                    singleFunctionData.put("总重量", singleFunctionData.get("总重量") + (Double) bestMap.get("回路重量"));
+//
+//                }
+//                everyPointDataMap.put(s, singleFunctionData);
+//            }
+//            oneRsult.put(functionName, everyPointDataMap);
+//        }
+//        Map<String, Object> twoRsult = new HashMap<>();
+////        对两端都是功能点的状况进行计算
+//        for (Map<String, Object> stringObjectMap : twoFunctionalAssociation) {
+//            String start = stringObjectMap.get("回路起点用电器").toString();
+//            String end = stringObjectMap.get("回路终点用电器").toString();
+//            String materials = stringObjectMap.get("回路导线选型").toString();
+//            Map<String, Object> funtionCirut = new HashMap<>();
+//            for (String startPoint : pointNameList) {
+//                for (String endPoint : pointNameList) {
+//                    Map<String, Object> bestMap = generalMethod.findTwoPointInfo(map,startPoint,endPoint,adjacencyMatrixGraph, false, elecFixedLocationLibrary, materials);
+//                    funtionCirut.put(startPoint + "->" + endPoint, bestMap);
+//                }
+//            }
+//            twoRsult.put(start + "&" + end, funtionCirut);
+//        }
+//
+//        Map<String,Object> result = new HashMap<>();
+//        result.put("oneRsult", oneRsult);
+//        result.put("twoRsult", twoRsult);
+//
+//        return result;
+//    }
 
 
     /**
@@ -216,28 +216,6 @@ public class Filtration {
         return points;
     }
 
-    /**
-     * @Description 根据app名称找到对应的节点
-     * @input 用电器名称
-     * @inputExample BMS
-     * @input appPositions 用电器位置信息
-     * @Return 电器id->用电器id   用电器位置名称->用电器位置名称   {电器位置名称=前围板外中点, 用电器id=ee8600dc-1ab6-4fa2-a043-1e0a0cb1c6d7}
-     */
-    public static String findNode(String appName, List<Map<String, String>> appPositions) {
-
-        for (Map<String, String> appPosition : appPositions) {
-            if (appPosition.get("用电器名称").equals(appName)) {
-                if (appPosition.get("用户更改后用电器位置名称") != null) {
-                    return appPosition.get("用户更改后用电器位置名称");
-                } else if (appPosition.get("用户更改后用电器位置名称") == null && appPosition.get("用电器固化位置点名称") != null) {
-                    return appPosition.get("用电器固化位置点名称");
-                } else if (appPosition.get("用户更改后用电器位置名称") == null && appPosition.get("用电器固化位置点名称") == null) {
-                    return "";
-                }
-            }
-        }
-        return "";
-    }
 
 
 
@@ -283,59 +261,12 @@ public class Filtration {
                 }
             }
         }
-
         resultMap.put("oneloopInfoList", map);
         resultMap.put("twoloopInfoList", twoloopInfoList);
 
 
         return resultMap;
     }
-
-
-
-
-
-
-//    public static Map<String, List> funtionBlock(List<Map<String, Object>> mapList) {
-////     功能点名称集合
-//        Set<String> nameList = new HashSet<>();
-////        回路中存在一个功能点回路集合
-//
-////        回路中存在两个功能点回路集合
-//
-//        for (Map<String, Object> objectMap : mapList) {
-//            Boolean flag = false;
-//            if (objectMap.get("回路起点用电器").toString().startsWith("<")) {
-//                nameList.add(objectMap.get("回路起点用电器").toString());
-//                flag = true;
-//            }
-//            if (objectMap.get("回路终点用电器").toString().startsWith("<")) {
-//                nameList.add(objectMap.get("回路终点用电器").toString());
-//                flag = true;
-//            }
-//            if (flag) {
-//                oneloopInfoList.add(objectMap);
-//            }
-//        }
-//        ;
-//
-//        Map<String, List> map = new HashMap<>();
-////        找出功能点相关的回路
-//        for (String name : nameList) {
-//            for (Map<String, Object> objectMap : oneloopInfoList) {
-//                if (objectMap.get("回路起点用电器").toString().equals(name) || objectMap.get("回路终点用电器").toString().equals(name)) {
-//                    if (map.containsKey(name)) {
-//                        map.get(name).add(objectMap);
-//                    } else {
-//                        List list = new ArrayList();
-//                        list.add(objectMap);
-//                        map.put(name, list);
-//                    }
-//                }
-//            }
-//        }
-//        return map;
-//    }
 
     public static List<String> findAllPoints(List<Map<String, Object>> mapList) {
         Set<String> set = new HashSet<>();

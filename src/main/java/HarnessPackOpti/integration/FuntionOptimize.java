@@ -13,7 +13,7 @@ public class FuntionOptimize {
     //    篮子数量
     public static final Integer ControllerNumber = 3;
     //    随机样本数量
-    public static final Integer RandomSamleNumber = 10;
+    public static final Integer RandomSamleNumber = 100;
 
     public static List<Map<String, Object>> functionOptimize(Map<String, Object> map) throws Exception {
 //      获取素有的用电器位置信息

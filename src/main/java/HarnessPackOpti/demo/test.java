@@ -1,0 +1,22 @@
+package HarnessPackOpti.demo;
+
+import HarnessPackOpti.test.ProjectCircuitInfoOutput;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+
+/**
+ * @ClassName test
+ * @Description
+ * @Author guochong.ye
+ * @Date 2024/10/14/12:40
+ */
+public class test {
+    public static void main(String[] args) throws Exception {
+        File file = new File("data/DataCoopWithEB/20241009.txt");
+        String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
+        FunctionOptimize functionOptimize = new FunctionOptimize();
+        functionOptimize.functionOptimize(jsonContent);
+    }
+}
