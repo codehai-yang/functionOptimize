@@ -55,10 +55,10 @@ public class main {
 
 //        File file = new File("data/DataCoopWithEB/8.2.txt");
 //        String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
-//
+
 //        TopoErrorOutput topoError = new TopoErrorOutput();
 //        topoError.topoErrorOutput(jsonContent);
-//
+
 //        BunLenErrorOuput bunLenError = new BunLenErrorOuput();
 //        bunLenError.budLenErrorOutput(jsonContent);
 //
@@ -77,11 +77,11 @@ public class main {
 
 
 //        File file2 = new File("data/DataCoopWithEB/123.txt");
-        File file2 = new File("data/DataCoopWithEB/929b.txt");
-        String jsonContent2 = new String(Files.readAllBytes(file2.toPath()));//将文件中内容转为字符串
-
-        ElecLocationErrorOutput elecLocationErrorOutput = new ElecLocationErrorOutput();
-        elecLocationErrorOutput.electionErrorOutput(jsonContent2);
+//        File file2 = new File("data/DataCoopWithEB/929b.txt");
+//        String jsonContent2 = new String(Files.readAllBytes(file2.toPath()));//将文件中内容转为字符串
+//
+//        ElecLocationErrorOutput elecLocationErrorOutput = new ElecLocationErrorOutput();
+//        elecLocationErrorOutput.electionErrorOutput(jsonContent2);
 //
 //
 //        ElecFixedLocationOutput elecFixedLocationOutput = new ElecFixedLocationOutput();

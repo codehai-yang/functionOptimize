@@ -93,15 +93,15 @@ public class ReadBunLenInfo {
 
 
 
-//       for (Map<String, Object> k:sizeInfoMap){
-//           Map<String, Object> size = new HashMap<>();//内层的map，存放单个关键尺寸的信息
-//           size.put("关键尺寸id编号",k.get("id"));
-//           size.put("关键尺寸朝向",k.get("toward"));
-//           size.put("关键尺寸名称",k.get("criticalDimension"));
-//           size.put("关键尺寸说明",k.get("criticalDimensionName"));
-//           size.put("关键尺寸长度",k.get("size"));
-//           sizeInfo.add(size);//每个关键尺寸的信息放入列表
-//       }
+       for (Map<String, Object> k:sizeInfoMap){
+           Map<String, Object> size = new HashMap<>();//内层的map，存放单个关键尺寸的信息
+           size.put("关键尺寸id编号",k.get("id"));
+           size.put("关键尺寸朝向",k.get("toward"));
+           size.put("关键尺寸名称",k.get("criticalDimension"));
+           size.put("关键尺寸说明",k.get("criticalDimensionName"));
+           size.put("关键尺寸长度",k.get("size"));
+           sizeInfo.add(size);//每个关键尺寸的信息放入列表
+       }
 //        System.out.println("sizeInfo:"+sizeInfo);
 
 
@@ -120,7 +120,7 @@ public class ReadBunLenInfo {
        AllInfo.put("拓扑基本信息",topoInfo);
        AllInfo.put("所有端点信息",points);
        AllInfo.put("所有分支信息",edges);
-//       AllInfo.put("所有关键尺寸信息",sizeInfo);
+       AllInfo.put("所有关键尺寸信息",sizeInfo);
        AllInfo.put("项目基本信息",projectInfo);
 //        System.out.println("项目完整信息:"+AllInfo);
 

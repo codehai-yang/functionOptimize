@@ -100,7 +100,7 @@ public class TopoDiagnoseLibrary {
         List<String> interfaceName = new ArrayList<>();
         for (Map<String, Object> k : points) {
             String interfaceCode = (String) k.get("端点接口直连编号");
-            if (interfaceCode.length() > 0 && interfaceCode != null) {
+            if (interfaceCode != null && interfaceCode.length() > 0 ) {
                 interfaceName.add(interfaceCode);
             }
         }

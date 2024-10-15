@@ -2,6 +2,8 @@ package HarnessPackOpti.optimize;
 
 import java.io.File;
 import java.nio.file.Files;
+import java.util.List;
+import java.util.Map;
 
 /**
  * @ClassName test
@@ -15,7 +17,7 @@ public class test {
         File file = new File("data/DataCoopWithEB/20241009.txt");
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
         FunctionOptimize functionOptimize = new FunctionOptimize();
-        functionOptimize.functionOptimize(jsonContent);
+        List<Map<String, Object>> mapList = functionOptimize.functionOptimize(jsonContent);
         System.out.println(System.currentTimeMillis()-l);
     }
 }
