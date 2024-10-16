@@ -32,7 +32,6 @@ public class FunctionOptimize {
      * @input fileStringFormat  txt文件内容（没有进行任何的处理）
      * @Return
      */
-
     public List<Map<String, Object>> functionOptimize(String fileStringFormat) throws Exception {
 //       首先对输入的txt文件进行处理
         JsonToMap jsonToMap = new JsonToMap();
@@ -77,29 +76,29 @@ public class FunctionOptimize {
         FunctionOptimize functionOptimize = new FunctionOptimize();
 //        创建一个字典
         Map<String, Object> filtration = functionOptimize.filtration(projectInfo, adjacencyMatrixGraph, multiLoopAddress, elecFixedLocationLibrary, allFunctionalAssociation, pointNameList);
-//        建立初始样本群
+
+        System.out.println("优化开始");
+        //        建立初始样本群
         List<Map<String, Object>> topTenList = functionOptimize.initialOptimize(projectInfo, allFunctionalAssociation, pointNameList, filtration);
-//        对top10 进行交叉变
-//        List<Map<String, Object>> variant = variant(topTenList, filtration, projectInfo, pointNameList);
-//        return variant;
-        List<Map<String, Object>> hybridization = functionOptimize.hybridization(topTenList, filtration, pointNameList);
+//        进行不断的杂交变异
+        List<Map<String, Object>> hybridization = functionOptimize.hybridization(topTenList, filtration, pointNameList, HybridizationNumber);
         return hybridization;
     }
 
     /**
      * @Description 递归进行杂交
-     * @input  topTenList   随机样本的top10数据
+     * @input topTenList   随机样本的top10数据
      * @input pointNameList  所有的位置点名称集合
      * @input dictionary  生成的字典
      * @Return
      */
-    public  List<Map<String, Object>> hybridization(List<Map<String, Object>> topTenList,
-                                     Map<String, Object> filtrationResult,
-                                     List<String> pointNameList) {
+    public List<Map<String, Object>> hybridization(List<Map<String, Object>> topTenList,
+                                                   Map<String, Object> filtrationResult,
+                                                   List<String> pointNameList, int hybridizationNumber) {
         Map<String, Object> twoRsult = (Map<String, Object>) filtrationResult.get("twoRsult");
         Map<String, Object> oneRsult = (Map<String, Object>) filtrationResult.get("oneRsult");
 //        功能点排放顺序
-        List<String> functionPointList =(List<String>)topTenList.get(0).get("功能点排放顺序") ;
+        List<String> functionPointList = (List<String>) topTenList.get(0).get("功能点排放顺序");
 //       篮子排放位置名称集合
         List<List<String>> localPoint = new ArrayList<>();
 //        功能点对应的篮子位置集合
@@ -109,19 +108,19 @@ public class FunctionOptimize {
             List<String> basketreflectionson = (List<String>) objectMap.get("功能点对应的篮子位置");
             List<String> basket = (List<String>) objectMap.get("篮子位置");
             localPoint.add(basket);
-            if (list.equals(functionPointList)){
+            if (list.equals(functionPointList)) {
                 reflection.add(basketreflectionson);
-            }else {
+            } else {
                 List<String> list1 = new ArrayList<>();
                 for (String s : functionPointList) {
                     int i = list1.indexOf(s);
-                    list1.add(basketreflectionson.get(i-1));
+                    list1.add(basketreflectionson.get(i - 1));
                 }
                 reflection.add(list1);
             }
         }
         //        进行交叉变化
-        List<List<String>> reflectionIntersect = intersect(reflection);
+        List<List<String>> reflectionIntersect = functionPointIntersect(reflection);
         List<List<String>> localPointIntersect = intersect(localPoint);
 //       变种的数据
         List<List<String>> variant = variant(localPoint, pointNameList);
@@ -149,7 +148,10 @@ public class FunctionOptimize {
 //                    找到的功能点对应的篮子
                     String addess = basketreflection.get(i);
 //                    对应篮子的位置点名称
-                    String basketPointName = list.get(Integer.parseInt(addess) - 1);
+                    if (Integer.parseInt(addess)==0){
+                        int a = 0;
+                    }
+                    String basketPointName = list.get(Integer.parseInt(addess)-1);
 //                    获取该功能点的所有数据
                     Map<String, Object> objectMap = (Map<String, Object>) oneRsult.get(s);
 //                    该功能点在basketPointName 位置时的数据
@@ -183,12 +185,18 @@ public class FunctionOptimize {
                 maps.add(map);
             }
         }
+        List<Map<String, Object>> findBest = findBest(maps, "成本");
+        System.out.println("第"+(HybridizationNumber-hybridizationNumber)+"代");
+        System.out.println("苹果放入篮子样本："+reflectionIntersect.size());
+        System.out.println("篮子放入位置点生成方案："+localPointIntersect.size());
+        System.out.println("总共生成方案："+reflectionIntersect.size()*localPointIntersect.size());
+        System.out.println("最优样本的总成本："+((Map<String,Double>)findBest.get(0).get("成本")).get("总成本")+",总长度:"+((Map<String,Double>)findBest.get(0).get("成本")).get("总长度")+"，总重量:"+((Map<String,Double>)findBest.get(0).get("成本")).get("总重量"));
 
-        return findBest(maps, "成本");
 
-
-
-
+        if (hybridizationNumber > 0) {
+            findBest = hybridization(findBest, filtrationResult, pointNameList, hybridizationNumber - 1);
+        }
+        return findBest;
     }
 
     /**
@@ -321,131 +329,10 @@ public class FunctionOptimize {
             map.put("成本", objectMap.get("projectInfo"));
             result.add(map);
         }
+
+        System.out.println("优化样本数量："+RandomSamleNumber);
+        System.out.println("最优样本的总成本："+((Map<String,Double>)result.get(0).get("成本")).get("总成本")+",总长度:"+((Map<String,Double>)result.get(0).get("成本")).get("总长度")+"，总重量:"+((Map<String,Double>)result.get(0).get("成本")).get("总重量"));
         return result;
-    }
-
-    /**
-     * @Description
-     * @input topTenList   随机样本的top10数据
-     * @input filtrationResult  过滤器中
-     * @input mapFile 解析完成的txt文件
-     * @input pointNameList 所有的位置点名称
-     * @inputExample
-     * @Return
-     */
-    public List<Map<String, Object>> variant(List<Map<String, Object>> topTenList,
-                                             Map<String, Object> filtrationResult,
-                                             Map<String, Object> mapFile,
-                                             List<String> pointNameList) {
-
-
-        Map<String, Object> twoRsult = (Map<String, Object>) filtrationResult.get("twoRsult");
-        Map<String, Object> oneRsult = (Map<String, Object>) filtrationResult.get("oneRsult");
-//        找出所有的功能点
-        List<String> allFunctionPoint = new ArrayList<>();
-        Map<String, Object> firstMap = topTenList.get(0);
-        Map<String, Object> object = (Map<String, Object>) firstMap.get("basket");
-        Set<String> stringSet = object.keySet();
-        for (String s : stringSet) {
-            Map<String, Object> objectMap = (Map<String, Object>) object.get(s);
-            List<String> list = (List<String>) objectMap.get("functionPoint");
-            allFunctionPoint.addAll(list);
-        }
-//       按照这个顺序找出前十个最优解中每个功能点对应的篮子
-        List<List<String>> reflection = new ArrayList<>();
-//        按照这个顺序找出前十个最优解中每个篮子对应的位置点
-        List<List<String>> localPoint = new ArrayList<>();
-        for (Map<String, Object> objectMap : topTenList) {
-            List<String> localReflection = new ArrayList<>();
-            Map<String, Object> basket = (Map<String, Object>) objectMap.get("basket");
-            Set<String> basketname = basket.keySet();
-            for (String s : allFunctionPoint) {
-                for (String string : basketname) {
-                    Map<String, Object> basketContent = (Map<String, Object>) basket.get(string);
-                    List<String> list = (List<String>) basketContent.get("functionPoint");
-                    if (list.contains(s)) {
-                        localReflection.add(String.valueOf(string.replaceAll("[^0-9]", "")));
-                    }
-                }
-            }
-            reflection.add(localReflection);
-        }
-        for (Map<String, Object> objectMap : topTenList) {
-            List<String> localReflection = new ArrayList<>();
-            Map<String, Object> basket = (Map<String, Object>) objectMap.get("basket");
-            Set<String> basketname = basket.keySet();
-            for (String string : basketname) {
-                Map<String, Object> basketContent = (Map<String, Object>) basket.get(string);
-                localReflection.add(basketContent.get("adress").toString());
-            }
-            localPoint.add(localReflection);
-        }
-
-//        进行交叉变化
-        List<List<String>> reflectionIntersect = intersect(reflection);
-        List<List<String>> localPointIntersect = intersect(localPoint);
-//       变种的数据
-        List<List<String>> variant = variant(localPoint, pointNameList);
-        localPointIntersect.addAll(variant);
-//        对两个list进行去重
-        reflectionIntersect = reflectionIntersect.stream().distinct().collect(Collectors.toList());
-        localPointIntersect = localPointIntersect.stream().distinct().collect(Collectors.toList());
-//       对篮子和功能点所在的篮子进行重新排列组合
-        List<Map<String, Object>> maps = new ArrayList<>();
-        for (List<String> list : localPointIntersect) {
-            for (List<String> basketreflection : reflectionIntersect) {
-                Map<String, Object> map = new LinkedMap<>();
-                Map<String, Double> costFunctionData = new HashMap<>();
-                costFunctionData.put("总成本", 0.0);
-                costFunctionData.put("总长度", 0.0);
-                costFunctionData.put("总重量", 0.0);
-                map.put("篮子位置", list);
-                map.put("功能点排放顺序", allFunctionPoint);
-                map.put("功能点对应的篮子位置", basketreflection);
-//                计算一个功能点回路在当前篮子里面的成本
-                Set<String> oneFuntionPoint = oneRsult.keySet();
-                for (String s : oneFuntionPoint) {
-//                    功能点在功能点排放顺序中第几个
-                    int i = allFunctionPoint.indexOf(s);
-//                    找到的功能点对应的篮子
-                    String addess = basketreflection.get(i);
-//                    对应篮子的位置点名称
-                    String basketPointName = list.get(Integer.parseInt(addess) - 1);
-//                    获取该功能点的所有数据
-                    Map<String, Object> objectMap = (Map<String, Object>) oneRsult.get(s);
-//                    该功能点在basketPointName 位置时的数据
-                    Map<String, Double> pointData = (Map<String, Double>) objectMap.get(basketPointName);
-                    costFunctionData.put("总成本", costFunctionData.get("总成本") + pointData.get("总成本"));
-                    costFunctionData.put("总长度", costFunctionData.get("总长度") + pointData.get("总长度"));
-                    costFunctionData.put("总重量", costFunctionData.get("总重量") + pointData.get("总重量"));
-                }
-                Set<String> twoFuntionPoint = twoRsult.keySet();
-                for (String s : twoFuntionPoint) {
-                    String[] split = s.split("&");
-//                    功能点在功能点排放顺序中第几个
-                    int firstFunctionPoint = allFunctionPoint.indexOf(split[0]);
-//                    找到的功能点对应的篮子
-                    String addess1 = basketreflection.get(firstFunctionPoint);
-//                    对应篮子的位置点名称
-                    String basketPointName1 = list.get(Integer.parseInt(addess1) - 1);
-//                    功能点在功能点排放顺序中第几个
-                    int secondFunctionPoint = allFunctionPoint.indexOf(split[0]);
-//                    找到的功能点对应的篮子
-                    String addess2 = basketreflection.get(secondFunctionPoint);
-//                    对应篮子的位置点名称
-                    String basketPointName2 = list.get(Integer.parseInt(addess2) - 1);
-                    Map<String, Object> objectMap = (Map<String, Object>) twoRsult.get(s);
-                    Map<String, Object> data = (Map<String, Object>) objectMap.get(basketPointName1 + "->" + basketPointName2);
-                    costFunctionData.put("总成本", costFunctionData.get("总成本") + (Double) data.get("回路总成本"));
-                    costFunctionData.put("总长度", costFunctionData.get("总长度") + (Double) data.get("回路长度"));
-                    costFunctionData.put("总重量", costFunctionData.get("总重量") + (Double) data.get("回路重量"));
-                }
-                map.put("成本", costFunctionData);
-                maps.add(map);
-            }
-        }
-
-        return findBest(maps, "成本");
     }
 
     /**
@@ -701,6 +588,65 @@ public class FunctionOptimize {
         return score;
     }
 
+
+    //    功能点对应的位置点进行交叉变异
+//    交叉方法
+    public static List<List<String>> functionPointIntersect(List<List<String>> list) {
+        Random random = new Random();
+        List<List<String>> result = new ArrayList<>();
+//        以一个点为例全部进行交叉遍历
+        for (int i = 0; i < list.size(); i++) {
+            List<String> firstList = list.get(i);
+            for (int j = 0; j < list.size(); j++) {
+                if (i != j) {
+                    List<String> comparisonList = list.get(j);
+                    for (int g = 0; g < firstList.size(); g++) {
+                        List<String> firstListCopy = new ArrayList<>(firstList);
+                        if (!firstList.get(g).equals(comparisonList.get(g))) {
+                            firstListCopy.set(g, comparisonList.get(g));
+                            result.add(firstListCopy);
+                        }
+                    }
+                }
+            }
+        }
+//        以连续的两个点为例全部进行交叉遍历
+        for (int i = 0; i < list.size(); i++) {
+            List<String> firstList = list.get(i);
+            for (int j = 0; j < list.size(); j++) {
+                if (i != j) {
+                    List<String> comparisonList = list.get(j);
+                    for (int g = 0; g < firstList.size() - 1; g++) {
+                        List<String> firstListCopy = new ArrayList<>(firstList);
+                        if (!firstList.get(g).equals(comparisonList.get(g)) && !firstList.get(g + 1).equals(comparisonList.get(g + 1))) {
+                            firstListCopy.set(g, comparisonList.get(g));
+                            firstListCopy.set(g + 1, comparisonList.get(g + 1));
+                            result.add(firstListCopy);
+                        }
+                    }
+                }
+            }
+        }
+//        对一个位置点进行变异
+        for (Integer i = 0; i < VariantNumber; i++) {
+            for (List<String> strings : list) {
+                strings.set(random.nextInt(strings.size()),Integer.toString(random.nextInt(ControllerNumber)+1));
+                result.add(strings);
+            }
+        }
+//        对两个位置点进行变异
+        for (Integer i = 0; i < VariantNumber; i++) {
+            for (List<String> strings : list) {
+                strings.set(random.nextInt(strings.size()),Integer.toString(random.nextInt(ControllerNumber)+1));
+                strings.set(random.nextInt(strings.size()),Integer.toString(random.nextInt(ControllerNumber)+1));
+                result.add(strings);
+            }
+        }
+
+        return result;
+    }
+
+
     //    交叉方法
     public static List<List<String>> intersect(List<List<String>> list) {
         List<List<String>> result = new ArrayList<>();
@@ -724,7 +670,9 @@ public class FunctionOptimize {
     public static List<List<String>> variant(List<List<String>> list, List<String> points) {
         Random random = new Random();
         List<List<String>> result = new ArrayList<>();
+//        一个点进行变换
         for (int i = 0; i < VariantNumber; i++) {
+
             for (List<String> strings : list) {
                 for (int j = 0; j < strings.size(); j++) {
                     List<String> stringsCopy = new ArrayList<>(strings);
@@ -732,21 +680,19 @@ public class FunctionOptimize {
                     result.add(stringsCopy);
                 }
             }
+//            随机改变点的个数(两个点起步)
+            for (Integer integer = 2; integer <= ControllerNumber; integer++) {
+                for (List<String> strings : list) {
+                    List<String> stringsCopy = new ArrayList<>(strings);
+                   for (int j = 0; j < integer; j++){
+                       stringsCopy.set(random.nextInt(strings.size()), points.get(random.nextInt(points.size())));
+                   }
+                    result.add(stringsCopy);
+                }
+            }
         }
         return result;
     }
 
-//    判断两个list是否相同
-    public static boolean areListsEqual(List<String> list1, List<String> list2) {
-        if (list1.size()!= list2.size()) {
-            return false;
-        }
-        for (String str : list1) {
-            if (!list2.contains(str)) {
-                return false;
-            }
-        }
-        return true;
-    }
 
 }
