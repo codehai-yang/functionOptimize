@@ -3,8 +3,8 @@ package HarnessPackOpti.optimize;
 import HarnessPackOpti.Algorithm.GenerateTopoMatrix;
 import HarnessPackOpti.InfoRead.ReadProjectInfo;
 import HarnessPackOpti.JsonToMap;
-import HarnessPackOpti.test.CircuitinfoOutPut;
-import HarnessPackOpti.zc.ReadWireInfoLibrary;
+import HarnessPackOpti.ProjectInfoOutPut.CircuitinfoOutPut;
+import HarnessPackOpti.InfoRead.ReadWireInfoLibrary;
 import org.apache.commons.collections4.map.LinkedMap;
 
 import java.util.*;
@@ -23,9 +23,22 @@ public class FunctionOptimize {
     //    随机样本数量
     public static final Integer RandomSamleNumber = 100;
     //    变种数量
-    public static final Integer VariantNumber = 100;
+    public static final Integer VariantNumber = 10;
     //    杂家次数
     public static final Integer HybridizationNumber = 10;
+
+
+//    定义一个仓库
+    public Map<String, Object> WareHouse=new HashMap<>();
+//    每次迭代最优的成本
+    public Map<String,Double> BestCost = new HashMap<>();
+//    迭代重复的次数限值
+    public Integer IterationRestrictNumber = 10;
+//    自动补全上限次数
+    public Integer AutoComplete =10;
+
+
+
 
     /**
      * @Description 主方法 经过一系列优化得到的top10
@@ -51,7 +64,16 @@ public class FunctionOptimize {
             strPointName.add(k.get("分支起点名称"));
             endPointName.add(k.get("分支终点名称"));
         }
-        GenerateTopoMatrix adjacencyMatrixGraph = new GenerateTopoMatrix(strPointName, endPointName);//获取邻接矩阵基本信息
+        List<List<String>> branchBreakList = new ArrayList<>();
+        for (Map<String, String> edge : edges) {
+            if (edge.get("分支打断").equals("B")) {
+                List<String> interruptedEdgelist = new ArrayList<>();
+                interruptedEdgelist.add(edge.get("分支起点名称").toString());
+                interruptedEdgelist.add(edge.get("分支终点名称").toString());
+                branchBreakList.add(interruptedEdgelist);
+            }
+        }
+        GenerateTopoMatrix adjacencyMatrixGraph = new GenerateTopoMatrix(strPointName, endPointName, branchBreakList);//获取邻接矩阵基本信息
         adjacencyMatrixGraph.adjacencyMatrix();//构建邻接矩阵列表及数组
         adjacencyMatrixGraph.addEdge();//为邻接矩阵添加”边“元素
         adjacencyMatrixGraph.getAdj();
@@ -59,7 +81,7 @@ public class FunctionOptimize {
 //        当前功能点的相关回路信息
         Map<String, Object> allFunctionalAssociation = funtionBlock((List<Map<String, Object>>) projectInfo.get("回路用电器信息"));
 //        所有位置点的集合
-        List<String> pointNameList = findAllPoints((List<Map<String, Object>>) projectInfo.get("所有端点信息"));
+        List<String> pointNameList = adjacencyMatrixGraph.getAllPoint();
 //        首先走一遍整车计算  获取当中的焊点等一系列信息
         CircuitinfoOutPut circuitinfoOutPut = new CircuitinfoOutPut();
         Map<String, Object> objectMap = circuitinfoOutPut.circuitinfoOutPut(projectInfo);
@@ -81,7 +103,7 @@ public class FunctionOptimize {
         //        建立初始样本群
         List<Map<String, Object>> topTenList = functionOptimize.initialOptimize(projectInfo, allFunctionalAssociation, pointNameList, filtration);
 //        进行不断的杂交变异
-        List<Map<String, Object>> hybridization = functionOptimize.hybridization(topTenList, filtration, pointNameList, HybridizationNumber);
+        List<Map<String, Object>> hybridization = functionOptimize.hybridization(topTenList, filtration, pointNameList, HybridizationNumber-1);
         return hybridization;
     }
 
@@ -126,12 +148,12 @@ public class FunctionOptimize {
         List<List<String>> variant = variant(localPoint, pointNameList);
         localPointIntersect.addAll(variant);
 //        对两个list进行去重
-        reflectionIntersect = reflectionIntersect.stream().distinct().collect(Collectors.toList());
-        localPointIntersect = localPointIntersect.stream().distinct().collect(Collectors.toList());
+        List<List<String>> reflectionIntersectSet = reflectionIntersect.stream().distinct().collect(Collectors.toList());
+        List<List<String>> localPointIntersectSet = localPointIntersect.stream().distinct().collect(Collectors.toList());
         //       对篮子和功能点所在的篮子进行重新排列组合
         List<Map<String, Object>> maps = new ArrayList<>();
-        for (List<String> list : localPointIntersect) {
-            for (List<String> basketreflection : reflectionIntersect) {
+        for (List<String> list : localPointIntersectSet) {
+            for (List<String> basketreflection : reflectionIntersectSet) {
                 Map<String, Object> map = new LinkedMap<>();
                 Map<String, Double> costFunctionData = new HashMap<>();
                 costFunctionData.put("总成本", 0.0);
@@ -187,11 +209,14 @@ public class FunctionOptimize {
         }
         List<Map<String, Object>> findBest = findBest(maps, "成本");
         System.out.println("第"+(HybridizationNumber-hybridizationNumber)+"代");
-        System.out.println("苹果放入篮子样本："+reflectionIntersect.size());
-        System.out.println("篮子放入位置点生成方案："+localPointIntersect.size());
-        System.out.println("总共生成方案："+reflectionIntersect.size()*localPointIntersect.size());
-        System.out.println("最优样本的总成本："+((Map<String,Double>)findBest.get(0).get("成本")).get("总成本")+",总长度:"+((Map<String,Double>)findBest.get(0).get("成本")).get("总长度")+"，总重量:"+((Map<String,Double>)findBest.get(0).get("成本")).get("总重量"));
+        System.out.println("苹果放入篮子原样本："+reflectionIntersect.size());
+        System.out.println("苹果放入篮子去重样本："+reflectionIntersectSet.size());
 
+        System.out.println("篮子放入位置点生成原方案："+localPointIntersect.size());
+        System.out.println("篮子放入位置点生成去重方案："+localPointIntersectSet.size());
+        System.out.println("总共生成原方案："+reflectionIntersect.size()*localPointIntersect.size());
+        System.out.println("总共生成去重方案："+reflectionIntersectSet.size()*localPointIntersectSet.size());
+        System.out.println("最优样本的总成本："+((Map<String,Double>)findBest.get(0).get("成本")).get("总成本")+",总长度:"+((Map<String,Double>)findBest.get(0).get("成本")).get("总长度")+"，总重量:"+((Map<String,Double>)findBest.get(0).get("成本")).get("总重量"));
 
         if (hybridizationNumber > 0) {
             findBest = hybridization(findBest, filtrationResult, pointNameList, hybridizationNumber - 1);
@@ -630,19 +655,20 @@ public class FunctionOptimize {
 //        对一个位置点进行变异
         for (Integer i = 0; i < VariantNumber; i++) {
             for (List<String> strings : list) {
-                strings.set(random.nextInt(strings.size()),Integer.toString(random.nextInt(ControllerNumber)+1));
-                result.add(strings);
+                List<String> copyList = new ArrayList<>(strings);
+                copyList.set(random.nextInt(copyList.size()),Integer.toString(random.nextInt(ControllerNumber)+1));
+                result.add(copyList);
             }
         }
 //        对两个位置点进行变异
         for (Integer i = 0; i < VariantNumber; i++) {
             for (List<String> strings : list) {
-                strings.set(random.nextInt(strings.size()),Integer.toString(random.nextInt(ControllerNumber)+1));
-                strings.set(random.nextInt(strings.size()),Integer.toString(random.nextInt(ControllerNumber)+1));
-                result.add(strings);
+                List<String> copyList = new ArrayList<>(strings);
+                copyList.set(random.nextInt(copyList.size()),Integer.toString(random.nextInt(ControllerNumber)+1));
+                copyList.set(random.nextInt(copyList.size()),Integer.toString(random.nextInt(ControllerNumber)+1));
+                result.add(copyList);
             }
         }
-
         return result;
     }
 
@@ -652,7 +678,6 @@ public class FunctionOptimize {
         List<List<String>> result = new ArrayList<>();
         List<String> firstList = list.get(0);
         for (int i = 1; i < list.size(); i++) {
-
             List<String> comparisonList = list.get(i);
 //           将第一个与第二个进行比较
             for (int j = 0; j < firstList.size(); j++) {

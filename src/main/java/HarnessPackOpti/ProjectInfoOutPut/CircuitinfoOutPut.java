@@ -1,10 +1,11 @@
-package HarnessPackOpti.test;
+package HarnessPackOpti.ProjectInfoOutPut;
 
+import HarnessPackOpti.Algorithm.ClassifyCircuit;
 import HarnessPackOpti.Algorithm.FindAllPath;
 import HarnessPackOpti.Algorithm.FindShortestPath;
 import HarnessPackOpti.Algorithm.GenerateTopoMatrix;
-import HarnessPackOpti.zc.CalculateConnerWetExtraCost;
-import HarnessPackOpti.zc.ReadWireInfoLibrary;
+import HarnessPackOpti.CircuitInfoCalculate.CalculateCircuitInfo;
+import HarnessPackOpti.InfoRead.ReadWireInfoLibrary;
 import org.apache.commons.collections4.map.LinkedMap;
 
 import java.util.*;
@@ -27,7 +28,18 @@ public class CircuitinfoOutPut {
             strPointName.add(k.get("分支起点名称"));
             endPointName.add(k.get("分支终点名称"));
         }
-        GenerateTopoMatrix adjacencyMatrixGraph = new GenerateTopoMatrix(strPointName, endPointName);//获取邻接矩阵基本信息
+        List<List<String>> branchBreakList = new ArrayList<>();
+        for (Map<String, String> edge : edges) {
+            if (edge.get("分支打断").equals("B")) {
+                List<String> interruptedEdgelist = new ArrayList<>();
+                interruptedEdgelist.add(edge.get("分支起点名称").toString());
+                interruptedEdgelist.add(edge.get("分支终点名称").toString());
+                branchBreakList.add(interruptedEdgelist);
+            }
+        }
+
+
+        GenerateTopoMatrix adjacencyMatrixGraph = new GenerateTopoMatrix(strPointName, endPointName, branchBreakList);//获取邻接矩阵基本信息
         adjacencyMatrixGraph.adjacencyMatrix();//构建邻接矩阵列表及数组
         adjacencyMatrixGraph.addEdge();//为邻接矩阵添加”边“元素
         adjacencyMatrixGraph.getAdj();

@@ -34,11 +34,12 @@ public class FindTopoLoop {
                                     addIntorecognizeLoop = false;
                                 }
                             }
-                        }
-                        if (addIntorecognizeLoop == true) {
-                            recognizeLoop.add(loop);
+                            if (addIntorecognizeLoop == true) {
+                                recognizeLoop.add(loop);
 //                            System.out.println("loop：" + loop);
+                            }
                         }
+
                     }
                 }
             }
@@ -164,6 +165,7 @@ public class FindTopoLoop {
                 .filter(subList -> !subList.isEmpty()) // 排除空列表
                 .collect(Collectors.toList()); // 收集结果到新的列表
 //        System.out.println("newLoopName:" + newLoopName);
+
 
         return newLoopName;//格式[[闭环A内端点1名称、闭环A内端点2名称、闭环A内端点3名称、...][闭环B内端点1名称、闭环B内端点2名称、闭环B内端点3名称、...]]
     }

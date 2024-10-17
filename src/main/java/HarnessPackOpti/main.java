@@ -1,24 +1,20 @@
 package HarnessPackOpti;
 
-import HarnessPackOpti.ConfigOutPut.ConfigOutput;
-import HarnessPackOpti.ConfigOutPut.ElecFixedLocationOutput;
-import HarnessPackOpti.ErrorOutput.*;
-import HarnessPackOpti.test.ProjectCircuitInfoOutput;
-import HarnessPackOpti.zc.ReadWireInfoLibrary;
+import HarnessPackOpti.ErrorOutput.TopoErrorOutput;
+import HarnessPackOpti.ProjectInfoOutPut.ProjectCircuitInfoOutput;
 
 import java.nio.file.Files;
 import java.io.File;
-import java.util.Map;
 
 public class main {
     public static void main(String[] args) throws Exception {
 
-        long l = System.currentTimeMillis();
-        File file = new File("data/DataCoopWithEB/基础信息整合.txt");
-        String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
-        ProjectCircuitInfoOutput projectCircuitInfoOutput = new ProjectCircuitInfoOutput();
-        projectCircuitInfoOutput.projectCircuitInfoOutput(jsonContent);
-        System.out.println("运行时间：" + (System.currentTimeMillis() - l) + "ms");
+//        long l = System.currentTimeMillis();
+//        File file = new File("data/DataCoopWithEB/基础信息整合.txt");
+//        String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
+//        ProjectCircuitInfoOutput projectCircuitInfoOutput = new ProjectCircuitInfoOutput();
+//        projectCircuitInfoOutput.projectCircuitInfoOutput(jsonContent);
+//        System.out.println("运行时间：" + (System.currentTimeMillis() - l) + "ms");
 
 
 //
@@ -52,12 +48,11 @@ public class main {
 //        String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
 
         //读取整个文件内容，并转为到字符串
+        File file = new File("data/DataCoopWithEB/8.2.txt");
+        String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
 
-//        File file = new File("data/DataCoopWithEB/8.2.txt");
-//        String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
-
-//        TopoErrorOutput topoError = new TopoErrorOutput();
-//        topoError.topoErrorOutput(jsonContent);
+        TopoErrorOutput topoError = new TopoErrorOutput();
+        topoError.topoErrorOutput(jsonContent);
 
 //        BunLenErrorOuput bunLenError = new BunLenErrorOuput();
 //        bunLenError.budLenErrorOutput(jsonContent);
@@ -77,7 +72,7 @@ public class main {
 
 
 //        File file2 = new File("data/DataCoopWithEB/123.txt");
-//        File file2 = new File("data/DataCoopWithEB/929b.txt");
+//        File file2 = new File("data/DataCoopWithEB/基础信息整合.txt");
 //        String jsonContent2 = new String(Files.readAllBytes(file2.toPath()));//将文件中内容转为字符串
 //
 //        ElecLocationErrorOutput elecLocationErrorOutput = new ElecLocationErrorOutput();

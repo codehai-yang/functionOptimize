@@ -2,7 +2,7 @@ package HarnessPackOpti.optimize;
 
 import HarnessPackOpti.Algorithm.FindAllPath;
 import HarnessPackOpti.Algorithm.GenerateTopoMatrix;
-import HarnessPackOpti.test.CalculateCircuitInfo;
+import HarnessPackOpti.CircuitInfoCalculate.CalculateCircuitInfo;
 import org.apache.commons.collections4.map.LinkedMap;
 
 import java.util.ArrayList;

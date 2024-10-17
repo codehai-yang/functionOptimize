@@ -1,6 +1,10 @@
 package HarnessPackOpti.Algorithm;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 // adj举例：[[130, 37], [47, 66, 147, 56], [133, 153], [97, 13, 113, 9],......]
 // 以adj中第0个子list[130, 37]为例，
@@ -38,13 +42,34 @@ public class GenerateTopoMatrix {
     private List<Integer> endPointColumnNumber;//每个分支终点的列数
 
     //获取邻接矩阵基本信息
-    public GenerateTopoMatrix(List<String> startPointName, List<String> endPointName) {
+    public GenerateTopoMatrix(List<String> startPointName, List<String> endPointName, List<List<String>>branchBreakList) {
         List<String> startPoint = new ArrayList<>();
         List<String> endPoint = new ArrayList<>();
 
         //获得所有分支起点（双向）、分支终点（双向）。确保有向图能双向导通，为形成完整邻接矩阵
         startPoint.addAll(startPointName);startPoint.addAll(endPointName); //起点列表加入：分支起点+分支终点
         endPoint.addAll(endPointName);endPoint.addAll(startPointName);//终点列表加入：分支终点+分支起点
+       Set<Integer> localAddress=new HashSet<>();
+
+        for (List<String> list : branchBreakList) {
+            List<Integer> startPositions = findPositions(startPoint, list.get(0));
+            for (Integer position : startPositions) {
+                String s = endPoint.get(position);
+                if (s.equals(list.get(1))){
+                    localAddress.add(position);
+                }
+            }
+            List<Integer> endPositions = findPositions(startPoint, list.get(1));
+            for (Integer position : endPositions) {
+                String s = endPoint.get(position);
+                if (s.equals(list.get(0))){
+                    localAddress.add(position);
+                }
+            }
+
+        }
+        removeElementsAtPositions(startPoint,localAddress.stream().collect(Collectors.toList()));
+        removeElementsAtPositions(endPoint,localAddress.stream().collect(Collectors.toList()));
         this.startPoint = startPoint;
         this.endPoint = endPoint;
 //        System.out.println("startPoint:"+startPoint);
@@ -108,6 +133,29 @@ public class GenerateTopoMatrix {
             this.matrix[this.startPointRowNumber.get(i)][this.endPointColumnNumber.get(i)] = 1; // 在邻接矩阵中标记存在边
         }
 //        System.out.println("adj:"+adj);
+    }
+
+
+    public static List<Integer> findPositions(List<String> list, String target) {
+        List<Integer> positions = new ArrayList<>();
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i).equals(target)) {
+                positions.add(i);
+            }
+        }
+        return positions;
+    }
+
+
+
+    public static void removeElementsAtPositions(List<String> list, List<Integer> positionsToRemove) {
+        // 将位置列表排序以便从后向前删除元素，避免索引混乱
+        positionsToRemove.sort((a, b) -> b - a);
+        for (Integer position : positionsToRemove) {
+            if (position >= 0 && position < list.size()) {
+                list.remove(position.intValue());
+            }
+        }
     }
 
     // 打印邻接矩阵

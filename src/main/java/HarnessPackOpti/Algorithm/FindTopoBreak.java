@@ -90,6 +90,7 @@ public class FindTopoBreak {
                 Integer init2 = this.allPointNumbers.get(0);
                 this.eachFamily.add(init2);
                 this.parentElement.add(init2);
+                this.allPointNumbers.remove(0);
                 searchElement();
                 List<Integer> temp1 = new ArrayList<>();
                 temp1.addAll(this.eachFamily);

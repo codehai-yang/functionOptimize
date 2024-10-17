@@ -61,33 +61,26 @@ public class TopoDiagnoseLibrary {
 
     //检查分支起点名称与分支终点名称是否有缺失
     //只有当strEndPointLack列表中是空的，即元素个数size()=0时，才进行邻接矩阵导通、闭环的检查
-    public List<List<String>> strEndPointLack(Map<java.lang.String, Object> HarnessTopo) {
+    public List<List<String>> strEndPointLack(Map<String, Object> HarnessTopo) {
         List<Map<String, Object>> edges = (List<Map<String, Object>>) HarnessTopo.get("所有分支信息");
-        List<String> strPointName = new ArrayList<>();
-        List<String> endPointName = new ArrayList<>();
-        List<String> edgeName = new ArrayList<>();
+        List<String> startLackEdgeName = new ArrayList<>();
+        List<String> endLackEdgeName = new ArrayList<>();
         for (Map<String, Object> k : edges) {
-            strPointName.add((String) k.get("分支起点名称"));
-            endPointName.add((String) k.get("分支终点名称"));
-            edgeName.add((String) k.get("分支名称"));
-        }
-        List<List<String>> edgePointLack = new ArrayList<>();
-        List<String> strPointLack = new ArrayList<>();//存放缺失终点的起点
-        List<String> endPointLack = new ArrayList<>();//存放缺失起点的终点
-
-        for (int i = 0; i < edgeName.size(); i++) {
-            if (strPointName.get(i).length() == 0) {
-                endPointLack.add(endPointName.get(i));
+//            strPointName.add((String) k.get("分支起点名称"));
+//            endPointName.add((String) k.get("分支终点名称"));
+//            edgeName.add((String) k.get("分支名称"));
+            if (k.get("分支起点名称") == null || k.get("分支起点名称").toString().length() == 0) {
+                startLackEdgeName.add((String) k.get("分支id编号"));
             }
-            if (endPointName.get(i).length() == 0) {
-                strPointLack.add(strPointName.get(i));
+            if (k.get("分支终点名称") == null || k.get("分支终点名称").toString().length() == 0) {
+                endLackEdgeName.add((String) k.get("分支id编号"));
             }
         }
+        List<List<String>> result = new ArrayList<>();
+        result.add(startLackEdgeName);
+        result.add(endLackEdgeName);
 
-        edgePointLack.add(strPointLack);
-        edgePointLack.add(endPointLack);
-//        System.out.println("分支起始点名缺失的分支名称项:" + edgePointLack);
-        return edgePointLack;
+        return result;
     }
 
 
@@ -100,7 +93,7 @@ public class TopoDiagnoseLibrary {
         List<String> interfaceName = new ArrayList<>();
         for (Map<String, Object> k : points) {
             String interfaceCode = (String) k.get("端点接口直连编号");
-            if (interfaceCode != null && interfaceCode.length() > 0 ) {
+            if (interfaceCode != null && interfaceCode.length() > 0) {
                 interfaceName.add(interfaceCode);
             }
         }
@@ -174,7 +167,7 @@ public class TopoDiagnoseLibrary {
 
     //检查分支长度是否缺
     // 参考长度 & 用户确认的分支长度，两者至少有一个的数值＞0，否则判定为分支长度缺失
-    public List<String> branchLengthLack(Map<java.lang.String, Object> bunLenInfo) {
+    public List<String> branchLengthLack(Map<String, Object> bunLenInfo) {
         List<Map<String, Object>> edges = (List<Map<String, Object>>) bunLenInfo.get("所有分支信息");
         List<String> referenceLength = new ArrayList<>();
         List<String> confirmedLength = new ArrayList<>();
@@ -205,7 +198,7 @@ public class TopoDiagnoseLibrary {
 //                    System.out.println("edgeName:"+edgeName.get(i));
 //                    System.out.println("refLen:"+refLen);
 //                    System.out.println("conLen:"+conLen);
-                } else{//if refLen是数字
+                } else {//if refLen是数字
                     if (refLen != null && !refLen.isEmpty() && refLen != "null") {//if reflen不是空值
                         lengthLack.add(edgeName.get(i));
 //                        System.out.println("分支长度缺失");
@@ -262,7 +255,7 @@ public class TopoDiagnoseLibrary {
 
 
     //检查关键尺寸长度是否缺失
-    public List<String> criticalDimensionLack(Map<java.lang.String, Object> bunLenInfo) {
+    public List<String> criticalDimensionLack(Map<String, Object> bunLenInfo) {
         List<Map<String, Object>> criticalDimensions = (List<Map<String, Object>>) bunLenInfo.get("所有关键尺寸信息");
         List<String> dimensionLackID = new ArrayList<>();//存放缺失长度值的关键尺寸ID
         for (Map<String, Object> k : criticalDimensions) {
@@ -285,7 +278,7 @@ public class TopoDiagnoseLibrary {
 
 
     //检查项目基本信息是否缺失：项目名称缺失、左右驾信息缺失、车辆类型缺失、动力类型缺失
-    public List<String> projectInfoLack(Map<java.lang.String, Object> bunLenInfo) {
+    public List<String> projectInfoLack(Map<String, Object> bunLenInfo) {
         HashMap<String, Object> projectInfo = (HashMap<String, Object>) bunLenInfo.get("项目基本信息");
         String project = (String) projectInfo.get("项目名称");
         String drivingType = (String) projectInfo.get("左右驾信息");
@@ -309,5 +302,25 @@ public class TopoDiagnoseLibrary {
         return projectInfoLack;
     }
 
+    //    分支通断是否缺失
+    public List<String> branchLinkInfoLack(List<Map<String, Object>> edges) {
+        List<String> edgeId = new ArrayList<>();
+        for (Map<String, Object> edge : edges) {
+            if (edge.get("分支打断") == null || edge.get("分支打断").toString().length()==0) {
+                edgeId.add(edge.get("分支id编号").toString());
+            }
+        }
+        return edgeId;
+    }
+//   端点干湿信息缺失
+public List<String> pointWaterParamInfoLack(List<Map<String, Object>> points) {
+    List<String> edgeId = new ArrayList<>();
+    for (Map<String, Object> edge : points) {
+        if (edge.get("端点干湿") == null || edge.get("端点干湿").toString().length()==0) {
+            edgeId.add(edge.get("端点id编号").toString());
+        }
+    }
+    return edgeId;
+}
 
 }

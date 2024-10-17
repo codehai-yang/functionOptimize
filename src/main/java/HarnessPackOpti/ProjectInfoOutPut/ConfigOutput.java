@@ -1,10 +1,9 @@
-package HarnessPackOpti.ConfigOutPut;
+package HarnessPackOpti.ProjectInfoOutPut;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.io.*;
-import java.net.URL;
 import java.util.*;
 
 import java.util.Map;

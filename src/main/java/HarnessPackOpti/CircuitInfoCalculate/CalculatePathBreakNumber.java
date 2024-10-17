@@ -1,6 +1,4 @@
-package HarnessPackOpti.zc;
-
-import org.apache.xmlbeans.impl.jam.mutable.MPackage;
+package HarnessPackOpti.CircuitInfoCalculate;
 
 import java.util.ArrayList;
 import java.util.HashMap;
