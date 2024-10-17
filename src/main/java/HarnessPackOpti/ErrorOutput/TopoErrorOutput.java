@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map.Entry;
+import java.util.stream.DoubleStream;
 
 public class TopoErrorOutput {
     public String topoErrorOutput(String fileStringFormat) throws Exception {
@@ -25,31 +26,6 @@ public class TopoErrorOutput {
         List<Map<String, Object>> points = (List<Map<String, Object>>) topologyInfo.get("所有端点信息");
         List<Map<String, Object>> edges = (List<Map<String, Object>>) topologyInfo.get("所有分支信息");
 
-        //------------------------------------------------------------------------------------------------------------------------
-        //新建一个map，key是String格式来自harnessTopoMap中所有端点信息中的端点名称，value是String格式来自harnessTopoMap中所有端点信息中的端点id编号
-//        Map<String, String> pointIdMap = new HashMap<>();
-//        for (Map<String, Object> pointInfo : (List<Map<String, Object>>) topologyInfo.get("所有端点信息")) {
-//            pointIdMap.put((String) pointInfo.get("端点名称"), (String) pointInfo.get("端点id编号"));
-//        }
-//        System.out.println("pointIdMap:"+pointIdMap);
-
-
-        //新建一个map，key是String格式来自harnessTopoMap中所有分支信息中的分支名称，value是String格式来自harnessTopoMap中所有分支信息中的分支id编号
-//        Map<String, String> edgeIdMap = new HashMap<>();
-//        for (Map<String, Object> edgeInfo : (List<Map<String, Object>>) topologyInfo.get("所有分支信息")) {
-//            edgeIdMap.put((String) edgeInfo.get("分支名称"), (String) edgeInfo.get("分支id编号"));
-//        }
-//        System.out.println("edgeIdMap:" + edgeIdMap);
-
-
-        //新建一个map，key是String格式来自harnessTopoMap中所有端点信息中的端点id编号，value是String格式来自harnessTopoMap中所有端点信息中的端点接口直连编号
-//        Map<String, String> pointInterfaceMap = new HashMap<>();
-//        for (Map<String, Object> pointInfo : (List<Map<String, Object>>) topologyInfo.get("所有端点信息")) {
-//            pointInterfaceMap.put((String) pointInfo.get("端点id编号"), (String) pointInfo.get("端点接口直连编号"));
-//        }
-//        System.out.println("pointInterfaceMap:" + pointInterfaceMap);
-
-        //------------------------------------------------------------------------------------------------------------------------
 
 
         TopoDiagnoseLibrary topoDiagnose = new TopoDiagnoseLibrary();
@@ -58,27 +34,30 @@ public class TopoErrorOutput {
         //识别重复的端点名称，存入List
         List<String> repeatPoint = topoDiagnose.repeatPoint(topologyInfo);
         //RepeatPoint中的一个个端点名称转为端点id编号： 新建一个list，以RepeatPoint中每一个元素为key，获取pointIdMap中key对应的value，并添加到list中
-        List<String> repeatPointId = new ArrayList<>();
+        List<List<String>> repeatPointId = new ArrayList<>();
         for (String pointName : repeatPoint) {
+            List<String> list=new ArrayList<>();
             for (Map<String, Object> point : points) {
-                if (pointName.equals(point.get("端点名称").toString())) {
-                    repeatPointId.add(point.get("端点id编号").toString());
+                if ( point.get("端点名称") != null && pointName.equals(point.get("端点名称").toString())) {
+                    list.add(point.get("端点id编号").toString());
                 }
             }
+            repeatPointId.add(list);
         }
 
 
         //识别重复的分支名称，存入List
         List<String> repeatEdge = topoDiagnose.repeatEdge(topologyInfo);
         //RepeatEdge中的一个个分支名称转为分支id编号：  新建一个list，以RepeatEdge中每一个元素为key，获取edgeIdMap中key对应的value，并添加到list中
-        List<String> repeatEdgeId = new ArrayList<>();
+        List<List<String>> repeatEdgeId = new ArrayList<>();
         for (String edgeName : repeatEdge) {
-//            repeatEdgeId.add(edgeIdMap.get(edgeName));
+            List<String> list=new ArrayList<>();
             for (Map<String, Object> edge : edges) {
-                if (edgeName.equals(edge.get("分支名称").toString())) {
-                    repeatPointId.add(edge.get("分支id编号").toString());
+                if (edge.get("分支名称") != null && edgeName.equals(edge.get("分支名称").toString())) {
+                    list.add(edge.get("分支id编号").toString());
                 }
             }
+            repeatEdgeId.add(list);
         }
 
 
@@ -99,7 +78,7 @@ public class TopoErrorOutput {
         for (String id : InterfaceError.get(0)) {//id是一个个接口编号
             List<String> keysWithTargetValue = new ArrayList<>();
             for (Map<String, Object> point : points) {
-                if (id.equals(point.get("端点接口直连编号").toString())) {
+                if ( point.get("端点接口直连编号") != null && id.equals(point.get("端点接口直连编号").toString())) {
                     keysWithTargetValue.add(point.get("端点id编号").toString());
                 }
             }
@@ -112,7 +91,7 @@ public class TopoErrorOutput {
         for (String id : InterfaceError.get(1)) {//id是一个个接口编号
             List<String> keysWithTargetValue = new ArrayList<>();
             for (Map<String, Object> point : points) {
-                if (id.equals(point.get("端点接口直连编号").toString())) {
+                if (point.get("端点接口直连编号") !=null && id.equals(point.get("端点接口直连编号").toString())) {
                     keysWithTargetValue.add(point.get("端点id编号").toString());
                 }
             }
@@ -124,7 +103,7 @@ public class TopoErrorOutput {
         for (String id : InterfaceError.get(2)) {//id是一个个接口编号
             List<String> keysWithTargetValue = new ArrayList<>();
             for (Map<String, Object> point : points) {
-                if (id.equals(point.get("端点接口直连编号").toString())) {
+                if (point.get("端点接口直连编号") !=null && id.equals(point.get("端点接口直连编号").toString())) {
                     keysWithTargetValue.add(point.get("端点id编号").toString());
                 }
             }
