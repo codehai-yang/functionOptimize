@@ -1,5 +1,6 @@
 package HarnessPackOpti;
 
+import HarnessPackOpti.ErrorOutput.BunLenErrorOuput;
 import HarnessPackOpti.ErrorOutput.TopoErrorOutput;
 import HarnessPackOpti.ProjectInfoOutPut.ProjectCircuitInfoOutput;
 
@@ -51,11 +52,11 @@ public class main {
         File file = new File("data/DataCoopWithEB/8.2.txt");
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
 
-        TopoErrorOutput topoError = new TopoErrorOutput();
-        topoError.topoErrorOutput(jsonContent);
+//        TopoErrorOutput topoError = new TopoErrorOutput();
+//        topoError.topoErrorOutput(jsonContent);
 
-//        BunLenErrorOuput bunLenError = new BunLenErrorOuput();
-//        bunLenError.budLenErrorOutput(jsonContent);
+        BunLenErrorOuput bunLenError = new BunLenErrorOuput();
+        bunLenError.budLenErrorOutput(jsonContent);
 //
 //
 //

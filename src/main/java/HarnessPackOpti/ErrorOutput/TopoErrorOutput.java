@@ -252,7 +252,7 @@ public class TopoErrorOutput {
                     for (Map<String, Object> edge : edges) {//从edges中获得每一组map形式的边信息
                         String edgeStr = (String) edge.get("分支起点名称");
                         String edgeEnd = (String) edge.get("分支终点名称");
-                        String edgeID = (String) edge.get("分支id编号");
+                        String edgeID = (String) edge.get("分支名称");
                         if ((firstPoint.equals(edgeStr) && lastPoint.equals(edgeEnd)) || (firstPoint.equals(edgeEnd) && lastPoint.equals(edgeStr))) {
                             edgeInLoop.add(edgeID);
                         }
@@ -275,7 +275,7 @@ public class TopoErrorOutput {
         TopoErrorMap.put("直连端口不符合‘字符-字符’格式-error", InterfaceError1);
         TopoErrorMap.put("同一直连端口前缀少于2项-error", InterfaceError2);
         //将strToEndFamily存放到map中
-        TopoErrorMap.put("分支不连通-error", strToEndFamily.size()>0?strToEndFamily:null);
+        TopoErrorMap.put("分支不连通-error", strToEndFamily.size()>1?strToEndFamily:new ArrayList<>());
         //将strToEndLoop存放到map中
         TopoErrorMap.put("分支闭环-warning", strToEndLoop);
         TopoErrorMap.put("分支通断缺失-error", branchLinkInfoLack);

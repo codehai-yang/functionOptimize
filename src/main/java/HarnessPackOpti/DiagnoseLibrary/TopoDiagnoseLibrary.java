@@ -1,5 +1,7 @@
 package HarnessPackOpti.DiagnoseLibrary;
 
+import com.sun.org.apache.xpath.internal.operations.Bool;
+
 import java.util.*;
 import java.util.regex.Pattern;
 
@@ -169,87 +171,34 @@ public class TopoDiagnoseLibrary {
     // 参考长度 & 用户确认的分支长度，两者至少有一个的数值＞0，否则判定为分支长度缺失
     public List<String> branchLengthLack(Map<String, Object> bunLenInfo) {
         List<Map<String, Object>> edges = (List<Map<String, Object>>) bunLenInfo.get("所有分支信息");
-        List<String> referenceLength = new ArrayList<>();
-        List<String> confirmedLength = new ArrayList<>();
-        List<String> edgeName = new ArrayList<>();
-        for (Map<String, Object> k : edges) {
-            referenceLength.add(String.valueOf(k.get("参考长度")));
-            confirmedLength.add(String.valueOf(k.get("用户确认的分支长度")));
-            edgeName.add((String) k.get("分支名称"));
-        }
-//        System.out.println("referenceLength:" + referenceLength);
-//        System.out.println("confirmedLength:" + confirmedLength);
-//        System.out.println("edgeName:" + edgeName);
-
         List<String> lengthLack = new ArrayList<>();//存放缺失长度的分支名称
+        for (Map<String, Object> edge : edges) {
+//           判断这个分支长度是否缺失 fasle 缺失 true：不缺失
+            Boolean flag = false;
 
-        for (int i = 0; i < edgeName.size(); i++) {
-            String refLen = referenceLength.get(i);//分支参考长度
-            String conLen = confirmedLength.get(i);//用户确认的分支长度
-            //若reflen不是数字 且 conLen不是数字，表示reflen未自动生成，conLen用户没填，则判断为分支长度缺失
-            //若reflen不是数字 且 conLen是数字,且reflen不是null，表示conLen用户填错了，则判断为分支长度缺失
-
-            //.matches("^[0-9]+$")正则表达式，表示是整数
-            //.matches("^[0-9]*\\.[0-9]+$")正则表达式，表示是小数
-            if (!refLen.matches("^[0-9]+$") && !refLen.matches("^[0-9]*\\.[0-9]+$")) {//if refLen不是数字
-                if (!conLen.matches("^[0-9]+$") && !conLen.matches("^[0-9]*\\.[0-9]+$")) {//if conLen不是数字
-                    lengthLack.add(edgeName.get(i));
-//                    System.out.println("分支长度缺失");
-//                    System.out.println("edgeName:"+edgeName.get(i));
-//                    System.out.println("refLen:"+refLen);
-//                    System.out.println("conLen:"+conLen);
-                } else {//if refLen是数字
-                    if (refLen != null && !refLen.isEmpty() && refLen != "null") {//if reflen不是空值
-                        lengthLack.add(edgeName.get(i));
-//                        System.out.println("分支长度缺失");
-//                        System.out.println("edgeName:"+edgeName.get(i));
-//                        System.out.println("refLen:"+refLen);
-//                        System.out.println("conLen:"+conLen);
-                    }
+//            判断用户确认长度是 是否存在 null  空 非数等情况    不存在  将flag改为true
+            if (edge.get("用户确认的分支长度") !=null && !edge.get("用户确认的分支长度").toString().isEmpty() &&
+                    !edge.get("用户确认的分支长度").toString().equals("0")
+                    && (edge.get("用户确认的分支长度").toString().matches("^[0-9]+$")
+                    || edge.get("用户确认的分支长度").toString().matches("^[0-9]*\\.[0-9]+$"))) {
+                flag = true;
+            }
+//            用户确认长度已经存在  不需要查看 参考长度
+            if (!flag){
+//           参考长度是 是否存在 null  空 非数等情况    不存在  将flag改为true
+                if (edge.get("参考长度") !=null && !edge.get("参考长度").toString().isEmpty() &&
+                        !edge.get("参考长度").toString().equals("0")
+                        && (edge.get("参考长度").toString().matches("^[0-9]+$")
+                        || edge.get("参考长度").toString().matches("^[0-9]*\\.[0-9]+$"))) {
+                    flag = true;
                 }
             }
-//
-//            if (refLen == "null") {
-//                System.out.println("reflen is null:" + refLen);
-//            }
-//            if (refLen.matches("^[0-9]+$") || refLen.matches("^[0-9]*\\.[0-9]+$")) {
-//                System.out.println("reflen is numeric:" + refLen);
-//            }
-//            if (conLen == "null") {
-//                System.out.println("conLen is null:" + conLen);
-//            }
-//            if (refLen.matches("^[0-9]+$") || conLen.matches("^[0-9]*\\.[0-9]+$")) {
-//                System.out.println("conLen is numeric:" + conLen);
-//            }
-//            System.out.println("___________________________________________________________");
-//            //若参考长度为null或其他字符串 且 用户确认的分支长度为null或其他字符串，则判定为分支长度缺失
-//            if ((refLen == null || refLen.isEmpty() || refLen == "null" || !refLen.matches("\\d+"))
-//                    &&
-//                    (conLen == null || conLen.isEmpty() || conLen == "null" || !conLen.matches("\\d+"))) {
-//
-//                //.matches("\\d+")正则表达式可以用来验证字符串是否完全由数字组成
-//                lengthLack.add(edgeName.get(i));
-////                System.out.println("refLen:"+refLen);System.out.println("conLen:"+conLen);
-//
-//            }
-//            //若用户确认的分支长度为非null的字符串，则判定为分支长度缺失
-//            else if (!refLen.matches("\\d+") && refLen != "null") {
-//                lengthLack.add(edgeName.get(i));
-//            }
-//            //若参考长度为null或其他字符串 且 用户确认的分支长度值未＞0，则判定为分支长度缺失
-//            else if ((refLen == null || refLen.isEmpty() || refLen == "null" || !refLen.matches("\\d+"))
-//                    &&
-//                    Double.valueOf(conLen) <= 0.0) {
-//                lengthLack.add(edgeName.get(i));
-//            }
-//            //若参考长度值未＞0 且 用户确认的分支长度为null或其他字符串，则判定为分支长度缺失
-//            else if (Double.valueOf(refLen) <= 0.0
-//                    &&
-//                    (conLen == null || conLen.isEmpty() || conLen == "null" || !conLen.matches("\\d+"))) {
-//                lengthLack.add(edgeName.get(i));
-//            }
+//            将用户确认长度和参考长度都不存在的情况的分支名称找出来
+            if (!flag){
+                lengthLack.add(edge.get("分支名称").toString());
+            }
         }
-        System.out.println("缺失长度的分支名称:" + lengthLack);
+
         return lengthLack;
     }
 
