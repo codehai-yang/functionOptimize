@@ -444,6 +444,181 @@ public class FunctionOptimize {
         return result;
     }
 
+
+
+    /**
+     * @Description 根据app名称找到对应的节点
+     * @input 用电器名称
+     * @inputExample BMS
+     * @input appPositions 用电器位置信息
+     * @Return 电器id->用电器id   用电器位置名称->用电器位置名称   {电器位置名称=前围板外中点, 用电器id=ee8600dc-1ab6-4fa2-a043-1e0a0cb1c6d7}
+     */
+    public static String findNode(String appName, List<Map<String, String>> appPositions) {
+
+        for (Map<String, String> appPosition : appPositions) {
+            if (appPosition.get("用电器名称").equals(appName)) {
+                if (appPosition.get("用户更改后用电器位置名称") != null) {
+                    return appPosition.get("用户更改后用电器位置名称");
+                } else if (appPosition.get("用户更改后用电器位置名称") == null && appPosition.get("用电器固化位置点名称") != null) {
+                    return appPosition.get("用电器固化位置点名称");
+                } else if (appPosition.get("用户更改后用电器位置名称") == null && appPosition.get("用电器固化位置点名称") == null) {
+                    return "";
+                }
+            }
+        }
+        return "";
+    }
+
+    //    对交叉变化后每个样本进行计算找出当中最优的是个值
+    public static List<Map<String, Object>> findBest(List<Map<String, Object>> radomList, String name) {
+//       找出当中的最大值最小值
+        Double minCost = (Double) ((Map<String, Object>) radomList.get(0).get(name)).get("总成本");
+        Double maxCost = (Double) ((Map<String, Object>) radomList.get(0).get(name)).get("总成本");
+        Double minWeight = (Double) ((Map<String, Object>) radomList.get(0).get(name)).get("总重量");
+        Double maxWeight = (Double) ((Map<String, Object>) radomList.get(0).get(name)).get("总重量");
+        Double minLength = (Double) ((Map<String, Object>) radomList.get(0).get(name)).get("总长度");
+        Double maxLength = (Double) ((Map<String, Object>) radomList.get(0).get(name)).get("总长度");
+//        首先最大最小值
+        for (Map<String, Object> map : radomList) {
+            if (minCost > (Double) ((Map<String, Object>) map.get(name)).get("总成本")) {
+                minCost = (Double) ((Map<String, Object>) map.get(name)).get("总成本");
+            }
+            if (maxCost < (Double) ((Map<String, Object>) map.get(name)).get("总成本")) {
+                maxCost = (Double) ((Map<String, Object>) map.get(name)).get("总成本");
+            }
+            if (minWeight > (Double) ((Map<String, Object>) map.get(name)).get("总重量")) {
+                minWeight = (Double) ((Map<String, Object>) map.get(name)).get("总重量");
+            }
+            if (maxWeight < (Double) ((Map<String, Object>) map.get(name)).get("总重量")) {
+                maxWeight = (Double) ((Map<String, Object>) map.get(name)).get("总重量");
+            }
+
+            if (minLength > (Double) ((Map<String, Object>) map.get(name)).get("总长度")) {
+                minLength = (Double) ((Map<String, Object>) map.get(name)).get("总长度");
+            }
+            if (maxLength < (Double) ((Map<String, Object>) map.get(name)).get("总长度")) {
+                maxLength = (Double) ((Map<String, Object>) map.get(name)).get("总长度");
+            }
+        }
+//        对每一个list 添加一个评分
+        for (Map<String, Object> map : radomList) {
+            Double allCost = (Double) ((Map<String, Object>) map.get(name)).get("总成本");
+            Double weight = (Double) ((Map<String, Object>) map.get(name)).get("总重量");
+            Double length = (Double) ((Map<String, Object>) map.get(name)).get("总长度");
+            Double score = (allCost - minCost) / (maxCost - minCost) * 0.6 + (weight - minWeight) / (maxWeight - minWeight) * 0.3 + (length - minLength) / (maxLength - minLength) * 0.1;
+            map.put("score", score);
+        }
+        List<Map<String, Object>> score = findTopTenMinDoubleMaps(radomList, "score");
+        for (Map<String, Object> objectMap : score) {
+            objectMap.remove("score");
+        }
+        return score;
+    }
+
+
+    //    功能点对应的位置点进行交叉变异
+    public static List<List<String>> functionPointIntersect(List<List<String>> list) {
+        Random random = new Random();
+        List<List<String>> result = new ArrayList<>();
+//        以一个点为例全部进行交叉遍历
+        for (int i = 0; i < list.size(); i++) {
+            List<String> firstList = list.get(i);
+            for (int j = 0; j < list.size(); j++) {
+                if (i != j) {
+                    List<String> comparisonList = list.get(j);
+                    for (int g = 0; g < firstList.size(); g++) {
+                        List<String> firstListCopy = new ArrayList<>(firstList);
+                        if (!firstList.get(g).equals(comparisonList.get(g))) {
+                            firstListCopy.set(g, comparisonList.get(g));
+                            result.add(firstListCopy);
+                        }
+                    }
+                }
+            }
+        }
+//        以连续的两个点为例全部进行交叉遍历
+        for (int i = 0; i < list.size(); i++) {
+            List<String> firstList = list.get(i);
+            for (int j = 0; j < list.size(); j++) {
+                if (i != j) {
+                    List<String> comparisonList = list.get(j);
+                    for (int g = 0; g < firstList.size() - 1; g++) {
+                        List<String> firstListCopy = new ArrayList<>(firstList);
+                        if (!firstList.get(g).equals(comparisonList.get(g)) && !firstList.get(g + 1).equals(comparisonList.get(g + 1))) {
+                            firstListCopy.set(g, comparisonList.get(g));
+                            firstListCopy.set(g + 1, comparisonList.get(g + 1));
+                            result.add(firstListCopy);
+                        }
+                    }
+                }
+            }
+        }
+//        对一个位置点进行变异
+        for (Integer i = 0; i < VariantNumber; i++) {
+            for (List<String> strings : list) {
+                List<String> copyList = new ArrayList<>(strings);
+                copyList.set(random.nextInt(copyList.size()),Integer.toString(random.nextInt(ControllerNumber)+1));
+                result.add(copyList);
+            }
+        }
+//        对两个位置点进行变异
+        for (Integer i = 0; i < VariantNumber; i++) {
+            for (List<String> strings : list) {
+                List<String> copyList = new ArrayList<>(strings);
+                copyList.set(random.nextInt(copyList.size()),Integer.toString(random.nextInt(ControllerNumber)+1));
+                copyList.set(random.nextInt(copyList.size()),Integer.toString(random.nextInt(ControllerNumber)+1));
+                result.add(copyList);
+            }
+        }
+        return result;
+    }
+
+
+    //    篮子对应的位置点名称交叉方法
+    public static List<List<String>> intersect(List<List<String>> list) {
+        List<List<String>> result = new ArrayList<>();
+        List<String> firstList = list.get(0);
+        for (int i = 1; i < list.size(); i++) {
+            List<String> comparisonList = list.get(i);
+//           将第一个与第二个进行比较
+            for (int j = 0; j < firstList.size(); j++) {
+                List<String> firstListCopy = new ArrayList<>(firstList);
+                if (!firstList.get(j).equals(comparisonList.get(j))) {
+                    firstListCopy.set(j, comparisonList.get(j));
+                    result.add(firstListCopy);
+                }
+            }
+        }
+        return result;
+    }
+
+    //    篮子对应的位置点名称变种
+    public static List<List<String>> variant(List<List<String>> list, List<String> points) {
+        Random random = new Random();
+        List<List<String>> result = new ArrayList<>();
+//        一个点进行变换
+        for (int i = 0; i < VariantNumber; i++) {
+
+            for (List<String> strings : list) {
+                for (int j = 0; j < strings.size(); j++) {
+                    List<String> stringsCopy = new ArrayList<>(strings);
+                    stringsCopy.set(j, points.get(random.nextInt(points.size())));
+                    result.add(stringsCopy);
+                }
+            }
+//            随机改变点的个数(两个点起步)
+            for (Integer integer = 2; integer <= ControllerNumber; integer++) {
+                for (List<String> strings : list) {
+                    List<String> stringsCopy = new ArrayList<>(strings);
+                   for (int j = 0; j < integer; j++){
+                       stringsCopy.set(random.nextInt(strings.size()), points.get(random.nextInt(points.size())));
+                   }
+                    result.add(stringsCopy);
+                }
+            }
+        }
+        return result;
+    }
     public static List<Map<String, Object>> findTopTenMinDoubleMaps(List<Map<String, Object>> maps, String key) {
         return maps.stream()
                 .sorted((m1, m2) -> {
@@ -542,181 +717,6 @@ public class FunctionOptimize {
             set.add(objectMap.get("端点名称").toString());
         }
         return set.stream().collect(Collectors.toList());
-    }
-
-    /**
-     * @Description 根据app名称找到对应的节点
-     * @input 用电器名称
-     * @inputExample BMS
-     * @input appPositions 用电器位置信息
-     * @Return 电器id->用电器id   用电器位置名称->用电器位置名称   {电器位置名称=前围板外中点, 用电器id=ee8600dc-1ab6-4fa2-a043-1e0a0cb1c6d7}
-     */
-    public static String findNode(String appName, List<Map<String, String>> appPositions) {
-
-        for (Map<String, String> appPosition : appPositions) {
-            if (appPosition.get("用电器名称").equals(appName)) {
-                if (appPosition.get("用户更改后用电器位置名称") != null) {
-                    return appPosition.get("用户更改后用电器位置名称");
-                } else if (appPosition.get("用户更改后用电器位置名称") == null && appPosition.get("用电器固化位置点名称") != null) {
-                    return appPosition.get("用电器固化位置点名称");
-                } else if (appPosition.get("用户更改后用电器位置名称") == null && appPosition.get("用电器固化位置点名称") == null) {
-                    return "";
-                }
-            }
-        }
-        return "";
-    }
-
-    //    对交叉变化后每个样本进行计算找出当中最优的是个值
-    public static List<Map<String, Object>> findBest(List<Map<String, Object>> radomList, String name) {
-//       找出当中的最大值最小值
-        Double minCost = (Double) ((Map<String, Object>) radomList.get(0).get(name)).get("总成本");
-        Double maxCost = (Double) ((Map<String, Object>) radomList.get(0).get(name)).get("总成本");
-        Double minWeight = (Double) ((Map<String, Object>) radomList.get(0).get(name)).get("总重量");
-        Double maxWeight = (Double) ((Map<String, Object>) radomList.get(0).get(name)).get("总重量");
-        Double minLength = (Double) ((Map<String, Object>) radomList.get(0).get(name)).get("总长度");
-        Double maxLength = (Double) ((Map<String, Object>) radomList.get(0).get(name)).get("总长度");
-//        首先最大最小值
-        for (Map<String, Object> map : radomList) {
-            if (minCost > (Double) ((Map<String, Object>) map.get(name)).get("总成本")) {
-                minCost = (Double) ((Map<String, Object>) map.get(name)).get("总成本");
-            }
-            if (maxCost < (Double) ((Map<String, Object>) map.get(name)).get("总成本")) {
-                maxCost = (Double) ((Map<String, Object>) map.get(name)).get("总成本");
-            }
-            if (minWeight > (Double) ((Map<String, Object>) map.get(name)).get("总重量")) {
-                minWeight = (Double) ((Map<String, Object>) map.get(name)).get("总重量");
-            }
-            if (maxWeight < (Double) ((Map<String, Object>) map.get(name)).get("总重量")) {
-                maxWeight = (Double) ((Map<String, Object>) map.get(name)).get("总重量");
-            }
-
-            if (minLength > (Double) ((Map<String, Object>) map.get(name)).get("总长度")) {
-                minLength = (Double) ((Map<String, Object>) map.get(name)).get("总长度");
-            }
-            if (maxLength < (Double) ((Map<String, Object>) map.get(name)).get("总长度")) {
-                maxLength = (Double) ((Map<String, Object>) map.get(name)).get("总长度");
-            }
-        }
-//        对每一个list 添加一个评分
-        for (Map<String, Object> map : radomList) {
-            Double allCost = (Double) ((Map<String, Object>) map.get(name)).get("总成本");
-            Double weight = (Double) ((Map<String, Object>) map.get(name)).get("总重量");
-            Double length = (Double) ((Map<String, Object>) map.get(name)).get("总长度");
-            Double score = (allCost - minCost) / (maxCost - minCost) * 0.6 + (weight - minWeight) / (maxWeight - minWeight) * 0.3 + (length - minLength) / (maxLength - minLength) * 0.1;
-            map.put("score", score);
-        }
-        List<Map<String, Object>> score = findTopTenMinDoubleMaps(radomList, "score");
-        for (Map<String, Object> objectMap : score) {
-            objectMap.remove("score");
-        }
-        return score;
-    }
-
-
-    //    功能点对应的位置点进行交叉变异
-//    交叉方法
-    public static List<List<String>> functionPointIntersect(List<List<String>> list) {
-        Random random = new Random();
-        List<List<String>> result = new ArrayList<>();
-//        以一个点为例全部进行交叉遍历
-        for (int i = 0; i < list.size(); i++) {
-            List<String> firstList = list.get(i);
-            for (int j = 0; j < list.size(); j++) {
-                if (i != j) {
-                    List<String> comparisonList = list.get(j);
-                    for (int g = 0; g < firstList.size(); g++) {
-                        List<String> firstListCopy = new ArrayList<>(firstList);
-                        if (!firstList.get(g).equals(comparisonList.get(g))) {
-                            firstListCopy.set(g, comparisonList.get(g));
-                            result.add(firstListCopy);
-                        }
-                    }
-                }
-            }
-        }
-//        以连续的两个点为例全部进行交叉遍历
-        for (int i = 0; i < list.size(); i++) {
-            List<String> firstList = list.get(i);
-            for (int j = 0; j < list.size(); j++) {
-                if (i != j) {
-                    List<String> comparisonList = list.get(j);
-                    for (int g = 0; g < firstList.size() - 1; g++) {
-                        List<String> firstListCopy = new ArrayList<>(firstList);
-                        if (!firstList.get(g).equals(comparisonList.get(g)) && !firstList.get(g + 1).equals(comparisonList.get(g + 1))) {
-                            firstListCopy.set(g, comparisonList.get(g));
-                            firstListCopy.set(g + 1, comparisonList.get(g + 1));
-                            result.add(firstListCopy);
-                        }
-                    }
-                }
-            }
-        }
-//        对一个位置点进行变异
-        for (Integer i = 0; i < VariantNumber; i++) {
-            for (List<String> strings : list) {
-                List<String> copyList = new ArrayList<>(strings);
-                copyList.set(random.nextInt(copyList.size()),Integer.toString(random.nextInt(ControllerNumber)+1));
-                result.add(copyList);
-            }
-        }
-//        对两个位置点进行变异
-        for (Integer i = 0; i < VariantNumber; i++) {
-            for (List<String> strings : list) {
-                List<String> copyList = new ArrayList<>(strings);
-                copyList.set(random.nextInt(copyList.size()),Integer.toString(random.nextInt(ControllerNumber)+1));
-                copyList.set(random.nextInt(copyList.size()),Integer.toString(random.nextInt(ControllerNumber)+1));
-                result.add(copyList);
-            }
-        }
-        return result;
-    }
-
-
-    //    交叉方法
-    public static List<List<String>> intersect(List<List<String>> list) {
-        List<List<String>> result = new ArrayList<>();
-        List<String> firstList = list.get(0);
-        for (int i = 1; i < list.size(); i++) {
-            List<String> comparisonList = list.get(i);
-//           将第一个与第二个进行比较
-            for (int j = 0; j < firstList.size(); j++) {
-                List<String> firstListCopy = new ArrayList<>(firstList);
-                if (!firstList.get(j).equals(comparisonList.get(j))) {
-                    firstListCopy.set(j, comparisonList.get(j));
-                    result.add(firstListCopy);
-                }
-            }
-        }
-        return result;
-    }
-
-    //    变种
-    public static List<List<String>> variant(List<List<String>> list, List<String> points) {
-        Random random = new Random();
-        List<List<String>> result = new ArrayList<>();
-//        一个点进行变换
-        for (int i = 0; i < VariantNumber; i++) {
-
-            for (List<String> strings : list) {
-                for (int j = 0; j < strings.size(); j++) {
-                    List<String> stringsCopy = new ArrayList<>(strings);
-                    stringsCopy.set(j, points.get(random.nextInt(points.size())));
-                    result.add(stringsCopy);
-                }
-            }
-//            随机改变点的个数(两个点起步)
-            for (Integer integer = 2; integer <= ControllerNumber; integer++) {
-                for (List<String> strings : list) {
-                    List<String> stringsCopy = new ArrayList<>(strings);
-                   for (int j = 0; j < integer; j++){
-                       stringsCopy.set(random.nextInt(strings.size()), points.get(random.nextInt(points.size())));
-                   }
-                    result.add(stringsCopy);
-                }
-            }
-        }
-        return result;
     }
 
 
