@@ -214,51 +214,54 @@ public class TopoErrorOutput {
         //再转换为list<map> [{闭环A的边1，闭环A的边2，闭环A的边3，.....},{闭环B的边1，闭环B的边2，闭环B的边3，.....}]
 
 
+
+
         if (repeatPointId.isEmpty() && repeatEdgeId.isEmpty() && strToEndFamily.size() == 1) {
 
-            FindTopoLoop loopRecognize = new FindTopoLoop();
-            List<List<String>> loopRec = loopRecognize.recognizeLoop(adjacencyMatrixGraph.getAdj(),
-                    adjacencyMatrixGraph.getAllPoint(), strPointName, endPointName, topologyStatusCode);
 
-            //找出LoopRecognize中每一个元素对应的起点端点名称与终点端点名称
-            for (List<String> loop : loopRec) {
-                Map<String, Object> strToEndInFamily = new HashMap<>();//存放某个族群中的：起点=终点，终点=起点
-                for (String point : loop) {//point是loop中的一个个端点名称
-                    for (String strPoint : strPointName) {//从起点清单中找出所有与point一致的起点
-                        if (point.equals(strPoint)) {//若能找到
-                            String endPoint = endPointName.get(strPointName.indexOf(point));//找出point对应的所有终点
-                            if (loop.contains(endPoint)) {//若family中包含point的终点
-                                strToEndInFamily.put(point, endPoint);//把起点point作为key，把终点endPoint作为value
-                            }
-                        }
-                    }
-                    for (String endPoint : endPointName) {//从终点清单中找出所有与point一致的终点
-                        if (point.equals(endPoint)) {//若能找到
-                            String strPoint = strPointName.get(endPointName.indexOf(point));//从起点清单中找出point对应的所有起点
-                            if (loop.contains(strPoint)) {//若loop中包含point的起点
-                                strToEndInFamily.put(point, strPoint);//把终点point作为key，把起点strPoint作为value
-                            }
+            //识别分支之间是否有断点
+            List<List<String>> loopbranchBreakList = new ArrayList<>();
+            for (Map<String, Object> edge : edges) {
+                if ("B".equals(edge.get("分支打断")) || "S".equals(edge.get("分支打断"))) {
+                    List<String> interruptedEdgelist = new ArrayList<>();
+                    interruptedEdgelist.add(edge.get("分支起点名称").toString());
+                    interruptedEdgelist.add(edge.get("分支终点名称").toString());
+                    loopbranchBreakList.add(interruptedEdgelist);
+                }
+            }
+
+
+            GenerateTopoMatrix loopAdjacencyMatrixGraph = new GenerateTopoMatrix(strPointName, endPointName, loopbranchBreakList);//获取邻接矩阵基本信息
+            loopAdjacencyMatrixGraph.adjacencyMatrix();//构建邻接矩阵列表及数组
+            loopAdjacencyMatrixGraph.addEdge();//为邻接矩阵添加”边“元素
+            loopAdjacencyMatrixGraph.getAdj();
+
+
+
+
+            FindTopoLoop loopRecognize = new FindTopoLoop();
+            List<List<String>> loopRec = loopRecognize.recognizeLoopNew(loopAdjacencyMatrixGraph.getAdj(), loopAdjacencyMatrixGraph.getAllPoint(), edges);
+
+            Map<String,List<String>> loopbreakRecIdList = new HashMap<>();
+            for (Map<String, Object> edge : edges) {
+                String start = edge.get("分支起点名称").toString();
+                String end = edge.get("分支终点名称").toString();
+                for (int i = 0; i < loopRec.size(); i++) {
+                    List<String> list = loopRec.get(i);
+                    if (list.contains(start) && list.contains(end)) {
+                        if (loopbreakRecIdList.containsKey(Integer.toString(i))){
+                            loopbreakRecIdList.get(Integer.toString(i)).add(edge.get("分支id编号").toString());
+                        }else {
+                            List<String> list1 = new ArrayList<>();
+                            list1.add(edge.get("分支id编号").toString());
+                            loopbreakRecIdList.put(Integer.toString(i),list1);
                         }
                     }
                 }
-                //将strToEnd中的起点&终点，转换为边,并存入新的Map
-                List<String> edgeInLoop = new ArrayList<>();//存放同一闭环中的边
-                Iterator<Entry<String, Object>> iterator = strToEndInFamily.entrySet().iterator();// 使用entrySet()和迭代器遍历Map，
-                while (iterator.hasNext()) {
-                    Entry<String, Object> entry = iterator.next(); //获取键值对中key和value。key可能是起点或终点，value亦然
-                    String firstPoint = entry.getKey();
-                    String lastPoint = (String) entry.getValue();
-                    //若起点和终点能在edges中的某根分支中找到，将对应的分支编号提取出来，存入map
-                    for (Map<String, Object> edge : edges) {//从edges中获得每一组map形式的边信息
-                        String edgeStr = (String) edge.get("分支起点名称");
-                        String edgeEnd = (String) edge.get("分支终点名称");
-                        String edgeID = (String) edge.get("分支名称");
-                        if ((firstPoint.equals(edgeStr) && lastPoint.equals(edgeEnd)) || (firstPoint.equals(edgeEnd) && lastPoint.equals(edgeStr))) {
-                            edgeInLoop.add(edgeID);
-                        }
-                    }
-                }
-                strToEndLoop.add(edgeInLoop);
+            }
+            Set<String> stringSetList = loopbreakRecIdList.keySet();
+            for (String key : stringSetList) {
+                strToEndLoop.add(loopbreakRecIdList.get(key));
             }
         }
 
