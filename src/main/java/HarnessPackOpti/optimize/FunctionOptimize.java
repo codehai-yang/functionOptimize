@@ -652,7 +652,7 @@ public class FunctionOptimize {
             Double allCost = (Double) ((Map<String, Object>) map.get(name)).get("总成本");
             Double weight = (Double) ((Map<String, Object>) map.get(name)).get("总重量");
             Double length = (Double) ((Map<String, Object>) map.get(name)).get("总长度");
-            Double score = (allCost - minCost) / (maxCost - minCost) * 0.6 + (weight - minWeight) / (maxWeight - minWeight) * 0.3 + (length - minLength) / (maxLength - minLength) * 0.1;
+            Double score = (allCost - minCost) / ((maxCost - minCost)+0.0001) * 0.6 + (weight - minWeight) / ((maxWeight - minWeight)+0.0001) * 0.3 + (length - minLength) / ((maxLength - minLength)+0.0001) * 0.1;
             map.put("score", score);
         }
         List<Map<String, Object>> score = findTopTenMinDoubleMaps(radomList, "score");

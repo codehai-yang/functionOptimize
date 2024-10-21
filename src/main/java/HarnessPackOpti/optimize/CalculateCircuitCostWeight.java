@@ -220,12 +220,12 @@ public class CalculateCircuitCostWeight {
                 Double length2 = (Double) objectMap.get("回路长度");
 
 
-                if ((allCost2 - minCost) / (maxCost - minCost) * 0.6 +
-                        (weight2 - minWeight) / (maxWeight - minWeight) * 0.3 +
-                        (length2 - minLength) / (maxLength - minLength) * 0.1 <
-                        (allCost1 - minCost) / (maxCost - minCost) * 0.6 +
-                                (weight1 - minWeight) / (maxWeight - minWeight) * 0.3 +
-                                (length1 - minLength) / (maxLength - minLength) * 0.1) {
+                if ((allCost2 - minCost) / ((maxCost - minCost)+0.0001) * 0.6 +
+                        (weight2 - minWeight) / ((maxWeight - minWeight)+0.0001) * 0.3 +
+                        (length2 - minLength) / ((maxLength - minLength)+0.0001) * 0.1 <
+                        (allCost1 - minCost) / ((maxCost - minCost)+0.0001) * 0.6 +
+                                (weight1 - minWeight) / ((maxWeight - minWeight)+0.0001) * 0.3 +
+                                (length1 - minLength) / ((maxLength - minLength)+0.0001) * 0.1) {
                     map = objectMap;
                 }
             }

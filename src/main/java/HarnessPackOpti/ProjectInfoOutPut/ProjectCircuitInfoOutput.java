@@ -274,7 +274,7 @@ public class ProjectCircuitInfoOutput {
                 mapList.add(objectMap.get("回路id").toString());
             }
         }
-        totalCost.put("总理论直径",Math.sqrt(lenght));
+        totalCost.put("总理论直径",Math.sqrt(lenght)*1.4);
         map.put("circuitInfoIntergation",totalCost);
         map.put("circuitList",mapList);
         return map;
@@ -311,7 +311,7 @@ public class ProjectCircuitInfoOutput {
             totalCost.put("回路总长度", (Double) totalCost.get("回路总长度") + Double.parseDouble(objectMap.get("回路长度").toString()));
             lenght += (Double) objectMap.get("回路理论直径") * (Double) objectMap.get("回路理论直径");
         }
-        totalCost.put("总理论直径", Math.sqrt(lenght));
+        totalCost.put("总理论直径", Math.sqrt(lenght)*1.4);
 
         return totalCost;
     }
