@@ -8,6 +8,7 @@ import HarnessPackOpti.CircuitInfoCalculate.CalculateCircuitInfo;
 import HarnessPackOpti.InfoRead.ReadWireInfoLibrary;
 import org.apache.commons.collections4.map.LinkedMap;
 
+import java.text.DecimalFormat;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -107,6 +108,7 @@ public class CircuitinfoOutPut {
 //            获取回路的所有路径
         List<List<Integer>> allPathBetweenTwoPoint = findAllPath.findAllPathBetweenTwoPoint(adjacencyMatrixGraph.getAdj(), adjacencyMatrixGraph.getAllPoint().indexOf(startName), adjacencyMatrixGraph.getAllPoint().indexOf(endName));
 //       成本计算
+        DecimalFormat df = new DecimalFormat("0.00");
         for (List<Integer> list : allPathBetweenTwoPoint) {
             Map<String, Object> sinaglePath = new LinkedMap<>();
             CalculateCircuitInfo acceptLoopInfo = new CalculateCircuitInfo();
@@ -143,33 +145,54 @@ public class CircuitinfoOutPut {
             sinaglePath.put("回路起点用电器接口编号", twoMap.get("回路起点用电器接口编号"));
             sinaglePath.put("回路终点用电器接口编号", twoMap.get("回路终点用电器接口编号"));
             sinaglePath.put("回路信号名", twoMap.get("回路信号名"));
-            sinaglePath.put("湿区两端连接器成本补偿", Double.parseDouble(materialsMsg.get("湿区成本补偿——连接器塑壳（元/端）")) * wetNumber);
-            sinaglePath.put("湿区两端防水塞成本补偿", Double.parseDouble(materialsMsg.get("湿区成本补偿——防水赛（元/个）")) * wetNumber);
+            sinaglePath.put("湿区两端连接器成本补偿", df.format(Double.parseDouble(materialsMsg.get("湿区成本补偿——连接器塑壳（元/端）")) * wetNumber));
+            sinaglePath.put("湿区两端防水塞成本补偿", df.format(Double.parseDouble(materialsMsg.get("湿区成本补偿——防水赛（元/个）")) * wetNumber));
             sinaglePath.put("焊点名称", null);
             sinaglePath.put("回路id", circuitId);
             sinaglePath.put("焊点位置名称", null);
             sinaglePath.put("焊点位置id", null);
             sinaglePath.put("回路途径分支点", listname);
-            sinaglePath.put("回路总成本", (Double) sinaglePath.get("湿区两端连接器成本补偿") + (Double) sinaglePath.get("湿区两端防水塞成本补偿")
-                    + (Double) twoPointMsg.get("inline湿区防水塞成本补偿") + (Double) twoPointMsg.get("inline湿区连接器成本补偿") + (Double) twoPointMsg.get("回路打断成本")
-                    + (Double) twoPointMsg.get("端子成本") + (Double) twoPointMsg.get("回路导线成本"));
 
-            sinaglePath.put("回路湿区成本加成", (Double) sinaglePath.get("湿区两端连接器成本补偿") + (Double) sinaglePath.get("湿区两端防水塞成本补偿")
-                    + (Double) twoPointMsg.get("inline湿区防水塞成本补偿") + (Double) twoPointMsg.get("inline湿区连接器成本补偿"));
-            sinaglePath.put("inline湿区连接器成本补偿", (Double) twoPointMsg.get("inline湿区连接器成本补偿"));
-            sinaglePath.put("inline湿区防水塞成本补偿", (Double) twoPointMsg.get("inline湿区防水塞成本补偿"));
-            sinaglePath.put("回路打断成本", (Double) twoPointMsg.get("回路打断成本"));
-            sinaglePath.put("回路两端端子成本", (Double) twoPointMsg.get("端子成本"));
-            sinaglePath.put("回路导线成本", (Double) twoPointMsg.get("回路导线成本"));
-            sinaglePath.put("回路重量", (Double) twoPointMsg.get("回路重量"));
-            sinaglePath.put("回路长度", (Double) twoPointMsg.get("回路长度"));
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+            sinaglePath.put("回路总成本",  df.format(Double.parseDouble(sinaglePath.get("湿区两端连接器成本补偿").toString()) + Double.parseDouble(sinaglePath.get("湿区两端防水塞成本补偿").toString())
+                    + Double.parseDouble(twoPointMsg.get("inline湿区防水塞成本补偿").toString()) + Double.parseDouble(twoPointMsg.get("inline湿区连接器成本补偿").toString()) + Double.parseDouble(twoPointMsg.get("回路打断成本").toString())
+                    + Double.parseDouble(twoPointMsg.get("端子成本").toString()) +Double.parseDouble(twoPointMsg.get("回路导线成本").toString())));
+
+            sinaglePath.put("回路湿区成本加成", df.format(Double.parseDouble(sinaglePath.get("湿区两端连接器成本补偿").toString()) + Double.parseDouble(sinaglePath.get("湿区两端防水塞成本补偿").toString())
+                    +Double.parseDouble(twoPointMsg.get("inline湿区防水塞成本补偿").toString()) + Double.parseDouble( twoPointMsg.get("inline湿区连接器成本补偿").toString())));
+            sinaglePath.put("inline湿区连接器成本补偿", df.format(Double.parseDouble(twoPointMsg.get("inline湿区连接器成本补偿").toString())));
+            sinaglePath.put("inline湿区防水塞成本补偿", df.format(Double.parseDouble(twoPointMsg.get("inline湿区防水塞成本补偿").toString())));
+            sinaglePath.put("回路打断成本", df.format(Double.parseDouble(twoPointMsg.get("回路打断成本").toString())));
+            sinaglePath.put("回路两端端子成本", df.format(Double.parseDouble(twoPointMsg.get("端子成本").toString())));
+            sinaglePath.put("回路导线成本", df.format(Double.parseDouble(twoPointMsg.get("回路导线成本").toString())));
+            sinaglePath.put("回路重量", df.format(Double.parseDouble(twoPointMsg.get("回路重量").toString())));
+            sinaglePath.put("回路长度", df.format(Double.parseDouble(twoPointMsg.get("回路长度").toString())));
             sinaglePath.put("回路打断分支id", twoPointMsg.get("回路分支打断清单"));
             sinaglePath.put("回路打断分支名称", twoPointMsg.get("回路分支打断清单名称"));
             sinaglePath.put("回路打断次数", ((List<String>) twoPointMsg.get("回路分支打断清单")).size());
             sinaglePath.put("回路所有分支id", twoPointMsg.get("所有分支"));
             sinaglePath.put("回路所有分支名称", twoPointMsg.get("所有分支名称"));
             sinaglePath.put("回路所有分支数量", ((List<String>) twoPointMsg.get("所有分支")).size());
-            sinaglePath.put("回路理论直径", (Double) twoPointMsg.get("外径"));
+            sinaglePath.put("回路理论直径", df.format(Double.parseDouble(twoPointMsg.get("外径").toString())));
             pathList.add(sinaglePath);
         }
 //        对当前的路径取最优的一种情况
@@ -216,6 +239,7 @@ public class CircuitinfoOutPut {
             Map<String, String> node = findNode(s, appPositions);
             appNode.add(node.get("电器位置名称"));
         }
+        DecimalFormat df = new DecimalFormat("0.00");
 //        获取中心点
         List<String> centerPoint = findCenterPoint(adjacencyMatrixGraph.getAdj(), adjacencyMatrixGraph.getAllPoint(), appNode.stream().collect(Collectors.toList()));
 //            单个中心点到到各个点信息
@@ -282,32 +306,32 @@ public class CircuitinfoOutPut {
                         sinaglePath.put("回路起点用电器接口编号", stringMap.get("回路起点用电器接口编号"));
                         sinaglePath.put("回路终点用电器接口编号", stringMap.get("回路终点用电器接口编号"));
                         sinaglePath.put("回路信号名", stringMap.get("回路信号名"));
-                        sinaglePath.put("湿区两端连接器成本补偿", Double.parseDouble(materialsMsg.get("湿区成本补偿——连接器塑壳（元/端）")) * wetNumber);
-                        sinaglePath.put("湿区两端防水塞成本补偿", Double.parseDouble(materialsMsg.get("湿区成本补偿——防水赛（元/个）")) * wetNumber);
+                        sinaglePath.put("湿区两端连接器成本补偿",  df.format(Double.parseDouble(materialsMsg.get("湿区成本补偿——连接器塑壳（元/端）")) * wetNumber));
+                        sinaglePath.put("湿区两端防水塞成本补偿",  df.format(Double.parseDouble(materialsMsg.get("湿区成本补偿——防水赛（元/个）")) * wetNumber));
                         sinaglePath.put("焊点名称", name);
                         sinaglePath.put("回路id", stringMap.get("回路id"));
                         sinaglePath.put("焊点位置名称", integer);
                         sinaglePath.put("焊点位置id", startElectricalId);
                         sinaglePath.put("回路途径分支点", listname);
-                        sinaglePath.put("回路总成本", (Double) sinaglePath.get("湿区两端连接器成本补偿") + (Double) sinaglePath.get("湿区两端防水塞成本补偿")
-                                + (Double) twoPointMsg.get("inline湿区防水塞成本补偿") + (Double) twoPointMsg.get("inline湿区连接器成本补偿") + (Double) twoPointMsg.get("回路打断成本")
-                                + (Double) twoPointMsg.get("端子成本") + (Double) twoPointMsg.get("回路导线成本"));
-                        sinaglePath.put("回路湿区成本加成", (Double) sinaglePath.get("湿区两端连接器成本补偿") + (Double) sinaglePath.get("湿区两端防水塞成本补偿")
-                                + (Double) twoPointMsg.get("inline湿区防水塞成本补偿") + (Double) twoPointMsg.get("inline湿区连接器成本补偿"));
-                        sinaglePath.put("inline湿区连接器成本补偿", (Double) twoPointMsg.get("inline湿区连接器成本补偿"));
-                        sinaglePath.put("inline湿区防水塞成本补偿", (Double) twoPointMsg.get("inline湿区防水塞成本补偿"));
-                        sinaglePath.put("回路打断成本", (Double) twoPointMsg.get("回路打断成本"));
-                        sinaglePath.put("回路两端端子成本", (Double) twoPointMsg.get("端子成本"));
-                        sinaglePath.put("回路导线成本", (Double) twoPointMsg.get("回路导线成本"));
-                        sinaglePath.put("回路重量", (Double) twoPointMsg.get("回路重量"));
-                        sinaglePath.put("回路长度", (Double) twoPointMsg.get("回路长度"));
+                        sinaglePath.put("回路总成本",  df.format(Double.parseDouble(sinaglePath.get("湿区两端连接器成本补偿").toString()) +Double.parseDouble( sinaglePath.get("湿区两端防水塞成本补偿").toString())
+                                +Double.parseDouble( twoPointMsg.get("inline湿区防水塞成本补偿").toString()) + Double.parseDouble( twoPointMsg.get("inline湿区连接器成本补偿").toString()) +Double.parseDouble( twoPointMsg.get("回路打断成本").toString())
+                                + Double.parseDouble( twoPointMsg.get("端子成本").toString()) + Double.parseDouble( twoPointMsg.get("回路导线成本").toString())));
+                        sinaglePath.put("回路湿区成本加成",  df.format( Double.parseDouble( sinaglePath.get("湿区两端连接器成本补偿").toString()) + Double.parseDouble( sinaglePath.get("湿区两端防水塞成本补偿").toString())
+                                + (Double) twoPointMsg.get("inline湿区防水塞成本补偿") + Double.parseDouble( twoPointMsg.get("inline湿区连接器成本补偿").toString())));
+                        sinaglePath.put("inline湿区连接器成本补偿",  df.format(Double.parseDouble( twoPointMsg.get("inline湿区连接器成本补偿").toString())));
+                        sinaglePath.put("inline湿区防水塞成本补偿",  df.format(Double.parseDouble( twoPointMsg.get("inline湿区防水塞成本补偿").toString())));
+                        sinaglePath.put("回路打断成本",  df.format(Double.parseDouble( twoPointMsg.get("回路打断成本").toString())));
+                        sinaglePath.put("回路两端端子成本",  df.format(Double.parseDouble( twoPointMsg.get("端子成本").toString())));
+                        sinaglePath.put("回路导线成本",  df.format(Double.parseDouble( twoPointMsg.get("回路导线成本").toString())));
+                        sinaglePath.put("回路重量",  df.format(Double.parseDouble( twoPointMsg.get("回路重量").toString())));
+                        sinaglePath.put("回路长度",  df.format(Double.parseDouble( twoPointMsg.get("回路长度").toString())));
                         sinaglePath.put("回路打断分支id", twoPointMsg.get("回路分支打断清单"));
                         sinaglePath.put("回路打断分支名称", twoPointMsg.get("回路分支打断清单名称"));
                         sinaglePath.put("回路打断次数", ((List<String>) twoPointMsg.get("回路分支打断清单")).size());
                         sinaglePath.put("回路所有分支id", twoPointMsg.get("所有分支"));
                         sinaglePath.put("回路所有分支名称", twoPointMsg.get("所有分支名称"));
                         sinaglePath.put("回路所有分支数量", ((List<String>) twoPointMsg.get("所有分支")).size());
-                        sinaglePath.put("回路理论直径", (Double) twoPointMsg.get("外径"));
+                        sinaglePath.put("回路理论直径",  df.format(Double.parseDouble( twoPointMsg.get("外径").toString())));
                         sonPathList.add(sinaglePath);
                     }
 //                 所有路径中最优的路径
@@ -368,32 +392,32 @@ public class CircuitinfoOutPut {
                 sinaglePath.put("回路起点用电器接口编号", stringMap.get("回路起点用电器接口编号"));
                 sinaglePath.put("回路终点用电器接口编号", stringMap.get("回路终点用电器接口编号"));
                 sinaglePath.put("回路信号名", stringMap.get("回路信号名"));
-                sinaglePath.put("湿区两端连接器成本补偿", Double.parseDouble(materialsMsg.get("湿区成本补偿——连接器塑壳（元/端）")) * wetNumber);
-                sinaglePath.put("湿区两端防水塞成本补偿", Double.parseDouble(materialsMsg.get("湿区成本补偿——防水赛（元/个）")) * wetNumber);
+                sinaglePath.put("湿区两端连接器成本补偿",  df.format(Double.parseDouble(materialsMsg.get("湿区成本补偿——连接器塑壳（元/端）")) * wetNumber));
+                sinaglePath.put("湿区两端防水塞成本补偿",  df.format(Double.parseDouble(materialsMsg.get("湿区成本补偿——防水赛（元/个）")) * wetNumber));
                 sinaglePath.put("焊点名称", name);
                 sinaglePath.put("回路id", stringMap.get("回路id"));
                 sinaglePath.put("焊点位置名称", null);
                 sinaglePath.put("焊点位置id", null);
                 sinaglePath.put("回路途径分支点", null);
-                sinaglePath.put("回路总成本", (Double) sinaglePath.get("湿区两端连接器成本补偿") + (Double) sinaglePath.get("湿区两端防水塞成本补偿")
-                        + (Double) twoPointMsg.get("inline湿区防水塞成本补偿") + (Double) twoPointMsg.get("inline湿区连接器成本补偿") + (Double) twoPointMsg.get("回路打断成本")
-                        + (Double) twoPointMsg.get("端子成本") + (Double) twoPointMsg.get("回路导线成本"));
-                sinaglePath.put("回路湿区成本加成", (Double) sinaglePath.get("湿区两端连接器成本补偿") + (Double) sinaglePath.get("湿区两端防水塞成本补偿")
-                        + (Double) twoPointMsg.get("inline湿区防水塞成本补偿") + (Double) twoPointMsg.get("inline湿区连接器成本补偿"));
-                sinaglePath.put("inline湿区连接器成本补偿", (Double) twoPointMsg.get("inline湿区连接器成本补偿"));
-                sinaglePath.put("inline湿区防水塞成本补偿", (Double) twoPointMsg.get("inline湿区防水塞成本补偿"));
-                sinaglePath.put("回路打断成本", (Double) twoPointMsg.get("回路打断成本"));
-                sinaglePath.put("回路两端端子成本", (Double) twoPointMsg.get("端子成本"));
-                sinaglePath.put("回路导线成本", (Double) twoPointMsg.get("回路导线成本"));
-                sinaglePath.put("回路重量", (Double) twoPointMsg.get("回路重量"));
-                sinaglePath.put("回路长度", (Double) twoPointMsg.get("回路长度"));
+                sinaglePath.put("回路总成本",  df.format(Double.parseDouble( sinaglePath.get("湿区两端连接器成本补偿").toString()) + Double.parseDouble(sinaglePath.get("湿区两端防水塞成本补偿").toString())
+                        + Double.parseDouble(twoPointMsg.get("inline湿区防水塞成本补偿").toString()) + Double.parseDouble(twoPointMsg.get("inline湿区连接器成本补偿").toString()) + Double.parseDouble(twoPointMsg.get("回路打断成本").toString())
+                        + Double.parseDouble(twoPointMsg.get("端子成本").toString()) + Double.parseDouble(twoPointMsg.get("回路导线成本").toString())));
+                sinaglePath.put("回路湿区成本加成",  df.format(Double.parseDouble(sinaglePath.get("湿区两端连接器成本补偿").toString()) + Double.parseDouble(sinaglePath.get("湿区两端防水塞成本补偿").toString())
+                        + (Double) twoPointMsg.get("inline湿区防水塞成本补偿") +Double.parseDouble(twoPointMsg.get("inline湿区连接器成本补偿").toString())));
+                sinaglePath.put("inline湿区连接器成本补偿",  df.format(Double.parseDouble(twoPointMsg.get("inline湿区连接器成本补偿").toString())));
+                sinaglePath.put("inline湿区防水塞成本补偿",  df.format(Double.parseDouble(twoPointMsg.get("inline湿区防水塞成本补偿").toString())));
+                sinaglePath.put("回路打断成本",  df.format(Double.parseDouble(twoPointMsg.get("回路打断成本").toString())));
+                sinaglePath.put("回路两端端子成本",  df.format(Double.parseDouble(twoPointMsg.get("端子成本").toString())));
+                sinaglePath.put("回路导线成本",  df.format(Double.parseDouble(twoPointMsg.get("回路导线成本").toString())));
+                sinaglePath.put("回路重量",  df.format(Double.parseDouble(twoPointMsg.get("回路重量").toString())));
+                sinaglePath.put("回路长度",  df.format(Double.parseDouble(twoPointMsg.get("回路长度").toString())));
                 sinaglePath.put("回路打断分支id", twoPointMsg.get("回路分支打断清单"));
                 sinaglePath.put("回路打断分支名称", twoPointMsg.get("回路分支打断清单名称"));
                 sinaglePath.put("回路打断次数", ((List<String>) twoPointMsg.get("回路分支打断清单")).size());
                 sinaglePath.put("回路所有分支id", twoPointMsg.get("所有分支"));
                 sinaglePath.put("回路所有分支名称", twoPointMsg.get("所有分支名称"));
                 sinaglePath.put("回路所有分支数量", ((List<String>) twoPointMsg.get("所有分支")).size());
-                sinaglePath.put("回路理论直径", (Double) twoPointMsg.get("外径"));
+                sinaglePath.put("回路理论直径",  df.format(Double.parseDouble(twoPointMsg.get("外径").toString())));
                 sonPathList.add(sinaglePath);
                 Map<String, Object> objectMap1 = pathSelectBetweenPoint(sonPathList);
                 detailMap.put("最优路径", objectMap1);
@@ -437,32 +461,32 @@ public class CircuitinfoOutPut {
      */
     public static Map<String, Object> pathSelectBetweenPoint(List<Map<String, Object>> maps) {
 
-        Double minCost = (Double) maps.get(0).get("回路总成本");
-        Double maxCost = (Double) maps.get(0).get("回路总成本");
-        Double minWeight = (Double) maps.get(0).get("回路重量");
-        Double maxWeight = (Double) maps.get(0).get("回路重量");
-        Double minLength = (Double) maps.get(0).get("回路长度");
-        Double maxLength = (Double) maps.get(0).get("回路长度");
+        Double minCost = Double.parseDouble(maps.get(0).get("回路总成本").toString());
+        Double maxCost = Double.parseDouble(maps.get(0).get("回路总成本").toString());
+        Double minWeight =Double.parseDouble( maps.get(0).get("回路重量").toString());
+        Double maxWeight =Double.parseDouble(maps.get(0).get("回路重量").toString());
+        Double minLength = Double.parseDouble(maps.get(0).get("回路长度").toString());
+        Double maxLength = Double.parseDouble(maps.get(0).get("回路长度").toString());
 //        首先最大最小值
         for (Map<String, Object> map : maps) {
-            if (minCost > (Double) map.get("回路总成本")) {
-                minCost = (Double) map.get("回路总成本");
+            if (minCost > Double.parseDouble( map.get("回路总成本").toString())) {
+                minCost = Double.parseDouble(map.get("回路总成本").toString());
             }
-            if (maxCost < (Double) map.get("回路总成本")) {
-                maxCost = (Double) map.get("回路总成本");
+            if (maxCost < Double.parseDouble(map.get("回路总成本").toString())) {
+                maxCost = Double.parseDouble(map.get("回路总成本").toString());
             }
-            if (minWeight > (Double) map.get("回路重量")) {
-                minWeight = (Double) map.get("回路重量");
+            if (minWeight >Double.parseDouble(map.get("回路重量").toString())) {
+                minWeight =Double.parseDouble( map.get("回路重量").toString());
             }
-            if (maxWeight < (Double) map.get("回路重量")) {
-                maxWeight = (Double) map.get("回路重量");
+            if (maxWeight < Double.parseDouble( map.get("回路重量").toString())) {
+                maxWeight = Double.parseDouble( map.get("回路重量").toString());
             }
 
-            if (minLength > (Double) map.get("回路长度")) {
-                minLength = (Double) map.get("回路长度");
+            if (minLength >Double.parseDouble(map.get("回路长度").toString())) {
+                minLength = Double.parseDouble( map.get("回路长度").toString());
             }
-            if (maxLength < (Double) map.get("回路长度")) {
-                maxLength = (Double) map.get("回路长度");
+            if (maxLength < Double.parseDouble(map.get("回路长度").toString())) {
+                maxLength = Double.parseDouble(map.get("回路长度").toString());
             }
         }
         Map<String, Object> map = new HashMap<>();
@@ -470,14 +494,14 @@ public class CircuitinfoOutPut {
             if (map.isEmpty()) {
                 map = objectMap;
             } else {
-                Double allCost1 = (Double) map.get("回路总成本");
-                Double weight1 = (Double) map.get("回路重量");
-                Double length1 = (Double) map.get("回路长度");
+                Double allCost1 =Double.parseDouble(map.get("回路总成本").toString());
+                Double weight1 = Double.parseDouble(map.get("回路重量").toString());
+                Double length1 = Double.parseDouble( map.get("回路长度").toString());
 
 
-                Double allCost2 = (Double) objectMap.get("回路总成本");
-                Double weight2 = (Double) objectMap.get("回路重量");
-                Double length2 = (Double) objectMap.get("回路长度");
+                Double allCost2 =Double.parseDouble(objectMap.get("回路总成本").toString());
+                Double weight2 = Double.parseDouble( objectMap.get("回路重量").toString());
+                Double length2 = Double.parseDouble(objectMap.get("回路长度").toString());
 
 
                 if ((allCost2 - minCost) /((maxCost - minCost)+0.0001) * 0.6 +
@@ -512,12 +536,12 @@ public class CircuitinfoOutPut {
         for (int i = 1; i < electricalSize; i++) {
             Map<String, Object> electricalMap1 = (Map<String, Object>) objectMap.get("到" + i + "用电器的信息");
             Map<String, Object> pathMap = (Map<String, Object>) electricalMap1.get("最优路径");
-            minCost = minCost + (Double) pathMap.get("回路总成本");
-            maxCost = maxCost + (Double) pathMap.get("回路总成本");
-            minWeight = minWeight + (Double) pathMap.get("回路重量");
-            maxWeight = maxWeight + (Double) pathMap.get("回路重量");
-            minLength = minLength + (Double) pathMap.get("回路长度");
-            maxLength = maxLength + (Double) pathMap.get("回路长度");
+            minCost = minCost +Double.parseDouble( pathMap.get("回路总成本").toString());
+            maxCost = maxCost +Double.parseDouble( pathMap.get("回路总成本").toString());
+            minWeight = minWeight + Double.parseDouble( pathMap.get("回路重量").toString());
+            maxWeight = maxWeight + Double.parseDouble( pathMap.get("回路重量").toString());
+            minLength = minLength +Double.parseDouble( pathMap.get("回路长度").toString());
+            maxLength = maxLength + Double.parseDouble( pathMap.get("回路长度").toString());
         }
 //        找出最大值和最小值
         for (int i = 2; i <= size; i++) {
@@ -529,9 +553,9 @@ public class CircuitinfoOutPut {
             for (int j = 1; j < electricalSize; j++) {
                 Map<String, Object> electricalMap2 = (Map<String, Object>) objectMap.get("到" + j + "用电器的信息");
                 Map<String, Object> pathMap = (Map<String, Object>) electricalMap2.get("最优路径");
-                cost = cost + (Double) pathMap.get("回路总成本");
-                weight = weight + (Double) pathMap.get("回路重量");
-                length = length + (Double) pathMap.get("回路长度");
+                cost = cost + Double.parseDouble( pathMap.get("回路总成本").toString());
+                weight = weight + Double.parseDouble(pathMap.get("回路重量").toString());
+                length = length + Double.parseDouble( pathMap.get("回路长度").toString());
             }
             if (minCost > cost) {
                 minCost = cost;
@@ -568,9 +592,9 @@ public class CircuitinfoOutPut {
                 for (int j = 1; j < mapsize; j++) {
                     Map<String, Object> electricalMap1 = (Map<String, Object>) map.get("到" + j + "用电器的信息");
                     Map<String, Object> pathMap = (Map<String, Object>) electricalMap1.get("最优路径");
-                    cost1 = cost1 + (Double) pathMap.get("回路总成本");
-                    weight1 = weight1 + (Double) pathMap.get("回路重量");
-                    length1 = length1 + (Double) pathMap.get("回路长度");
+                    cost1 = cost1 + Double.parseDouble( pathMap.get("回路总成本").toString());
+                    weight1 = weight1 + Double.parseDouble( pathMap.get("回路重量").toString());
+                    length1 = length1 + Double.parseDouble( pathMap.get("回路长度").toString());
                 }
 
                 Map<String, Object> contrastMap = (Map<String, Object>) maps.get("第" + i + "中心点信息");
@@ -581,9 +605,9 @@ public class CircuitinfoOutPut {
                 for (int j = 1; j < mapsize2; j++) {
                     Map<String, Object> electricalMap2 = (Map<String, Object>) contrastMap.get("到" + j + "用电器的信息");
                     Map<String, Object> pathMap = (Map<String, Object>) electricalMap2.get("最优路径");
-                    cost2 = cost2 + (Double) pathMap.get("回路总成本");
-                    weight2 = weight2 + (Double) pathMap.get("回路重量");
-                    length2 = length2 + (Double) pathMap.get("回路长度");
+                    cost2 = cost2 + Double.parseDouble( pathMap.get("回路总成本").toString());
+                    weight2 = weight2 + Double.parseDouble( pathMap.get("回路重量").toString());
+                    length2 = length2 + Double.parseDouble( pathMap.get("回路长度").toString());
                 }
 //              map的积分
                 Double score1 = (cost1 - minCost) / ((maxCost - minCost)+0.0001) * 0.6 + (weight1 - minWeight) / ((maxWeight - minWeight)+0.0001) * 0.3 + (length1 - minLength) / ((maxLength - minLength)+0.0001) * 0.1;
