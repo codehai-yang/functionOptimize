@@ -1,7 +1,9 @@
 package HarnessPackOpti.ProjectInfoOutPut;
 
 import HarnessPackOpti.Algorithm.IntergateCircuitInfo;
+import HarnessPackOpti.CircuitInfoCalculate.CalculateInlineWet;
 import HarnessPackOpti.InfoRead.ReadProjectInfo;
+import HarnessPackOpti.InfoRead.ReadWireInfoLibrary;
 import HarnessPackOpti.JsonToMap;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -23,6 +25,11 @@ public class ProjectCircuitInfoOutput {
         Map<String, Object> projectInfo = readProjectInfo.getProjectInfo(mapFile);
         List<Map<String, Object>> loopInfos = (List<Map<String, Object>>) projectInfo.get("回路用电器信息");
         List<Map<String, Object>> edges = (List<Map<String, Object>>) projectInfo.get("所有分支信息");
+
+
+        //      读取线径excel文件
+        ReadWireInfoLibrary readWireInfoLibrary = new ReadWireInfoLibrary();
+        Map<String, Map<String, String>> elecFixedLocationLibrary = readWireInfoLibrary.getElecFixedLocationLibrary();
 
 //        系统
         Map<String, List<String>> systemMap = new HashMap<>();
@@ -155,7 +162,7 @@ public class ProjectCircuitInfoOutput {
         Map<String, Object> elecInterfaceRelatedCircuitInfo = new HashMap<>();
         Map<String, Object> bundeleRelatedCircuitInfo = new HashMap<>();
 
-        Map<String, Object> loopInfoDteailList = new CircuitinfoOutPut().circuitinfoOutPut(projectInfo);
+        Map<String, Object> loopInfoDteailList = new CircuitinfoOutPut().circuitinfoOutPut(projectInfo, elecFixedLocationLibrary);
         IntergateCircuitInfo circuitInfoIntergation = new IntergateCircuitInfo();
 //        收集所有计算后的回路信息
         Map<String, Object> collectcircuitInfo = new HashMap<>();
@@ -189,6 +196,7 @@ public class ProjectCircuitInfoOutput {
             Map<String, Object> objectMap = circuitInfoIntergation.intergateCircuitInfo(list, collectcircuitInfo);
             Map<String, Object> cloneMap = (Map<String, Object>) objectMap.get("circuitInfoIntergation");
             cloneMap.remove("总理论直径");
+            cloneMap.remove("分支直径RGB坐标");
             objectMap.put("circuitInfoIntergation", cloneMap);
             systemCircuitInfo.put(name, objectMap);
         }
@@ -219,6 +227,39 @@ public class ProjectCircuitInfoOutput {
             bundeleRelatedCircuitInfo.put(id, objectMap);
         }
 
+
+//        对每一个分支进行成本计算
+        Set<String> bundleIdList = bundeleRelatedCircuitInfo.keySet();
+        for (String s : bundleIdList) {
+            Map<String, Object> objectMap = (Map<String, Object>) bundeleRelatedCircuitInfo.get(s);
+            List<String> list = (List<String>) objectMap.get("circuitList");
+            CalculateInlineWet calculateInlineWet = new CalculateInlineWet();
+            String wet = "";
+//           判断这条分支的干湿
+
+            for (Map<String, Object> stringStringMap : edges) {
+                if (s.equals(stringStringMap.get("分支id编号"))) {
+                    String startPointName = stringStringMap.get("分支起点名称").toString();
+                    String endPointName = stringStringMap.get("分支终点名称").toString();
+                    String startPoint = getWaterParam(startPointName, (List<Map<String, String>>) projectInfo.get("所有端点信息"));
+                    String endPoint = getWaterParam(endPointName, (List<Map<String, String>>) projectInfo.get("所有端点信息"));
+                    if ("D".equals(startPoint)) {
+                        wet = "D";
+                    } else {
+                        if ("D".equals(endPoint)) {
+                            wet = "D";
+                        } else {
+                            wet = "W";
+                        }
+                    }
+                }
+            }
+            String color = getColorByEdges(list, circuitInfo, wet.equals("W"), elecFixedLocationLibrary);
+            Map<String, Object> objectMap1 = (Map<String, Object>) objectMap.get("circuitInfoIntergation");
+            objectMap1.put("分支打断代价RGB坐标",color);
+        }
+
+
         Map<String, Object> resultMap = new HashMap<>();
         resultMap.put("systemCircuitInfo", systemCircuitInfo);
         resultMap.put("elecRelatedCircuitInfo", elecRelatedCircuitInfo);
@@ -239,12 +280,31 @@ public class ProjectCircuitInfoOutput {
      * @input listId  对应的回路id
      * @input circuitList   整个回路整合后的信息
      * @input condition  干湿状况
+     * @input elecFixedLocationLibrary 导线选型读取的excel文件
      * @inputExample
      * @Return
      */
 
-    public static void getCircuitInfoByEdge(List<String> listId, Map<String, Object> circuitList,Boolean condition,) {
-
+    public static String   getColorByEdges (List<String> listId, List<Map<String, Object>> circuitInfo, Boolean condition, Map<String, Map<String, String>> elecFixedLocationLibrary) {
+        Double cost = 0.0;
+        for (String id : listId) {
+            for (Map<String, Object> objectMap : circuitInfo) {
+                if (id.equals(objectMap.get("回路id").toString())) {
+                    String wireType = objectMap.get("导线选型").toString();
+                    Map<String, String> wireTypeMap = (Map<String, String>) elecFixedLocationLibrary.get(wireType);
+                    double v = Double.parseDouble(wireTypeMap.get("导线打断成本（元/次）"));
+                    cost = cost + v ;
+                    if (condition) {
+                        double v1 = Double.parseDouble(wireTypeMap.get("湿区成本补偿——防水赛（元/个）"));
+                        double v2 = Double.parseDouble(wireTypeMap.get("湿区成本补偿——连接器塑壳（元/端）"));
+                        cost = cost + v1 * 2 + v2 * 2;
+                    }
+                }
+            }
+        }
+//        对计算的成本进行取色
+        String color = getCostColor(cost);
+        return color;
     }
 
 
@@ -291,6 +351,7 @@ public class ProjectCircuitInfoOutput {
         }
 
         totalCost.put("总理论直径", Double.parseDouble(df.format(Math.sqrt(lenght) * 1.4)));
+        totalCost.put("分支直径RGB坐标",getlengthColor((Double) totalCost.get("总理论直径")));
         map.put("circuitInfoIntergation", totalCost);
         map.put("circuitList", mapList);
         return map;
@@ -328,11 +389,68 @@ public class ProjectCircuitInfoOutput {
         }
 
         totalCost.put("总理论直径", Double.parseDouble(df.format(Math.sqrt(lenght) * 1.4)));
+        totalCost.put("分支直径RGB坐标",getlengthColor((Double) totalCost.get("总理论直径")));
 
         return totalCost;
     }
 
 
+    public static String getWaterParam(String name, List<Map<String, String>> maps) {
+        for (Map<String, String> map : maps) {
+            if (name.equals(map.get("端点名称"))) {
+                return map.get("端点干湿");
+            }
+        }
+        return null;
+    }
+
+    public static String getCostColor(double number) {
+        if (number == 0) {
+            return "248-246-231";
+        } else if (number >= 0 && number <= 5) {
+            return "0-0-136";
+        } else if (number >= 5 && number <= 10) {
+            return "0-0-170";
+        } else if (number >= 10 && number <= 15) {
+            return "0-0-204";
+        } else if (number >= 15 && number <= 20) {
+            return "0-102-255";
+        } else if (number >= 20 && number <= 25) {
+            return "0-153-255";
+        } else if (number >= 25 && number <= 30) {
+            return "0-204-255";
+        } else if (number >= 30 && number <= 35) {
+            return "0-255-255";
+        } else if (number >= 35 && number <= 40) {
+            return "0-255-204";
+        } else if (number >= 40 && number <= 45) {
+            return "0-255-152";
+        }  else if (number >= 45 && number <= 50) {
+            return "0-255-102";
+        } else if (number >= 50 && number <= 55) {
+            return "102-255-0";
+        } else if (number >= 55 && number <= 60) {
+            return "153-255-0";
+        } else if (number >= 60 && number <= 65) {
+            return "204-255-0";
+        } else if (number >= 65 && number <= 70) {
+            return "255-204-0";
+        } else if (number >= 70 && number <= 75) {
+            return "255-153-0";
+        } else if (number >= 75 && number <= 80) {
+            return "255-102-0";
+        } else if (number >= 80 && number <= 85) {
+            return "255-0-0";
+        } else if (number >= 85 && number <= 90) {
+            return "204-0-0";
+        } else if (number >= 90 && number <= 95) {
+            return "153-0-0";
+        } else if (number >= 95 && number <= 100) {
+            return "102-0-0";
+        }else {
+            return "255-255-255";
+        }
+    }
     //    根据传入的值找到对应的颜色
     public static String getlengthColor(double number) {
         if (number == 0) {

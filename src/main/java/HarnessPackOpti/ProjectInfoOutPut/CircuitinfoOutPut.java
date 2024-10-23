@@ -19,7 +19,7 @@ public class CircuitinfoOutPut {
      * @input: projectInfo 解析完成的整车信息
      * @Return: Map<String, Object>   twoPoint两点之间   multiLoopInfos族群之间
      */
-    public Map<String, Object> circuitinfoOutPut(Map<String, Object> projectInfo) {
+    public Map<String, Object> circuitinfoOutPut(Map<String, Object> projectInfo,Map<String, Map<String, String>> elecFixedLocationLibrary ) {
         Map<String, Object> map = new LinkedMap<>();
 //        构建图
         List<Map<String, String>> edges = (List<Map<String, String>>) projectInfo.get("所有分支信息");
@@ -44,9 +44,7 @@ public class CircuitinfoOutPut {
         adjacencyMatrixGraph.adjacencyMatrix();//构建邻接矩阵列表及数组
         adjacencyMatrixGraph.addEdge();//为邻接矩阵添加”边“元素
         adjacencyMatrixGraph.getAdj();
-//      读取线径excel文件
-        ReadWireInfoLibrary readWireInfoLibrary = new ReadWireInfoLibrary();
-        Map<String, Map<String, String>> elecFixedLocationLibrary = readWireInfoLibrary.getElecFixedLocationLibrary();
+
 //        对loop进行分类
         ClassifyCircuit classifyCircuit = new ClassifyCircuit();
         Map<String, Object> projectMap = classifyCircuit.classifyCircuit(projectInfo);

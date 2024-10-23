@@ -23,13 +23,13 @@ public class FunctionOptimize {
     //    篮子数量
     public static final Integer ControllerNumber = 3;
     //    初始样本数量
-    public static final Integer RandomSamleNumber = 10000;
+    public static final Integer RandomSamleNumber = 100000;
     //    变种数量
-    public static final Integer VariantNumber = 2;
+    public static final Integer VariantNumber = 3;
     //    迭代次数
-    public static final Integer HybridizationNumber = 10;
+    public static final Integer HybridizationNumber = 100;
     //    top几的数量规定
-    public static final Integer TopNumber = 3;
+    public static final Integer TopNumber = 5;
     //    定义一个仓库
     public static Map<String, List<List<String>>> WareHouse = new HashMap<>();
     //    每次迭代最优的成本
@@ -37,9 +37,9 @@ public class FunctionOptimize {
     //    最优样本重复次数
     public static Integer BestRepetitionNumber = 0;
     //    迭代重复的次数限值
-    public static Integer IterationRestrictNumber = 5;
+    public static Integer IterationRestrictNumber = 15;
     //    自动补全上限次数
-    public static Integer AutoComplete = 5;
+    public static Integer AutoComplete = 50;
     //    第一次迭代存放到仓库的数量
     public static Integer FirstIterationNumber = 0;
 
@@ -88,7 +88,7 @@ public class FunctionOptimize {
         List<String> pointNameList = adjacencyMatrixGraph.getAllPoint();
 //        首先走一遍整车计算  获取当中的焊点等一系列信息
         CircuitinfoOutPut circuitinfoOutPut = new CircuitinfoOutPut();
-        Map<String, Object> objectMap = circuitinfoOutPut.circuitinfoOutPut(projectInfo);
+        Map<String, Object> objectMap = circuitinfoOutPut.circuitinfoOutPut(projectInfo,elecFixedLocationLibrary);
 //       找出每个焊点对应的位置点
         Map<String, String> multiLoopAddress = new HashMap<>();
         Map<String, Object> multiLoopInfos = (Map<String, Object>) objectMap.get("multiLoopInfos");
@@ -106,8 +106,11 @@ public class FunctionOptimize {
         System.out.println("优化开始");
         //        建立初始样本群
         List<Map<String, Object>> topTenList = functionOptimize.initialOptimize(projectInfo, allFunctionalAssociation, pointNameList, filtration);
-//        进行不断的杂交变异
-        List<Map<String, Object>> hybridization = functionOptimize.hybridization(topTenList, filtration, pointNameList, HybridizationNumber - 1);
+        WriteExcel writeExcel = new WriteExcel();
+        writeExcel.writeExcel(topTenList,projectInfo,0);
+
+        //        进行不断的杂交变异
+        List<Map<String, Object>> hybridization = functionOptimize.hybridization(topTenList, filtration, pointNameList, HybridizationNumber - 1, projectInfo);
         return hybridization;
     }
 
@@ -120,7 +123,8 @@ public class FunctionOptimize {
      */
     public List<Map<String, Object>> hybridization(List<Map<String, Object>> topTenList,
                                                    Map<String, Object> filtrationResult,
-                                                   List<String> pointNameList, int hybridizationNumber) {
+                                                   List<String> pointNameList, int hybridizationNumber,
+                                                   Map<String, Object> projectInfo) throws Exception {
         long l = System.currentTimeMillis();
         System.out.println("第" + (HybridizationNumber - hybridizationNumber) + "代优化开始");
 
@@ -149,16 +153,12 @@ public class FunctionOptimize {
                 reflection.add(list1);
             }
         }
-
         //        进行交叉变化
         List<List<String>> reflectionIntersect = new ArrayList<>();
         List<List<String>> localPointIntersect = new ArrayList<>();
-
 //        对两个list进行去重
         List<List<String>> reflectionIntersectSet = new ArrayList<>();
         List<List<String>> localPointIntersectSet = new ArrayList<>();
-
-
 //       是都结束递归
         Boolean finishRecursion = false;
 
@@ -208,22 +208,32 @@ public class FunctionOptimize {
             duplication=0;
             Integer variationNumber = 0;
             while (true) {
+
 //        进行交叉变化
-                reflectionIntersect.addAll(functionPointIntersect(reflection));
-                localPointIntersect.addAll(intersect(localPoint));
+                List<List<String>>functionPointIntersectList=functionPointIntersect(reflection);
+                List<List<String>>intersectList=intersect(localPoint);
+                reflectionIntersect.addAll(functionPointIntersectList);
+                localPointIntersect.addAll(intersectList);
 //       变种的数据
                 List<List<String>> variant = variant(localPoint, pointNameList);
                 localPointIntersect.addAll(variant);
+
+
+                System.out.println("本次生成苹果数量"+reflectionIntersect.size()+",本次生成篮子的数量："+localPointIntersect.size());
+                System.out.println("本次生成苹果在去重中前数量"+reflectionIntersectSet.size()+",本次生成篮子在去重中前数量："+localPointIntersectSet.size());
                 reflectionIntersectSet.addAll(reflectionIntersect);
                 localPointIntersectSet.addAll(localPointIntersect);
+                System.out.println("本次生成苹果在去重中数量"+reflectionIntersectSet.size()+",本次生成篮子在去重中数量："+localPointIntersectSet.size());
 ///        对两个list进行去重
                 reflectionIntersectSet = reflectionIntersectSet.stream().distinct().collect(Collectors.toList());
                 localPointIntersectSet = localPointIntersectSet.stream().distinct().collect(Collectors.toList());
+                System.out.println("本次生成苹果在去重数量"+reflectionIntersectSet.size()+",本次生成篮子在去重数量："+localPointIntersectSet.size()+",本次生成样本数量："+(reflectionIntersectSet.size()*localPointIntersectSet.size()));
+
                 //      对篮子和苹果进行一个排列组合
                 Map<String, List<List<String>>> assembly = new HashMap<>();
                 for (List<String> list : localPointIntersectSet) {
                     String name = String.join("-", list);
-                    assembly.put(name, reflectionIntersect);
+                    assembly.put(name, localPointIntersectSet);
                 }
 //                计算不重复的数量
                 Integer repetition = 0;
@@ -236,12 +246,12 @@ public class FunctionOptimize {
                             if (!containsList(wareHouseList, list)) {
                                 repetition++;
                                 duplication++;
+                                wareHouseList.add(list);
                             }
                         }
                     } else {
-                        repetition += sampleList.size();
-                        repetitionNumber+= sampleList.size();
-                        WareHouse.put(s, sampleList);
+                        repetition =repetition+ sampleList.size();
+                        repetitionNumber=repetitionNumber+ sampleList.size();
                     }
                 }
                 duplication=repetition;
@@ -254,8 +264,26 @@ public class FunctionOptimize {
 
                 if (variationNumber >= AutoComplete) {
                     finishRecursion = true;
+                    Set<String> stringSet = assembly.keySet();
+                    for (String s : stringSet) {
+                        if (WareHouse.containsKey(s)) {
+                            List<List<String>> wareHouseList = WareHouse.get(s);
+                            List<List<String>> sampleList = assembly.get(s);
+                            for (List<String> list : sampleList) {
+                                if (!containsList(wareHouseList, list)) {
+                                    WareHouse.get(s).add(list);
+                                    FirstIterationNumber++;
+                                }
+                            }
+                        } else {
+                            WareHouse.put(s, assembly.get(s));
+                            FirstIterationNumber = FirstIterationNumber + assembly.get(s).size();
+                        }
+                    }
                     break;
                 }
+
+                System.out.println("------------------------------------------------------------------------------");
             }
         }
         DecimalFormat df = new DecimalFormat("0.00");
@@ -314,6 +342,11 @@ public class FunctionOptimize {
             }
         }
         List<Map<String, Object>> findBest = findBest(maps, "成本");
+        WriteExcel writeExcel = new WriteExcel();
+        writeExcel.writeExcel(topTenList,projectInfo,HybridizationNumber - hybridizationNumber);
+
+
+
         System.out.println("总共生成原方案：" + reflectionIntersect.size() * localPointIntersect.size());
         System.out.println("与库中已有样本对比去重后："+duplication+",耗时："+(System.currentTimeMillis()-l));
         System.out.println("最优样本的总成本：" + ((Map<String, Double>) findBest.get(0).get("成本")).get("总成本") + ",总长度:" + ((Map<String, Double>) findBest.get(0).get("成本")).get("总长度") + "，总重量:" + ((Map<String, Double>) findBest.get(0).get("成本")).get("总重量"));
@@ -358,7 +391,7 @@ public class FunctionOptimize {
         }
 
         if (hybridizationNumber > 0) {
-            findBest = hybridization(findBest, filtrationResult, pointNameList, hybridizationNumber - 1);
+            findBest = hybridization(findBest, filtrationResult, pointNameList, hybridizationNumber - 1, projectInfo);
         }
         return findBest;
     }

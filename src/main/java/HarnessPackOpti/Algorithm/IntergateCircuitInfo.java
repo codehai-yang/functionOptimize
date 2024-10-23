@@ -37,8 +37,36 @@ public class IntergateCircuitInfo {
             lenght += Double.parseDouble( objectMap.get("回路理论直径").toString()) * Double.parseDouble( objectMap.get("回路理论直径").toString());
         }
         totalCost.put("总理论直径",Double.parseDouble( df.format(Math.sqrt(lenght)*1.4)));
+        totalCost.put("分支直径RGB坐标",getlengthColor((Double) totalCost.get("总理论直径")));
         resultMap.put("circuitInfoIntergation", totalCost);
         resultMap.put("circuitList", pathId);
         return resultMap;
     }
+    //    根据传入的值找到对应的颜色
+    public static String getlengthColor(double number) {
+        if (number == 0) {
+            return "248-246-231";
+        } else if (number >= 0 && number <= 5) {
+            return "0-0-255";
+        } else if (number >= 5 && number <= 10) {
+            return "0-255-255";
+        } else if (number >= 10 && number <= 15) {
+            return "0-255-0";
+        } else if (number >= 15 && number <= 20) {
+            return "127-255-0";
+        } else if (number >= 20 && number <= 25) {
+            return "255-255-0";
+        } else if (number >= 25 && number <= 30) {
+            return "255-165-0";
+        } else if (number >= 30 && number <= 35) {
+            return "255-69-0";
+        } else if (number >= 35 && number <= 40) {
+            return "255-0-0";
+        } else if (number >= 40 && number <= 45) {
+            return "139-0-0";
+        } else {
+            return "255-255-255";
+        }
+    }
+
 }
