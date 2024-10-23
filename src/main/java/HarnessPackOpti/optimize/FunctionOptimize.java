@@ -208,7 +208,6 @@ public class FunctionOptimize {
             duplication=0;
             Integer variationNumber = 0;
             while (true) {
-
 //        进行交叉变化
                 List<List<String>>functionPointIntersectList=functionPointIntersect(reflection);
                 List<List<String>>intersectList=intersect(localPoint);
@@ -233,20 +232,23 @@ public class FunctionOptimize {
                 Map<String, List<List<String>>> assembly = new HashMap<>();
                 for (List<String> list : localPointIntersectSet) {
                     String name = String.join("-", list);
-                    assembly.put(name, localPointIntersectSet);
+                    assembly.put(name, reflectionIntersectSet);
                 }
 //                计算不重复的数量
                 Integer repetition = 0;
                 Integer repetitionNumber = 0;
+
+                Integer asd=1;
                 for (String s : assembly.keySet()) {
+//                    System.out.println(asd);
+                    asd++;
                     List<List<String>> sampleList = assembly.get(s);
                     if (WareHouse.containsKey(s)) {
                         List<List<String>> wareHouseList = WareHouse.get(s);
                         for (List<String> list : sampleList) {
                             if (!containsList(wareHouseList, list)) {
                                 repetition++;
-                                duplication++;
-                                wareHouseList.add(list);
+                                repetitionNumber++;
                             }
                         }
                     } else {
