@@ -4,6 +4,7 @@ import HarnessPackOpti.ErrorOutput.BunLenErrorOuput;
 import HarnessPackOpti.ErrorOutput.CircuitErrorOutput;
 import HarnessPackOpti.ErrorOutput.ElecLocationErrorOutput;
 import HarnessPackOpti.ErrorOutput.TopoErrorOutput;
+import HarnessPackOpti.ProjectInfoOutPut.ElecFixedLocationOutput;
 import HarnessPackOpti.ProjectInfoOutPut.ProjectCircuitInfoOutput;
 
 import java.nio.file.Files;
@@ -51,7 +52,7 @@ public class main {
 //        String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
 
         //读取整个文件内容，并转为到字符串
-//        File file = new File("data/DataCoopWithEB/20241009.txt");
+//        File file = new File("data/DataCoopWithEB/1022.txt");
 //        String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
 //
 //        TopoErrorOutput topoError = new TopoErrorOutput();

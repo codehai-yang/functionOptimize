@@ -27,6 +27,13 @@ public class TopoErrorOutput {
         List<Map<String, Object>> edges = (List<Map<String, Object>>) topologyInfo.get("所有分支信息");
 
 
+        Map<String, String>map=new HashMap<>();
+        for (Map<String, Object> edge : edges) {
+            map.put(edge.get("分支id编号").toString(),edge.get("分支名称").toString());
+        }
+
+
+
 
         TopoDiagnoseLibrary topoDiagnose = new TopoDiagnoseLibrary();
         LinkedHashMap<String, Object> TopoErrorMap;

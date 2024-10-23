@@ -121,9 +121,6 @@ public class FindElecFixedLocationFromLibrary {
                         }
                     }
                 }
-//
-
-
             } else {
                 localName.put(elecName, null);
             }

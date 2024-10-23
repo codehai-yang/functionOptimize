@@ -5,6 +5,7 @@ import HarnessPackOpti.Algorithm.GenerateTopoMatrix;
 import HarnessPackOpti.CircuitInfoCalculate.CalculateCircuitInfo;
 import org.apache.commons.collections4.map.LinkedMap;
 
+import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -39,6 +40,8 @@ public class CalculateCircuitCostWeight {
 //            获取回路的所有路径
         List<List<Integer>> allPathBetweenTwoPoint = findAllPath.findAllPathBetweenTwoPoint(adjacencyMatrixGraph.getAdj(), adjacencyMatrixGraph.getAllPoint().indexOf(startPoint), adjacencyMatrixGraph.getAllPoint().indexOf(endPoint));
 //       成本计算
+
+        DecimalFormat df = new DecimalFormat("0.00");
         for (List<Integer> list : allPathBetweenTwoPoint) {
             Map<String, Object> sinaglePath = new LinkedMap<>();
             CalculateCircuitInfo acceptLoopInfo = new CalculateCircuitInfo();
@@ -67,24 +70,20 @@ public class CalculateCircuitCostWeight {
                 wetNumber++;
             }
 
-            sinaglePath.put("湿区两端连接器成本补偿", Double.parseDouble(materialsMsg.get("湿区成本补偿——连接器塑壳（元/端）")) * wetNumber);
-            sinaglePath.put("湿区两端防水塞成本补偿", Double.parseDouble(materialsMsg.get("湿区成本补偿——防水赛（元/个）")) * wetNumber);
-            sinaglePath.put("回路总成本", (Double) sinaglePath.get("湿区两端连接器成本补偿") + (Double) sinaglePath.get("湿区两端防水塞成本补偿")
-                    + (Double) twoPointMsg.get("inline湿区防水塞成本补偿") + (Double) twoPointMsg.get("inline湿区连接器成本补偿") + (Double) twoPointMsg.get("回路打断成本")
-                    + (Double) twoPointMsg.get("端子成本") + (Double) twoPointMsg.get("回路导线成本"));
-
-            sinaglePath.put("回路湿区成本加成", (Double) sinaglePath.get("湿区两端连接器成本补偿") + (Double) sinaglePath.get("湿区两端防水塞成本补偿")
-                    + (Double) twoPointMsg.get("inline湿区防水塞成本补偿") + (Double) twoPointMsg.get("inline湿区连接器成本补偿"));
-            sinaglePath.put("回路重量", (Double) twoPointMsg.get("回路重量"));
-            sinaglePath.put("回路长度", (Double) twoPointMsg.get("回路长度"));
-
-
+            sinaglePath.put("湿区两端连接器成本补偿",df.format( Double.parseDouble(materialsMsg.get("湿区成本补偿——连接器塑壳（元/端）")) * wetNumber));
+            sinaglePath.put("湿区两端防水塞成本补偿",df.format( Double.parseDouble(materialsMsg.get("湿区成本补偿——防水赛（元/个）")) * wetNumber));
+            sinaglePath.put("回路总成本",  df.format(Double.parseDouble(sinaglePath.get("湿区两端连接器成本补偿").toString()) +Double.parseDouble( sinaglePath.get("湿区两端防水塞成本补偿").toString())
+                    +Double.parseDouble( twoPointMsg.get("inline湿区防水塞成本补偿").toString()) + Double.parseDouble( twoPointMsg.get("inline湿区连接器成本补偿").toString()) +Double.parseDouble( twoPointMsg.get("回路打断成本").toString())
+                    + Double.parseDouble( twoPointMsg.get("端子成本").toString()) + Double.parseDouble( twoPointMsg.get("回路导线成本").toString())));
+            sinaglePath.put("回路湿区成本加成", df.format(Double.parseDouble(sinaglePath.get("湿区两端连接器成本补偿").toString())) +  df.format(Double.parseDouble(sinaglePath.get("湿区两端防水塞成本补偿").toString()))
+                    +  df.format(Double.parseDouble(twoPointMsg.get("inline湿区防水塞成本补偿").toString()) )+  df.format(Double.parseDouble(twoPointMsg.get("inline湿区连接器成本补偿").toString())));
+            sinaglePath.put("回路重量",  df.format(Double.parseDouble(twoPointMsg.get("回路重量").toString())));
+            sinaglePath.put("回路长度",  df.format(Double.parseDouble(twoPointMsg.get("回路长度").toString())));
             pathList.add(sinaglePath);
         }
 //        对当前的路径取最优的一种情况
         Map<String, Object> bestMap = pathSelectBetweenPoint(pathList);
         return bestMap;
-
     }
 
 
@@ -177,32 +176,32 @@ public class CalculateCircuitCostWeight {
      */
     public static Map<String, Object> pathSelectBetweenPoint(List<Map<String, Object>> maps) {
 
-        Double minCost = (Double) maps.get(0).get("回路总成本");
-        Double maxCost = (Double) maps.get(0).get("回路总成本");
-        Double minWeight = (Double) maps.get(0).get("回路重量");
-        Double maxWeight = (Double) maps.get(0).get("回路重量");
-        Double minLength = (Double) maps.get(0).get("回路长度");
-        Double maxLength = (Double) maps.get(0).get("回路长度");
+        Double minCost = Double.parseDouble(maps.get(0).get("回路总成本").toString());
+        Double maxCost = Double.parseDouble(maps.get(0).get("回路总成本").toString());
+        Double minWeight =Double.parseDouble( maps.get(0).get("回路重量").toString());
+        Double maxWeight =Double.parseDouble(maps.get(0).get("回路重量").toString());
+        Double minLength = Double.parseDouble(maps.get(0).get("回路长度").toString());
+        Double maxLength = Double.parseDouble(maps.get(0).get("回路长度").toString());
 //        首先最大最小值
         for (Map<String, Object> map : maps) {
-            if (minCost > (Double) map.get("回路总成本")) {
-                minCost = (Double) map.get("回路总成本");
+            if (minCost > Double.parseDouble( map.get("回路总成本").toString())) {
+                minCost = Double.parseDouble(map.get("回路总成本").toString());
             }
-            if (maxCost < (Double) map.get("回路总成本")) {
-                maxCost = (Double) map.get("回路总成本");
+            if (maxCost < Double.parseDouble(map.get("回路总成本").toString())) {
+                maxCost = Double.parseDouble(map.get("回路总成本").toString());
             }
-            if (minWeight > (Double) map.get("回路重量")) {
-                minWeight = (Double) map.get("回路重量");
+            if (minWeight >Double.parseDouble(map.get("回路重量").toString())) {
+                minWeight =Double.parseDouble( map.get("回路重量").toString());
             }
-            if (maxWeight < (Double) map.get("回路重量")) {
-                maxWeight = (Double) map.get("回路重量");
+            if (maxWeight < Double.parseDouble( map.get("回路重量").toString())) {
+                maxWeight = Double.parseDouble( map.get("回路重量").toString());
             }
 
-            if (minLength > (Double) map.get("回路长度")) {
-                minLength = (Double) map.get("回路长度");
+            if (minLength >Double.parseDouble(map.get("回路长度").toString())) {
+                minLength = Double.parseDouble( map.get("回路长度").toString());
             }
-            if (maxLength < (Double) map.get("回路长度")) {
-                maxLength = (Double) map.get("回路长度");
+            if (maxLength < Double.parseDouble(map.get("回路长度").toString())) {
+                maxLength = Double.parseDouble(map.get("回路长度").toString());
             }
         }
         Map<String, Object> map = new HashMap<>();
@@ -210,17 +209,17 @@ public class CalculateCircuitCostWeight {
             if (map.isEmpty()) {
                 map = objectMap;
             } else {
-                Double allCost1 = (Double) map.get("回路总成本");
-                Double weight1 = (Double) map.get("回路重量");
-                Double length1 = (Double) map.get("回路长度");
+                Double allCost1 =Double.parseDouble(map.get("回路总成本").toString());
+                Double weight1 = Double.parseDouble(map.get("回路重量").toString());
+                Double length1 = Double.parseDouble( map.get("回路长度").toString());
 
 
-                Double allCost2 = (Double) objectMap.get("回路总成本");
-                Double weight2 = (Double) objectMap.get("回路重量");
-                Double length2 = (Double) objectMap.get("回路长度");
+                Double allCost2 =Double.parseDouble(objectMap.get("回路总成本").toString());
+                Double weight2 = Double.parseDouble( objectMap.get("回路重量").toString());
+                Double length2 = Double.parseDouble(objectMap.get("回路长度").toString());
 
 
-                if ((allCost2 - minCost) / ((maxCost - minCost)+0.0001) * 0.6 +
+                if ((allCost2 - minCost) /((maxCost - minCost)+0.0001) * 0.6 +
                         (weight2 - minWeight) / ((maxWeight - minWeight)+0.0001) * 0.3 +
                         (length2 - minLength) / ((maxLength - minLength)+0.0001) * 0.1 <
                         (allCost1 - minCost) / ((maxCost - minCost)+0.0001) * 0.6 +
