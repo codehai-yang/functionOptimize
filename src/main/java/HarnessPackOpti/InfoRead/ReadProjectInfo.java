@@ -25,7 +25,6 @@ public class ReadProjectInfo {
         if (mapFromProject.containsKey("projectInfo")){
             HashMap<String, Object>  projectInfoMap= (HashMap<String, Object>) mapFromProject.get("projectInfo");
             projectInfo.put("基本信息id",projectInfoMap.get("id"));
-            projectInfo.put("项目名称",projectInfoMap.get("project"));
             projectInfo.put("左右驾信息",projectInfoMap.get("drivingType"));
             projectInfo.put("车辆类型",projectInfoMap.get("bodyStyle"));
             projectInfo.put("动力类型",projectInfoMap.get("powerType"));

@@ -76,11 +76,4 @@ public class ElecLocationDiagnoseLibrary {
     }
 
 
-//    回路中的用电器未体现于该界面
-
-//    public List<String> elecLack(Map<String, Object> map){
-//
-//    }
-
-
 }

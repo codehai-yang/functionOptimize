@@ -83,6 +83,7 @@ public class CalculateCircuitCostWeight {
         }
 //        对当前的路径取最优的一种情况
         Map<String, Object> bestMap = pathSelectBetweenPoint(pathList);
+        allPathBetweenTwoPoint=null ;
         return bestMap;
     }
 
@@ -95,7 +96,7 @@ public class CalculateCircuitCostWeight {
      * @input appPositions 用电器位置信息
      * @Return 电器id->用电器id   用电器位置名称->用电器位置名称   {电器位置名称=前围板外中点, 用电器id=ee8600dc-1ab6-4fa2-a043-1e0a0cb1c6d7}
      */
-    public static Map<String, String> findNode(String appName, List<Map<String, String>> appPositions) {
+    public  Map<String, String> findNode(String appName, List<Map<String, String>> appPositions) {
         Map<String, String> map = new HashMap<>();
         for (Map<String, String> appPosition : appPositions) {
             if (appPosition.get("用电器名称").equals(appName)) {
@@ -123,7 +124,7 @@ public class CalculateCircuitCostWeight {
      * @input adjacencyMatrixGraph中的allPoint
      * @Return 返回数字对应的点 [仪表线左中点, 前顶横梁左中点, 前舱右纵梁中点]
      */
-    public static List<String> convertPathToNumbers(List<Integer> numberPath, List<String> allPoint) {
+    public  List<String> convertPathToNumbers(List<Integer> numberPath, List<String> allPoint) {
         List<String> points = new ArrayList<>();
         for (Integer point : numberPath) {
             points.add(allPoint.get(point));
@@ -139,7 +140,7 @@ public class CalculateCircuitCostWeight {
      * @input maps 所有端点信息
      * @Return 端点的干湿状态 W
      */
-    public static String getWaterParam(String name, List<Map<String, String>> maps) {
+    public  String getWaterParam(String name, List<Map<String, String>> maps) {
         for (Map<String, String> map : maps) {
             if (name.equals(map.get("端点名称"))) {
                 return map.get("端点干湿");
@@ -158,7 +159,7 @@ public class CalculateCircuitCostWeight {
      * @Return 返回位置点名称的id f753b6fe-39bd-4602-8cb3-b663c79af003
      */
 
-    public static String findIdByName(String appName, List<Map<String, String>> pointList) {
+    public  String findIdByName(String appName, List<Map<String, String>> pointList) {
         String node = "";
         for (Map<String, String> stringMap : pointList) {
             if (stringMap.get("端点名称").equals(appName)) {
@@ -174,7 +175,7 @@ public class CalculateCircuitCostWeight {
      * @input maps:所有路径信息
      * @Return 最优的一条路径
      */
-    public static Map<String, Object> pathSelectBetweenPoint(List<Map<String, Object>> maps) {
+    public  Map<String, Object> pathSelectBetweenPoint(List<Map<String, Object>> maps) {
 
         Double minCost = Double.parseDouble(maps.get(0).get("回路总成本").toString());
         Double maxCost = Double.parseDouble(maps.get(0).get("回路总成本").toString());

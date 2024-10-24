@@ -1,6 +1,9 @@
 package HarnessPackOpti.optimize;
 
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileReader;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.List;
@@ -15,12 +18,26 @@ import java.util.stream.Collectors;
  */
 public class test {
     public static void main(String[] args) throws Exception {
+
+
+
+
         long l = System.currentTimeMillis();
         File file = new File("data/DataCoopWithEB/1022.txt");
-        String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
-        FunctionOptimize functionOptimize = new FunctionOptimize();
-        List<Map<String, Object>> mapList = functionOptimize.functionOptimize(jsonContent);
-        System.out.println(System.currentTimeMillis()-l);
+        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
+            StringBuilder jsonContent = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) {
+                jsonContent.append(line);
+            }
+            FunctionOptimize functionOptimize = new FunctionOptimize();
+            List<Map<String, Object>> mapList = functionOptimize.functionOptimize(jsonContent.toString());
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+
+
 
     }
+
 }

@@ -1,6 +1,5 @@
 package HarnessPackOpti.DiagnoseLibrary;
 
-import com.sun.org.apache.xpath.internal.operations.Bool;
 
 import java.util.*;
 import java.util.regex.Pattern;
@@ -229,15 +228,11 @@ public class TopoDiagnoseLibrary {
     //检查项目基本信息是否缺失：项目名称缺失、左右驾信息缺失、车辆类型缺失、动力类型缺失
     public List<String> projectInfoLack(Map<String, Object> bunLenInfo) {
         HashMap<String, Object> projectInfo = (HashMap<String, Object>) bunLenInfo.get("项目基本信息");
-        String project = (String) projectInfo.get("项目名称");
         String drivingType = (String) projectInfo.get("左右驾信息");
         String bodyStyle = (String) projectInfo.get("车辆类型");
         String powerType = (String) projectInfo.get("动力类型");
 
         List<String> projectInfoLack = new ArrayList<>();//存放缺失信息的项目基本信息
-        if (project == null || project.length() <= 0) {
-            projectInfoLack.add("项目名称缺失");
-        }
         if (drivingType == null || drivingType.length() <= 0) {
             projectInfoLack.add("左右驾信息缺失");
         }
