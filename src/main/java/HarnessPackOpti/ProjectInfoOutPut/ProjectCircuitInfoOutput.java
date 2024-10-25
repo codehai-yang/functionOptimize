@@ -408,9 +408,9 @@ public class ProjectCircuitInfoOutput {
         if (number == 0) {
             return "248-246-231";
         } else if (number >= 0 && number <= 5) {
-            return "0-0-136";
+            return "75-0-130";
         } else if (number >= 5 && number <= 10) {
-            return "0-0-170";
+            return "131-100-246";
         } else if (number >= 10 && number <= 15) {
             return "0-0-204";
         } else if (number >= 15 && number <= 20) {
@@ -418,35 +418,33 @@ public class ProjectCircuitInfoOutput {
         } else if (number >= 20 && number <= 25) {
             return "0-153-255";
         } else if (number >= 25 && number <= 30) {
-            return "0-204-255";
-        } else if (number >= 30 && number <= 35) {
             return "0-255-255";
-        } else if (number >= 35 && number <= 40) {
-            return "0-255-204";
-        } else if (number >= 40 && number <= 45) {
-            return "0-255-152";
-        }  else if (number >= 45 && number <= 50) {
+        } else if (number >= 30 && number <= 35) {
             return "0-255-102";
-        } else if (number >= 50 && number <= 55) {
-            return "102-255-0";
-        } else if (number >= 55 && number <= 60) {
+        } else if (number >= 35 && number <= 40) {
             return "153-255-0";
-        } else if (number >= 60 && number <= 65) {
+        } else if (number >= 40 && number <= 45) {
             return "204-255-0";
-        } else if (number >= 65 && number <= 70) {
+        }  else if (number >= 45 && number <= 50) {
+            return "255-255-0";
+        } else if (number >= 50 && number <= 55) {
             return "255-204-0";
-        } else if (number >= 70 && number <= 75) {
+        } else if (number >= 55 && number <= 60) {
             return "255-153-0";
-        } else if (number >= 75 && number <= 80) {
+        } else if (number >= 60 && number <= 65) {
             return "255-102-0";
-        } else if (number >= 80 && number <= 85) {
+        } else if (number >= 65 && number <= 70) {
+            return "255-105-180";
+        } else if (number >= 70 && number <= 75) {
+            return "244-38-241";
+        } else if (number >= 75 && number <= 80) {
             return "255-0-0";
-        } else if (number >= 85 && number <= 90) {
-            return "204-0-0";
-        } else if (number >= 90 && number <= 95) {
+        } else if (number >= 80 && number <= 85) {
             return "153-0-0";
-        } else if (number >= 95 && number <= 100) {
-            return "102-0-0";
+        } else if (number >= 85 && number <= 90) {
+            return "192-192-203";
+        } else if (number >= 90 && number <= 95) {
+            return "82-82-82";
         }else {
             return "255-255-255";
         }

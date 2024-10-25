@@ -29,9 +29,8 @@ public class FindElecFixedLocationFromLibrary {
         Map<String, String> localName = new HashMap<>();
         for (Map<String, String> stringMap : mapList) {
             String elecName = stringMap.get("用电器名称");
-
-            if (reserveListWithHarness.containsKey(elecName)) {
-                List<Map<String, Object>> list = reserveListWithHarness.get(elecName);
+            List<Map<String, Object>> list = findValueIgnoreCase(reserveListWithHarness, elecName);
+            if (list !=null) {
                 if (list.size() == 1) {
                     Map<String, Object> objectMap = (Map<String, Object>) list.get(0);
                     for (Map.Entry<String, Object> entry : objectMap.entrySet()) {
@@ -127,5 +126,15 @@ public class FindElecFixedLocationFromLibrary {
         }
 
         return localName;
+    }
+
+
+    public static List findValueIgnoreCase(Map<String, List> map, String key) {
+        for (Map.Entry<String, List> entry : map.entrySet()) {
+            if (entry.getKey().equalsIgnoreCase(key)) {
+                return entry.getValue();
+            }
+        }
+        return null;
     }
 }
