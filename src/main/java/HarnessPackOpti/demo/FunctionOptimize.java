@@ -20,18 +20,18 @@ import java.util.stream.Collectors;
 public class FunctionOptimize {
 
     //    篮子数量
-    public static final Integer ControllerNumber = 3;
+    public static final Integer ControllerNumber = 9;
     //    初始样本数量
-    public static final Integer RandomSamleNumber = 400000;
+    public static final Integer RandomSamleNumber = 200000;
     //    苹果对应篮子变种数量
-    public static final Integer AppleVariantNumber = 80;
+    public static final Integer AppleVariantNumber = 25;
 
     //    篮子对应位置变种数量
-    public static final Integer BasketVariantNumber = 10;
+    public static final Integer BasketVariantNumber = 5;
     //    迭代次数
     public static final Integer HybridizationNumber = 150;
     //    top几的数量规定
-    public static final Integer TopNumber = 5;
+    public static final Integer TopNumber = 4;
     //    定义一个仓库
     public static Map<String, List<List<String>>> WareHouse = new HashMap<>();
     //    每次迭代最优的成本
@@ -137,7 +137,7 @@ public class FunctionOptimize {
             hybridization = null;
             hybridization = new ArrayList<>(hybridizationResult);
             hybridizationResult = null;
-            FirstIterationNumber = 0;
+//            FirstIterationNumber = 0;
             WareHouse = null;
             WareHouse = new HashMap<>();
             loopNumber++;
@@ -165,9 +165,7 @@ public class FunctionOptimize {
 
         long l = System.currentTimeMillis();
         long localPointIntersectSetTime = 0L;
-
         System.out.println("第" + hybridizationNumber + "代优化开始");
-
 
         Map<String, Object> twoRsult = (Map<String, Object>) filtrationResult.get("twoRsult");
         Map<String, Object> oneRsult = (Map<String, Object>) filtrationResult.get("oneRsult");
@@ -175,12 +173,21 @@ public class FunctionOptimize {
         List<String> functionPointList = (List<String>) topTenList.get(0).get("功能点排放顺序");
 //       篮子排放位置名称集合
         List<List<String>> localPoint = new ArrayList<>();
+        //        进行交叉变化
+        List<List<String>> reflectionIntersect = new ArrayList<>();
+        List<List<String>> localPointIntersect = new ArrayList<>();
+//        对两个list进行去重
+        List<List<String>> reflectionIntersectSet = new ArrayList<>();
+        List<List<String>> localPointIntersectSet = new ArrayList<>();
+
 //        功能点对应的篮子位置集合
         List<List<String>> reflection = new ArrayList<>();
         for (Map<String, Object> objectMap : topTenList) {
             List<String> list = (List<String>) objectMap.get("功能点排放顺序");
             List<String> basketreflectionson = (List<String>) objectMap.get("功能点对应的篮子位置");
             List<String> basket = (List<String>) objectMap.get("篮子位置");
+            reflectionIntersect.add(basketreflectionson);
+            localPointIntersectSet.add(basket);
             localPoint.add(basket);
             if (list.equals(functionPointList)) {
                 reflection.add(basketreflectionson);
@@ -193,12 +200,6 @@ public class FunctionOptimize {
                 reflection.add(list1);
             }
         }
-        //        进行交叉变化
-        List<List<String>> reflectionIntersect = new ArrayList<>();
-        List<List<String>> localPointIntersect = new ArrayList<>();
-//        对两个list进行去重
-        List<List<String>> reflectionIntersectSet = new ArrayList<>();
-        List<List<String>> localPointIntersectSet = new ArrayList<>();
 
 
 //        如果这是第一代的直接将当前样本呢存入到WareHouse中 接下来的几代去重查看是否
@@ -417,6 +418,8 @@ public class FunctionOptimize {
                 BestCost.put("总重量", costWeight);
             }
         }
+
+        System.out.println("：：：：：：：：：："+BestRepetitionNumber);
 //        当重复次数达到每一个值的时候 退出迭代
         if (BestRepetitionNumber == IterationRestrictNumber) {
             SkipWhile = true;
