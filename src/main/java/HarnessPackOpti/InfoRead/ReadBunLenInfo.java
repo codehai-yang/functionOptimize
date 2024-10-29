@@ -108,7 +108,6 @@ public class ReadBunLenInfo {
 
 
        //往MAP中存放项目基本信息
-       projectInfo.put("基本信息id",projectInfoMap.get("id"));
        projectInfo.put("左右驾信息",projectInfoMap.get("drivingType"));
        projectInfo.put("车辆类型",projectInfoMap.get("bodyStyle"));
        projectInfo.put("动力类型",projectInfoMap.get("powerType"));

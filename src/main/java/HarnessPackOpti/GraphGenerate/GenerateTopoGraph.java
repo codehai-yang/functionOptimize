@@ -105,12 +105,12 @@ public class GenerateTopoGraph extends JFrame {
 
 
 //            //设置小车背景
-//            try {
-//                backgroundImage = ImageIO.read(new File("data/小车图.png"));
-//            } catch (IOException e) {
-//                throw new RuntimeException(e);
-//            }
-//            g4.drawImage(backgroundImage, 50, 0, this);
+            try {
+                backgroundImage = ImageIO.read(new File("data/小车图.png"));
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+            g4.drawImage(backgroundImage, 50, 0, this);
 
 
             //为小车设置前围板分界线

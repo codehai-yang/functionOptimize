@@ -14,7 +14,7 @@ public class main {
     public static void main(String[] args) throws Exception {
 
         long l = System.currentTimeMillis();
-        File file = new File("data/DataCoopWithEB/1022.txt");
+        File file = new File("data/DataCoopWithEB/demo.txt");
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
         ProjectCircuitInfoOutput projectCircuitInfoOutput = new ProjectCircuitInfoOutput();
         projectCircuitInfoOutput.projectCircuitInfoOutput(jsonContent);
@@ -52,7 +52,7 @@ public class main {
 //        String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
 
         //读取整个文件内容，并转为到字符串
-//        File file = new File("data/DataCoopWithEB/1022.txt");
+//        File file = new File("data/DataCoopWithEB/基础信息整合.txt");
 //        String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
 
 //        TopoErrorOutput topoError = new TopoErrorOutput();
