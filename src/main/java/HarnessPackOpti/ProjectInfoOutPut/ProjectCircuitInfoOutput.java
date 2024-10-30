@@ -231,6 +231,9 @@ public class ProjectCircuitInfoOutput {
 //        对每一个分支进行成本计算
         Set<String> bundleIdList = bundeleRelatedCircuitInfo.keySet();
         for (String s : bundleIdList) {
+            if (s.equals("d1c4dd9b-8a80-45f8-8fa8-5d9e6b6a8928")){
+                int asd=0;
+            }
             Map<String, Object> objectMap = (Map<String, Object>) bundeleRelatedCircuitInfo.get(s);
             List<String> list = (List<String>) objectMap.get("circuitList");
             CalculateInlineWet calculateInlineWet = new CalculateInlineWet();
@@ -350,7 +353,7 @@ public class ProjectCircuitInfoOutput {
             }
         }
 
-        totalCost.put("总理论直径", Double.parseDouble(df.format(Math.sqrt(lenght) * 1.4)));
+        totalCost.put("总理论直径", Double.parseDouble(df.format(Math.sqrt(lenght) * 1.3)));
         totalCost.put("分支直径RGB坐标",getlengthColor((Double) totalCost.get("总理论直径")));
         map.put("circuitInfoIntergation", totalCost);
         map.put("circuitList", mapList);
@@ -388,7 +391,7 @@ public class ProjectCircuitInfoOutput {
             lenght += Double.parseDouble(objectMap.get("回路理论直径").toString()) * Double.parseDouble(objectMap.get("回路理论直径").toString());
         }
 
-        totalCost.put("总理论直径", Double.parseDouble(df.format(Math.sqrt(lenght) * 1.4)));
+        totalCost.put("总理论直径", Double.parseDouble(df.format(Math.sqrt(lenght) * 1.3)));
         totalCost.put("分支直径RGB坐标",getlengthColor((Double) totalCost.get("总理论直径")));
 
         return totalCost;
@@ -406,73 +409,73 @@ public class ProjectCircuitInfoOutput {
 
     public static String getCostColor(double number) {
         if (number == 0) {
-            return "248-246-231";
+            return "rgb(248,246,231)";
         } else if (number >= 0 && number <= 5) {
-            return "75-0-130";
+            return "rgb(75,0,130)";
         } else if (number >= 5 && number <= 10) {
-            return "131-100-246";
+            return "rgb(131,100,246)";
         } else if (number >= 10 && number <= 15) {
-            return "0-0-204";
+            return "rgb(0,0,204)";
         } else if (number >= 15 && number <= 20) {
-            return "0-102-255";
+            return "rgb(0,102,255)";
         } else if (number >= 20 && number <= 25) {
-            return "0-153-255";
+            return "rgb(0,153,255)";
         } else if (number >= 25 && number <= 30) {
-            return "0-255-255";
+            return "rgb(0,255,255)";
         } else if (number >= 30 && number <= 35) {
-            return "0-255-102";
+            return "rgb(0,255,102)";
         } else if (number >= 35 && number <= 40) {
-            return "153-255-0";
+            return "rgb(153,255,0)";
         } else if (number >= 40 && number <= 45) {
-            return "204-255-0";
+            return "rgb(204,255,0)";
         }  else if (number >= 45 && number <= 50) {
-            return "255-255-0";
+            return "rgb(255,255,0)";
         } else if (number >= 50 && number <= 55) {
-            return "255-204-0";
+            return "rgb(255,204,0)";
         } else if (number >= 55 && number <= 60) {
-            return "255-153-0";
+            return "rgb(255,153,0)";
         } else if (number >= 60 && number <= 65) {
-            return "255-102-0";
+            return "rgb(255,102,0)";
         } else if (number >= 65 && number <= 70) {
-            return "255-105-180";
+            return "rgb(255,105,180)";
         } else if (number >= 70 && number <= 75) {
-            return "244-38-241";
+            return "rgb(244,38,241)";
         } else if (number >= 75 && number <= 80) {
-            return "255-0-0";
+            return "rgb(255,0,0)";
         } else if (number >= 80 && number <= 85) {
-            return "153-0-0";
+            return "rgb(153,0,0)";
         } else if (number >= 85 && number <= 90) {
-            return "192-192-203";
+            return "rgb(192,192,203)";
         } else if (number >= 90 && number <= 95) {
-            return "82-82-82";
+            return "rgb(82,82,82)";
         }else {
-            return "255-255-255";
+            return "rgb(0,0,0)";
         }
     }
     //    根据传入的值找到对应的颜色
     public static String getlengthColor(double number) {
         if (number == 0) {
-            return "248-246-231";
+            return "rgb(248,246,231)";
         } else if (number >= 0 && number <= 5) {
-            return "0-0-255";
+            return "rgb(0,0,255)";
         } else if (number >= 5 && number <= 10) {
-            return "0-255-255";
+            return "rgb(0,255,255)";
         } else if (number >= 10 && number <= 15) {
-            return "0-255-0";
+            return "rgb(0,255,0)";
         } else if (number >= 15 && number <= 20) {
-            return "127-255-0";
+            return "rgb(127,255,0)";
         } else if (number >= 20 && number <= 25) {
-            return "255-255-0";
+            return "rgb(255,255,0)";
         } else if (number >= 25 && number <= 30) {
-            return "255-165-0";
+            return "rgb(255,165,0)";
         } else if (number >= 30 && number <= 35) {
-            return "255-69-0";
+            return "rgb(255,69,0)";
         } else if (number >= 35 && number <= 40) {
-            return "255-0-0";
+            return "rgb(255,0,0)";
         } else if (number >= 40 && number <= 45) {
-            return "139-0-0";
+            return "rgb(139,0,0)";
         } else {
-            return "255-255-255";
+            return "rgb(0,0,0)";
         }
     }
 

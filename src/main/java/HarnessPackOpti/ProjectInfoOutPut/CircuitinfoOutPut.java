@@ -475,14 +475,12 @@ public class CircuitinfoOutPut {
                 Double allCost2 =Double.parseDouble(objectMap.get("回路总成本").toString());
                 Double weight2 = Double.parseDouble( objectMap.get("回路重量").toString());
                 Double length2 = Double.parseDouble(objectMap.get("回路长度").toString());
-
-
-                if ((allCost2 - minCost) /((maxCost - minCost)+0.0001) * 0.6 +
-                        (weight2 - minWeight) / ((maxWeight - minWeight)+0.0001) * 0.3 +
-                        (length2 - minLength) / ((maxLength - minLength)+0.0001) * 0.1 <
-                        (allCost1 - minCost) / ((maxCost - minCost)+0.0001) * 0.6 +
-                                (weight1 - minWeight) / ((maxWeight - minWeight)+0.0001) * 0.3 +
-                                (length1 - minLength) / ((maxLength - minLength)+0.0001) * 0.1) {
+                if ((allCost2 - minCost) /((maxCost - minCost)+0.0001) * 0.8 +
+                        (weight2 - minWeight) / ((maxWeight - minWeight)+0.0001) * 0.05 +
+                        (length2 - minLength) / ((maxLength - minLength)+0.0001) * 0.15 <
+                        (allCost1 - minCost) / ((maxCost - minCost)+0.0001) * 0.8 +
+                                (weight1 - minWeight) / ((maxWeight - minWeight)+0.0001) * 0.05 +
+                                (length1 - minLength) / ((maxLength - minLength)+0.0001) * 0.15) {
                     map = objectMap;
                 }
             }
@@ -583,9 +581,9 @@ public class CircuitinfoOutPut {
                     length2 = length2 + Double.parseDouble( pathMap.get("回路长度").toString());
                 }
 //              map的积分
-                Double score1 = (cost1 - minCost) / ((maxCost - minCost)+0.0001) * 0.6 + (weight1 - minWeight) / ((maxWeight - minWeight)+0.0001) * 0.3 + (length1 - minLength) / ((maxLength - minLength)+0.0001) * 0.1;
+                Double score1 = (cost1 - minCost) / ((maxCost - minCost)+0.0001) * 0.8 + (weight1 - minWeight) / ((maxWeight - minWeight)+0.0001) * 0.05 + (length1 - minLength) / ((maxLength - minLength)+0.0001) * 0.15;
 //               对比的积分
-                Double score2 = (cost2 - minCost) /((maxCost - minCost)+0.0001) * 0.6 + (weight2 - minWeight) / ((maxWeight - minWeight)+0.0001) * 0.3 + (length2 - minLength) / ((maxLength - minLength)+0.0001) * 0.1;
+                Double score2 = (cost2 - minCost) /((maxCost - minCost)+0.0001) * 0.8 + (weight2 - minWeight) / ((maxWeight - minWeight)+0.0001) * 0.05 + (length2 - minLength) / ((maxLength - minLength)+0.0001) * 0.15;
                 if (score2 < score1) {
                     map = contrastMap;
                 }
@@ -633,7 +631,7 @@ public class CircuitinfoOutPut {
 public static Map<String, String> findNode(String appName, List<Map<String, String>> appPositions) {
     Map<String, String> map = new HashMap<>();
     for (Map<String, String> appPosition : appPositions) {
-        if (appPosition.get("用电器名称").equals(appName)) {
+        if (appPosition.get("用电器名称").equalsIgnoreCase(appName)) {
             map.put("用电器id", appPosition.get("用电器id"));
             if (appPosition.get("用户更改后用电器位置名称") != null) {
                 map.put("电器位置名称", appPosition.get("用户更改后用电器位置名称"));
