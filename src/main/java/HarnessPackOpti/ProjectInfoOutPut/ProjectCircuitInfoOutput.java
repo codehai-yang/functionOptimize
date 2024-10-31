@@ -231,9 +231,6 @@ public class ProjectCircuitInfoOutput {
 //        对每一个分支进行成本计算
         Set<String> bundleIdList = bundeleRelatedCircuitInfo.keySet();
         for (String s : bundleIdList) {
-            if (s.equals("d1c4dd9b-8a80-45f8-8fa8-5d9e6b6a8928")){
-                int asd=0;
-            }
             Map<String, Object> objectMap = (Map<String, Object>) bundeleRelatedCircuitInfo.get(s);
             List<String> list = (List<String>) objectMap.get("circuitList");
             CalculateInlineWet calculateInlineWet = new CalculateInlineWet();
