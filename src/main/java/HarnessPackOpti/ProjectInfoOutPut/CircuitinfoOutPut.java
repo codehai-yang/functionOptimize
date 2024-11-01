@@ -57,6 +57,10 @@ public class CircuitinfoOutPut {
         Map<String, Object> moreLoopInfo = new LinkedMap<>();
 
         for (Map<String, String> stringMap : twoPoint) {
+            if (stringMap.get("回路id").toString().equals("080536b5-76e8-4971-8286-adccea77b6ca")){
+                int a= 1;
+            }
+
             Map<String, Object> twoPointInfo = findTwoPointInfo(stringMap, projectInfo, adjacencyMatrixGraph, elecFixedLocationLibrary);
             singleLoopInfo.put(stringMap.get("回路id"), twoPointInfo);
         }
@@ -475,6 +479,11 @@ public class CircuitinfoOutPut {
                 Double allCost2 =Double.parseDouble(objectMap.get("回路总成本").toString());
                 Double weight2 = Double.parseDouble( objectMap.get("回路重量").toString());
                 Double length2 = Double.parseDouble(objectMap.get("回路长度").toString());
+
+
+               Double a = (allCost2 - minCost) /((maxCost - minCost)+0.0001) * 0.8 + (weight2 - minWeight) / ((maxWeight - minWeight)+0.0001) * 0.05 + (length2 - minLength) / ((maxLength - minLength)+0.0001) * 0.15;
+
+                Double b = (allCost1 - minCost) / ((maxCost - minCost)+0.0001) * 0.8 + (weight1 - minWeight) / ((maxWeight - minWeight)+0.0001) * 0.05 + (length1 - minLength) / ((maxLength - minLength)+0.0001) * 0.15;
                 if ((allCost2 - minCost) /((maxCost - minCost)+0.0001) * 0.8 +
                         (weight2 - minWeight) / ((maxWeight - minWeight)+0.0001) * 0.05 +
                         (length2 - minLength) / ((maxLength - minLength)+0.0001) * 0.15 <

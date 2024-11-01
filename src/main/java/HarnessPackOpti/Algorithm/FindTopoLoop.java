@@ -19,7 +19,7 @@ public class FindTopoLoop {
         List<List<String>> recognizeLoop = new ArrayList<>();
 //        对分支进行循环
         for (Map<String, Object> objectMap : edgeList) {
-            if (objectMap.get("分支打断").toString().equalsIgnoreCase("S") || objectMap.get("分支打断").toString().equalsIgnoreCase("B")) {
+            if ( objectMap.get("分支打断").toString().equalsIgnoreCase("B")) {
                 continue;
             }
 //            获取到分支起点和分支终点
