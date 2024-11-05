@@ -20,7 +20,7 @@ import java.util.stream.Collectors;
 public class FunctionOptimize {
 
     //    篮子数量
-    public static final Integer ControllerNumber = 9;
+    public static final Integer ControllerNumber = 10;
     //    初始样本数量
     public static final Integer RandomSamleNumber = 200000;
     //    苹果对应篮子变种数量

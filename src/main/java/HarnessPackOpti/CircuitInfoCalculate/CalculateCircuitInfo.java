@@ -54,7 +54,7 @@ public class CalculateCircuitInfo {
         double breakCost = breakNumber * breakPrice;
 //        回路湿区个数
         CalculateInlineWet calculateInlineWet = new CalculateInlineWet();
-        Map<String, String> inlineWet = calculateInlineWet.calculateInlineWet(edgeIdList, map);
+        Map<String, String> inlineWet = calculateInlineWet.calculateInlineWet(topologyStatusCodeNameList, map);
         int count = 0;
         for (Object mapValue : inlineWet.values()) {
             if ("w".toUpperCase().equals(mapValue.toString())) {

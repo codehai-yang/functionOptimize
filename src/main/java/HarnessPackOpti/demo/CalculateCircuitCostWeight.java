@@ -13,7 +13,7 @@ import java.util.Map;
 
 //  给定两个位置点名称、项目信息、导线选型、是否包含焊点、导线选型信息，返回两个点之间的所有路径及成本
 
-public class CalculateCircuitCostWeight {
+public class  CalculateCircuitCostWeight {
 
     /**
      * @Description

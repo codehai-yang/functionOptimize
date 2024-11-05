@@ -44,6 +44,7 @@ public class CircuitinfoOutPut {
         adjacencyMatrixGraph.adjacencyMatrix();//构建邻接矩阵列表及数组
         adjacencyMatrixGraph.addEdge();//为邻接矩阵添加”边“元素
         adjacencyMatrixGraph.getAdj();
+        List<String> allPoint = adjacencyMatrixGraph.getAllPoint();
 
 //        对loop进行分类
         ClassifyCircuit classifyCircuit = new ClassifyCircuit();
@@ -55,6 +56,7 @@ public class CircuitinfoOutPut {
         Map<String, Object> singleLoopInfo = new LinkedMap<>();
 //        族群
         Map<String, Object> moreLoopInfo = new LinkedMap<>();
+
 
         for (Map<String, String> stringMap : twoPoint) {
             if (stringMap.get("回路id").toString().equals("080536b5-76e8-4971-8286-adccea77b6ca")){
@@ -104,6 +106,8 @@ public class CircuitinfoOutPut {
         String startName = startMsg.get("电器位置名称");
         String endName = endMsg.get("电器位置名称");
         List<Map<String, Object>> pathList = new ArrayList<>();
+
+
 
 //            获取回路的所有路径
         List<List<Integer>> allPathBetweenTwoPoint = findAllPath.findAllPathBetweenTwoPoint(adjacencyMatrixGraph.getAdj(), adjacencyMatrixGraph.getAllPoint().indexOf(startName), adjacencyMatrixGraph.getAllPoint().indexOf(endName));

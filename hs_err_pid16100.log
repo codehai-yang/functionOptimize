@@ -1,0 +1,307 @@
+#
+# A fatal error has been detected by the Java Runtime Environment:
+#
+#  EXCEPTION_ACCESS_VIOLATION (0xc0000005) at pc=0x000001b7d1afbfa0, pid=16100, tid=7176
+#
+# JRE version:  (21.0.4+8) (build )
+# Java VM: Java HotSpot(TM) 64-Bit Server VM (21.0.4+8-LTS-274, mixed mode, sharing, tiered, compressed oops, compressed class ptrs, g1 gc, windows-amd64)
+# Problematic frame:
+# C  0x000001b7d1afbfa0
+#
+# No core dump will be written. Minidumps are not enabled by default on client versions of Windows
+#
+#
+
+---------------  S U M M A R Y ------------
+
+Command Line: -agentlib:jdwp=transport=dt_socket,address=127.0.0.1:5695,suspend=y,server=n -Dfile.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8 HarnessPackOpti.asd.Asd
+
+Host: 12th Gen Intel(R) Core(TM) i9-12900H, 20 cores, 15G,  Windows 11 , 64 bit Build 22621 (10.0.22621.3958)
+Time: Mon Nov  4 10:32:23 2024  Windows 11 , 64 bit Build 22621 (10.0.22621.3958) elapsed time: 0.014495 seconds (0d 0h 0m 0s)
+
+---------------  T H R E A D  ---------------
+
+Current thread is native thread
+
+Stack: [0x0000002c6b800000,0x0000002c6b900000],  sp=0x0000002c6b8feab8,  free space=1018k
+Native frames: (J=compiled Java code, j=interpreted, Vv=VM code, C=native code)
+C  0x000001b7d1afbfa0
+
+
+siginfo: EXCEPTION_ACCESS_VIOLATION (0xc0000005), data execution prevention violation at address 0x000001b7d1afbfa0
+
+
+Registers:
+RAX=0x000001b7d1af9890, RBX=0x0000000000000000, RCX=0x000001b7d1afbfa0, RDX=0x0000002c6b8fed98
+RSP=0x0000002c6b8feab8, RBP=0x0000002c6b8febe0, RSI=0x0000002c6b8fee10, RDI=0x0000002c6b8fedd0
+R8 =0x0000000000000001, R9 =0x0000002c6b8fee10, R10=0x0000000000000003, R11=0x0000002c6b8feaa0
+R12=0x0000000000000000, R13=0x0000002c6b8fed98, R14=0x0000000000000000, R15=0x0000000000000005
+RIP=0x000001b7d1afbfa0, EFLAGS=0x0000000000010297
+
+
+Top of Stack: (sp=0x0000002c6b8feab8)
+0x0000002c6b8feab8:   00007ff80aba562a 0000000000000000
+0x0000002c6b8feac8:   0000002c6b8febe0 0000002c6b8fee10
+0x0000002c6b8fead8:   0000000000000000 0000002c6b8febc8
+0x0000002c6b8feae8:   0000002c6b8ff020 000001b7c0110080
+0x0000002c6b8feaf8:   0000002c6b8ff080 0000002c6b8ff028
+0x0000002c6b8feb08:   00007ff800000005 0000002c00000000
+0x0000002c6b8feb18:   0000000000000000 0000000000000000
+0x0000002c6b8feb28:   0000000000000005 0000000000001060
+0x0000002c6b8feb38:   0000000000000000 0000000000000000
+0x0000002c6b8feb48:   0000002c6b8fed90 0000002c6b8fedd0
+0x0000002c6b8feb58:   0000000000000000 00007ff80ac44b08
+0x0000002c6b8feb68:   0000000000000005 000001b7d3540000
+0x0000002c6b8feb78:   0000002c6b8feda0 0000000000000000
+0x0000002c6b8feb88:   0000000000000007 00007ff80ac44b08
+0x0000002c6b8feb98:   0000000000000020 000001b7d3540000
+0x0000002c6b8feba8:   0000000300000000 0000000000000000
+0x0000002c6b8febb8:   0000000000000007 fffffffffffffffe
+0x0000002c6b8febc8:   00007ff80ac44b08 000001b7d1750000
+0x0000002c6b8febd8:   0000007217660000 000001b700000104
+0x0000002c6b8febe8:   0000000000000000 0000000000000007
+0x0000002c6b8febf8:   0000006600000000 000000000000000c
+0x0000002c6b8fec08:   00007ff80aa228a3 000067e2740f3990
+0x0000002c6b8fec18:   0000000000000104 0000002c6b8ff048
+0x0000002c6b8fec28:   00007ff8177621e0 fffffffffffffffe
+0x0000002c6b8fec38:   00007ff817683800 0000000000000000
+0x0000002c6b8fec48:   00007ff80aa104d0 0000000000000208
+0x0000002c6b8fec58:   00000000c0110080 0000002c6b8ff080
+0x0000002c6b8fec68:   0000000000000005 0000002c6b8feda8
+0x0000002c6b8fec78:   0000002c6b8feda0 0000002c6b8feda8
+0x0000002c6b8fec88:   00007ff80aa9c099 000000000000000c
+0x0000002c6b8fec98:   0000002c6b8feda0 0000000000000000
+0x0000002c6b8feca8:   00007ff817760000 0000002c6b8ff020 
+
+Instructions: (pc=0x000001b7d1afbfa0)
+0x000001b7d1afbea0:   90 be af d1 b7 01 00 00 56 00 55 00 41 00 41 00
+0x000001b7d1afbeb0:   67 00 65 00 6e 00 74 00 49 00 6e 00 73 00 74 00
+0x000001b7d1afbec0:   42 00 61 00 73 00 65 00 52 00 6f 00 6f 00 74 00
+0x000001b7d1afbed0:   5c 00 70 00 6f 00 6c 00 69 00 63 00 79 00 5c 00
+0x000001b7d1afbee0:   00 00 00 00 00 00 00 00 0e 03 00 0d 57 89 00 00
+0x000001b7d1afbef0:   01 01 af d1 b7 01 00 00 12 52 be 98 56 89 00 10
+0x000001b7d1afbf00:   47 00 6f 00 6c 00 64 00 65 00 6e 00 48 00 6f 00
+0x000001b7d1afbf10:   6f 00 70 00 43 00 69 00 72 00 63 00 6c 00 65 00
+0x000001b7d1afbf20:   00 00 61 00 73 00 65 00 52 00 6f 00 6f 00 74 00
+0x000001b7d1afbf30:   5c 00 00 00 00 00 00 00 10 52 be 9a 55 89 00 08
+0x000001b7d1afbf40:   40 bf af d1 b7 01 00 00 40 bf af d1 b7 01 00 00
+0x000001b7d1afbf50:   40 bf af d1 b7 01 00 00 4d 00 67 00 72 00 5f 00
+0x000001b7d1afbf60:   7b 00 46 00 46 00 33 00 43 00 44 00 34 00 37 00
+0x000001b7d1afbf70:   31 00 2d 00 41 00 32 00 33 00 41 00 2d 00 34 00
+0x000001b7d1afbf80:   38 00 64 00 65 00 2d 00 41 00 41 00 44 00 31 00
+0x000001b7d1afbf90:   01 01 37 00 35 00 42 00 15 52 be 9f 57 89 00 28
+0x000001b7d1afbfa0:   d0 6c af d1 b7 01 00 00 50 01 af d1 b7 01 00 00
+0x000001b7d1afbfb0:   00 00 af d1 b7 01 00 00 c0 bc af d1 b7 01 00 00
+0x000001b7d1afbfc0:   00 00 00 00 00 00 00 00 1f 52 be 95 52 89 00 10
+0x000001b7d1afbfd0:   48 00 4d 00 5a 00 53 00 68 00 61 00 72 00 65 00
+0x000001b7d1afbfe0:   44 00 61 00 74 00 61 00 4d 00 67 00 72 00 5f 00
+0x000001b7d1afbff0:   7b 00 46 00 46 00 33 00 43 00 44 00 34 00 37 00
+0x000001b7d1afc000:   31 00 2d 00 41 00 32 00 33 00 41 00 2d 00 34 00
+0x000001b7d1afc010:   38 00 64 00 65 00 2d 00 41 00 41 00 44 00 31 00
+0x000001b7d1afc020:   2d 00 37 00 35 00 42 00 46 00 32 00 34 00 42 00
+0x000001b7d1afc030:   39 00 43 00 45 00 38 00 46 00 7d 00 56 00 32 00
+0x000001b7d1afc040:   00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+0x000001b7d1afc050:   00 00 00 00 00 00 00 00 97 52 b6 15 58 89 00 10
+0x000001b7d1afc060:   40 88 af d1 b7 01 00 00 80 bf af d1 b7 01 00 00
+0x000001b7d1afc070:   0b 00 00 00 c0 d0 e0 f0 98 5c 02 46 00 00 00 00
+0x000001b7d1afc080:   1e 00 00 00 00 00 00 00 90 c0 af d1 b7 01 00 00
+0x000001b7d1afc090:   bf f7 ff ff ff ff ff ff 00 00 00 00 00 00 00 00 
+
+
+
+---------------  P R O C E S S  ---------------
+
+VM state: not at safepoint (not fully initialized)
+
+VM Mutex/Monitor currently owned by a thread: None
+
+Heap address: 0x0000000000000000, size: 0 MB, Compressed Oops mode: 32-bit
+
+CDS archive(s) mapped at: [0x0000000000000000-0x0000000000000000-0x0000000000000000), size 0, SharedBaseAddress: 0x0000000800000000, ArchiveRelocationMode: 1.
+Narrow klass base: 0x0000000000000000, Narrow klass shift: 0, Narrow klass range: 0x0
+
+GC Precious Log:
+<Not initialized>
+
+Dll operation events (0 events):
+No events
+
+Deoptimization events (0 events):
+No events
+
+Classes loaded (0 events):
+No events
+
+Classes unloaded (0 events):
+No events
+
+Classes redefined (0 events):
+No events
+
+Internal exceptions (0 events):
+No events
+
+ZGC Phase Switch (0 events):
+No events
+
+VM Operations (0 events):
+No events
+
+Events (0 events):
+No events
+
+
+Dynamic libraries:
+0x00007ff7173d0000 - 0x00007ff7173e0000 	C:\Program Files\Java\jdk-21\bin\java.exe
+0x00007ff817630000 - 0x00007ff817847000 	C:\WINDOWS\SYSTEM32\ntdll.dll
+0x00007ff816020000 - 0x00007ff8160e4000 	C:\WINDOWS\System32\KERNEL32.DLL
+0x00007ff814950000 - 0x00007ff814cfd000 	C:\WINDOWS\System32\KERNELBASE.dll
+0x00007ff814da0000 - 0x00007ff814eb1000 	C:\WINDOWS\System32\ucrtbase.dll
+0x00007ffff75b0000 - 0x00007ffff75c9000 	C:\Program Files\Java\jdk-21\bin\jli.dll
+0x00007ffff4a90000 - 0x00007ffff4aab000 	C:\Program Files\Java\jdk-21\bin\VCRUNTIME140.dll
+0x00007ff815ee0000 - 0x00007ff815f92000 	C:\WINDOWS\System32\ADVAPI32.dll
+0x00007ff8153f0000 - 0x00007ff815497000 	C:\WINDOWS\System32\msvcrt.dll
+0x00007ff815890000 - 0x00007ff815939000 	C:\WINDOWS\System32\sechost.dll
+0x00007ff815150000 - 0x00007ff815178000 	C:\WINDOWS\System32\bcrypt.dll
+0x00007ff816f50000 - 0x00007ff817064000 	C:\WINDOWS\System32\RPCRT4.dll
+0x00007ff815ac0000 - 0x00007ff815c6e000 	C:\WINDOWS\System32\USER32.dll
+0x00007ff815330000 - 0x00007ff815356000 	C:\WINDOWS\System32\win32u.dll
+0x00007ff816d10000 - 0x00007ff816d39000 	C:\WINDOWS\System32\GDI32.dll
+0x00007ff80a640000 - 0x00007ff80a8d3000 	C:\WINDOWS\WinSxS\amd64_microsoft.windows.common-controls_6595b64144ccf1df_6.0.22621.3672_none_2713b9d173822955\COMCTL32.dll
+0x00007ff814ec0000 - 0x00007ff814fd9000 	C:\WINDOWS\System32\gdi32full.dll
+0x00007ff814d00000 - 0x00007ff814d9a000 	C:\WINDOWS\System32\msvcp_win.dll
+0x00007ff80a300000 - 0x00007ff80a30a000 	C:\WINDOWS\SYSTEM32\VERSION.dll
+0x00007ff815c70000 - 0x00007ff815ca1000 	C:\WINDOWS\System32\IMM32.DLL
+0x00007ff8132b0000 - 0x00007ff81331f000 	C:\WINDOWS\LVUAAgentInstBaseRoot\system32\Vozokopot.dll
+0x00007ffffbf90000 - 0x00007ffffbf9c000 	C:\Program Files\Java\jdk-21\bin\vcruntime140_1.dll
+0x00007fff76380000 - 0x00007fff7640e000 	C:\Program Files\Java\jdk-21\bin\msvcp140.dll
+0x00007fff75660000 - 0x00007fff76373000 	C:\Program Files\Java\jdk-21\bin\server\jvm.dll
+0x00007ff815fa0000 - 0x00007ff816011000 	C:\WINDOWS\System32\WS2_32.dll
+0x00007ff8137e0000 - 0x00007ff81382d000 	C:\WINDOWS\SYSTEM32\POWRPROF.dll
+0x00007ff800410000 - 0x00007ff800444000 	C:\WINDOWS\SYSTEM32\WINMM.dll
+0x00007ff8137c0000 - 0x00007ff8137d3000 	C:\WINDOWS\SYSTEM32\UMPDC.dll
+0x00007ff80a9f0000 - 0x00007ff80ad68000 	C:\WINDOWS\LVUAAgentInstBaseRoot\system32\MozartBreathCore.dll
+0x00007ff816ab0000 - 0x00007ff816baf000 	C:\WINDOWS\System32\COMDLG32.dll
+0x00007ff815500000 - 0x00007ff81588d000 	C:\WINDOWS\System32\combase.dll
+0x00007ff817070000 - 0x00007ff817169000 	C:\WINDOWS\System32\shcore.dll
+0x00007ff815380000 - 0x00007ff8153de000 	C:\WINDOWS\System32\SHLWAPI.dll
+0x00007ff816240000 - 0x00007ff816aa8000 	C:\WINDOWS\System32\SHELL32.dll
+0x00007ff80a990000 - 0x00007ff80a9ae000 	C:\WINDOWS\SYSTEM32\MPR.dll
+0x00007ff813830000 - 0x00007ff813844000 	C:\WINDOWS\SYSTEM32\WTSAPI32.dll
+0x00007ff815d30000 - 0x00007ff815ed5000 	C:\WINDOWS\System32\ole32.dll
+0x00007ff813480000 - 0x00007ff8134ad000 	C:\WINDOWS\SYSTEM32\IPHLPAPI.DLL
+0x00007ff8160f0000 - 0x00007ff8161c7000 	C:\WINDOWS\System32\OLEAUT32.dll
+0x00007ff8134f0000 - 0x00007ff8135e8000 	C:\WINDOWS\SYSTEM32\DNSAPI.dll
+0x00007ff80a8e0000 - 0x00007ff80a987000 	C:\WINDOWS\SYSTEM32\WINSPOOL.DRV
+0x00007ff8159e0000 - 0x00007ff8159e9000 	C:\WINDOWS\System32\NSI.dll
+0x00007ff80a630000 - 0x00007ff80a639000 	C:\WINDOWS\SYSTEM32\wsock32.dll
+0x00007ff813a70000 - 0x00007ff813a88000 	C:\WINDOWS\SYSTEM32\kernel.appcore.dll
+0x00007ff80a610000 - 0x00007ff80a62f000 	C:\WINDOWS\LVUAAgentInstBaseRoot\system32\MozartBreathOM.dll
+0x00007ffffb4e0000 - 0x00007ffffb4ea000 	C:\Program Files\Java\jdk-21\bin\jimage.dll
+0x00007ff80a5e0000 - 0x00007ff80a607000 	C:\WINDOWS\LVUAAgentInstBaseRoot\system32\MozartBreathFw.dll
+0x00007ff812310000 - 0x00007ff812542000 	C:\WINDOWS\SYSTEM32\DBGHELP.DLL
+0x00007ff80a4b0000 - 0x00007ff80a5dd000 	C:\WINDOWS\LVUAAgentInstBaseRoot\system32\MozartBreathProcess.dll
+0x00007ffff87a0000 - 0x00007ffff87d2000 	C:\WINDOWS\SYSTEM32\dbgcore.DLL
+0x00007ff80a430000 - 0x00007ff80a4a7000 	C:\WINDOWS\LVUAAgentInstBaseRoot\system32\MozartBreathBolo2.dll
+0x00007ff8152b0000 - 0x00007ff81532b000 	C:\WINDOWS\System32\bcryptPrimitives.dll
+0x00007ff80a400000 - 0x00007ff80a42b000 	C:\WINDOWS\LVUAAgentInstBaseRoot\system32\MozartBreathProtect.dll
+0x00007fffccbe0000 - 0x00007fffccc1c000 	C:\Program Files\Java\jdk-21\bin\jdwp.dll
+
+dbghelp: loaded successfully - version: 4.0.5 - missing functions: none
+symbol engine: initialized successfully - sym options: 0x614 - pdb path: .;C:\Program Files\Java\jdk-21\bin;C:\WINDOWS\SYSTEM32;C:\WINDOWS\WinSxS\amd64_microsoft.windows.common-controls_6595b64144ccf1df_6.0.22621.3672_none_2713b9d173822955;C:\WINDOWS\LVUAAgentInstBaseRoot\system32;C:\Program Files\Java\jdk-21\bin\server
+
+VM Arguments:
+jvm_args: -agentlib:jdwp=transport=dt_socket,address=127.0.0.1:5695,suspend=y,server=n -Dfile.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8 
+java_command: HarnessPackOpti.asd.Asd
+java_class_path (initial): C:\Users\23753\Desktop\textCheck\text-content\target\classes;C:\Users\23753\.m2\repository\com\fasterxml\jackson\core\jackson-databind\2.13.1\jackson-databind-2.13.1.jar;C:\Users\23753\.m2\repository\com\fasterxml\jackson\core\jackson-annotations\2.17.2\jackson-annotations-2.17.2.jar;C:\Users\23753\.m2\repository\com\fasterxml\jackson\core\jackson-core\2.17.2\jackson-core-2.17.2.jar;C:\Users\23753\.m2\repository\org\apache\poi\poi-ooxml\4.1.2\poi-ooxml-4.1.2.jar;C:\Users\23753\.m2\repository\org\apache\poi\poi\4.1.2\poi-4.1.2.jar;C:\Users\23753\.m2\repository\commons-codec\commons-codec\1.16.1\commons-codec-1.16.1.jar;C:\Users\23753\.m2\repository\org\apache\commons\commons-collections4\4.4\commons-collections4-4.4.jar;C:\Users\23753\.m2\repository\org\apache\commons\commons-math3\3.6.1\commons-math3-3.6.1.jar;C:\Users\23753\.m2\repository\com\zaxxer\SparseBitSet\1.2\SparseBitSet-1.2.jar;C:\Users\23753\.m2\repository\org\apache\poi\poi-ooxml-schemas\4.1.2\poi-ooxml-schemas-4.1.2.jar;C:\Users\23753\.m2\repository\org\apache\xmlbeans\xmlbeans\3.1.0\xmlbeans-3.1.0.jar;C:\Users\23753\.m2\repository\org\apache\commons\commons-compress\1.19\commons-compress-1.19.jar;C:\Users\23753\.m2\repository\com\github\virtuald\curvesapi\1.06\curvesapi-1.06.jar;C:\Users\23753\.m2\repository\org\springframework\boot\spring-boot-starter-web\3.3.3\spring-boot-starter-web-3.3.3.jar;C:\Users\23753\.m2\repository\org\springframework\boot\spring-boot-starter\3.3.3\spring-boot-starter-3.3.3.jar;C:\Users\23753\.m2\repository\org\springframework\boot\spring-boot\3.3.3\spring-boot-3.3.3.jar;C:\Users\23753\.m2\repository\org\springframework\boot\spring-boot-autoconfigure\3.3.3\spring-boot-autoconfigure-3.3.3.jar;C:\Users\23753\.m2\repository\org\springframework\boot\spring-boot-starter-logging\3.3.3\spring-boot-starter-logging-3.3.3.jar;C:\Users\23753\.m2\repository\ch\qos\logback\logback-classic\1.5.7\logback-classic-1.5.7.jar;C:\Users\23753\.m2\repository\ch\qos\logback\logback-core\1.5.7\logback-core-1.5.7.jar;C:\Users\23753\.m2\repository\org\apache\logging\log4j\log4j-to-slf4j\2.23.1\log4j-to-slf4j-2.23.1.jar;C:\Users\23753\.m2\repository\org\apache\logging\log4j\log4j-api\2.23.1\log4j-api-2.23.1.jar;C:\Users\23753\.m2\repository\org\slf4j\jul-to-slf4j\2.0.16\jul-to-slf4j-2.0.16.jar;C:\Users\23753\.m2\repository\org\yaml\snakeyaml\2.2\snakeyaml-2.2.jar;C:\Users\23753\.m2\repository\org\springframework\boot\spring-boot-starter-json\3.3.3\spring-boot-starter-json-3.3.3.jar;C:\Users\23753\.m2\repository\com\fasterxml\jackson\datatype\jackson-datatype-jdk8\2.17.2\jackson-datatype-jdk8-2.17.2.jar;C:\Users\23753\.m2\repository\com\fasterxml\jackson\datatype\jackson-datatype-jsr310\2.17.2\jackson-datatype-jsr310-2.17.2.jar;C:\Users\23753\.m2\repository\com\fasterxml\jackson\module\jackson-module-parameter-names\2.17.2\jackson-module-parameter-names-2.17.2.jar;C:\Users\23753\.m2\repository\org\springframework\spring-web\6.1.12\spring-web-6.1.12.jar;C:\Users\23753\.m2\repository\org\springframework\spring-beans\6.1.12\spring-beans-6.1.12.jar;C:\Users\23753\.m2\repository\io\micrometer\micrometer-observation\1.13.3\micrometer-observation-1.13.3.jar;C:\Users\23753\.m2\repository\io\micrometer\micrometer-commons\1.13.3\micrometer-commons-1.13.3.jar;C:\Users\23753\.m2\repository\org\springframework\spring-webmvc\6.1.12\spring-webmvc-6.1.12.jar;C:\Users\23753\.m2\repository\org\springframework\spring-aop\6.1.12\spring-aop-6.1.12.jar;C:\Users\23753\.m2\repository\org\springframework\spring-context\6.1.12\spring-context-6.1.12.jar;C:\Users\23753\.m2\repository\org\springframework\spring-expression\6.1.12\spring-expression-6.1.12.jar;C:\Users\23753\.m2\repository\jakarta\annotation\jakarta.annotation-api\2.1.1\jakarta.annotation-api-2.1.1.jar;C:\Users\23753\.m2\repository\org\slf4j\slf4j-api\2.0.16\slf4j-api-2.0.16.jar;C:\Users\23753\.m2\repository\org\springframework\spring-core\6.1.12\spring-core-6.1.12.jar;C:\Users\23753\.m2\repository\org\springframework\spring-jcl\6.1.12\spring-jcl-6.1.12.jar;C:\Program Files\JetBrains\IntelliJ IDEA 2022.3.2\lib\idea_rt.jar
+Launcher Type: SUN_STANDARD
+
+[Global flags]
+     uint ConcGCThreads                            = 4                                         {product} {ergonomic}
+     uint G1ConcRefinementThreads                  = 15                                        {product} {ergonomic}
+    uintx GCDrainStackTargetSize                   = 64                                        {product} {ergonomic}
+   size_t InitialHeapSize                          = 263921536                                 {product} {ergonomic}
+   size_t MarkStackSize                            = 4194304                                   {product} {ergonomic}
+   size_t MaxHeapSize                              = 4222744576                                {product} {ergonomic}
+   size_t MinHeapSize                              = 6815736                                   {product} {ergonomic}
+    uintx ReservedCodeCacheSize                    = 251658240                              {pd product} {ergonomic}
+     bool SegmentedCodeCache                       = true                                      {product} {ergonomic}
+     bool UseCompressedOops                        = true                           {product lp64_product} {ergonomic}
+     bool UseG1GC                                  = true                                      {product} {ergonomic}
+     bool UseLargePagesIndividualAllocation        = false                                  {pd product} {ergonomic}
+
+Logging:
+Log output configuration:
+ #0: stdout all=warning uptime,level,tags foldmultilines=false
+ #1: stderr all=off uptime,level,tags foldmultilines=false
+
+Environment Variables:
+JAVA_HOME=C:\Program Files\Java\jdk-15.0.1
+PATH=C:\MentorGraphics\Capital\bin;C:\MentorGraphics\Capital\jre\bin;C:\MentorGraphics\Capital\jre\bin\client;C:\Program Files\Common Files\Oracle\Java\javapath;C:\Windows\system32;C:\Windows;C:\Windows\System32\Wbem;C:\Windows\System32\WindowsPowerShell\v1.0\;%ERLANG_HOME%\bin;C:\Windows\System32\OpenSSH\;C:\Program Files (x86)\NVIDIA Corporation\PhysX\Common;C:\Program Files\NVIDIA Corporation\NVIDIA NvDLISR;D:\公共\AppData\Bandizip\;%;ystemRoot%\system32;C:\WINDOWS;C:\WINDOWS\System32\Wbem;C:\WINDOWS\System32\WindowsPowerShell\v1.0\;C:\WINDOWS\System32\OpenSSH\;C:\Program Files (x86)\Common Files\Oracle\Java\javapath;C:\Program Files\Java\jdk-15.0.1\bin\;C:\Program Files\maven\apache-maven-3.6.1\bin\;C:\Program Files\Git\cmd;D:\public\xshell\;C:\Program Files\TortoiseSVN\bin;C:\Program Files\TortoiseGit\bin;D:\public\wechat_devtools\微信web开发者工具\dll;%ERLANG_HOME%\bin;D:\public\rabbitMQ\rabbitmq_server-3.9.14\sbin;C:\Users\23753\AppData\Roaming\nvm;C:\Program Files\nodejs;C:\Program Files\Erlang OTP\bin;D:\public\xftp\;C:\Users\23753\AppData\Local\Programs\Python\Python313\Scripts\;C:\Users\23753\AppData\Local\Programs\Python\Python313\;C:\Program Files\MySQL\MySQL Shell 8.0\bin\;C:\Users\23753\AppData\Local\Microsoft\WindowsApps;D:\public\Microsoft VS Code\Microsoft VS Code\bin;C:\Users\23753\AppData\Roaming\npm;%ERLANG_HOME%in;C:\Users\23753\AppData\Roaming\nvm;C:\Program Files\nodejs
+USERNAME=23753
+OS=Windows_NT
+PROCESSOR_IDENTIFIER=Intel64 Family 6 Model 154 Stepping 3, GenuineIntel
+TMP=C:\Users\23753\AppData\Local\Temp
+TEMP=C:\Users\23753\AppData\Local\Temp
+
+
+
+
+Periodic native trim disabled
+
+---------------  S Y S T E M  ---------------
+
+OS:
+ Windows 11 , 64 bit Build 22621 (10.0.22621.3958)
+OS uptime: 9 days 20:44 hours
+
+CPU: total 20 (initial active 20) 
+Processor Information for processor 0
+  Max Mhz: 2500, Current Mhz: 2500, Mhz Limit: 2500
+Processor Information for processor 1
+  Max Mhz: 2500, Current Mhz: 2500, Mhz Limit: 2500
+Processor Information for processor 2
+  Max Mhz: 2500, Current Mhz: 2500, Mhz Limit: 2500
+Processor Information for processor 3
+  Max Mhz: 2500, Current Mhz: 2500, Mhz Limit: 2500
+Processor Information for processor 4
+  Max Mhz: 2500, Current Mhz: 1532, Mhz Limit: 2500
+Processor Information for processor 5
+  Max Mhz: 2500, Current Mhz: 2500, Mhz Limit: 2500
+Processor Information for processor 6
+  Max Mhz: 2500, Current Mhz: 2500, Mhz Limit: 2500
+Processor Information for processor 7
+  Max Mhz: 2500, Current Mhz: 1532, Mhz Limit: 2500
+Processor Information for processor 8
+  Max Mhz: 2500, Current Mhz: 2500, Mhz Limit: 2500
+Processor Information for processor 9
+  Max Mhz: 2500, Current Mhz: 1532, Mhz Limit: 2500
+Processor Information for processor 10
+  Max Mhz: 2500, Current Mhz: 2500, Mhz Limit: 2500
+Processor Information for processor 11
+  Max Mhz: 2500, Current Mhz: 1532, Mhz Limit: 2500
+Processor Information for processor 12
+  Max Mhz: 2500, Current Mhz: 1800, Mhz Limit: 1800
+Processor Information for processor 13
+  Max Mhz: 2500, Current Mhz: 1800, Mhz Limit: 1800
+Processor Information for processor 14
+  Max Mhz: 2500, Current Mhz: 1800, Mhz Limit: 1800
+Processor Information for processor 15
+  Max Mhz: 2500, Current Mhz: 1800, Mhz Limit: 1800
+Processor Information for processor 16
+  Max Mhz: 2500, Current Mhz: 1800, Mhz Limit: 1800
+Processor Information for processor 17
+  Max Mhz: 2500, Current Mhz: 1500, Mhz Limit: 1800
+Processor Information for processor 18
+  Max Mhz: 2500, Current Mhz: 1500, Mhz Limit: 1800
+Processor Information for processor 19
+  Max Mhz: 2500, Current Mhz: 1800, Mhz Limit: 1800
+
+Memory: 4k page, system-wide physical 16108M (3648M free)
+TotalPageFile size 36588M (AvailPageFile size 16505M)
+current process WorkingSet (physical memory assigned to process): 16M, peak: 16M
+current process commit charge ("private bytes"): 6M, peak: 7M
+
+vm_info: Java HotSpot(TM) 64-Bit Server VM (21.0.4+8-LTS-274) for windows-amd64 JRE (21.0.4+8-LTS-274), built on 2024-06-05T05:23:33Z by "mach5one" with MS VC++ 17.6 (VS2022)
+
+END.

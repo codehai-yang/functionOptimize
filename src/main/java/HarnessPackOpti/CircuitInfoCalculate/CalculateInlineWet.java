@@ -12,13 +12,13 @@ public class CalculateInlineWet {
      * @input: map  txt解析完成所有信息
      * @Return:  Map<String,String>  id-> inline干湿   [{199eecf0-3320-4b2a-86e6-036442fdc317:"W"}]
      */
-    public Map<String ,String> calculateInlineWet(List<String> id, Map<String, Object> map) {
+    public Map<String ,String> calculateInlineWet(List<String> branchNamr, Map<String, Object> map) {
        Map<String,String> stringMap=new HashMap<>();
 
-        for (String s : id) {
+        for (String s : branchNamr) {
             List<Map<String, String>> edgeList = (List<Map<String, String>>) map.get("所有分支信息");
             for (Map<String, String> stringStringMap : edgeList) {
-                if (s.equals(stringStringMap.get("分支id编号"))){
+                if (s.equals(stringStringMap.get("分支名称"))){
                     String startPointName =  stringStringMap.get("分支起点名称");
                     String endPointName =  stringStringMap.get("分支终点名称");
                     String startPoint = getWaterParam(startPointName, (List<Map<String, String>>) map.get("所有端点信息"));

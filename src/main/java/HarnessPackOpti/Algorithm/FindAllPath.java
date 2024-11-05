@@ -1,6 +1,8 @@
 package HarnessPackOpti.Algorithm;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 
 /*
@@ -43,9 +45,19 @@ public class FindAllPath {
     //end：路径终点所在的数字编号
     //findAllPath是起点到终点的所有路径的端点索引
     public List<List<Integer>> findAllPathBetweenTwoPoint(List<List<Integer>> adj, int start, int end) {
+
+        int test=0;
+        for (List<Integer> list : adj) {
+            System.out.println(test+":"+list);
+            test++;
+        }
+
+
+
+
         //获得最短路径
         FindShortestPath shortestPathSearch = new FindShortestPath();
-        List<Integer> shortestPath = shortestPathSearch.findShortestPathBetweenTwoPoint(adj,start, end);
+        List<Integer> shortestPath = shortestPathSearch.findShortestPathBetweenTwoPoint(adj, start, end);
 //        System.out.println("shortestPath:"+shortestPath);
         //allPath存放所有路径
         List<List<Integer>> allPath = new ArrayList<>();
@@ -74,15 +86,93 @@ public class FindAllPath {
                 //再找一次最短路
 //                System.out.println("shortestPathSearch.findShortestPath(newAdj, start, end):"+shortestPathSearch.findShortestPath(newAdj, start, end));
                 //若能找到最短路径
-                if(shortestPathSearch.findShortestPathBetweenTwoPoint(newAdj, start, end) != null){
-                    List<Integer> otherShortestPath =shortestPathSearch.findShortestPathBetweenTwoPoint(newAdj, start, end);
+                if (shortestPathSearch.findShortestPathBetweenTwoPoint(newAdj, start, end) != null) {
+                    List<Integer> otherShortestPath = shortestPathSearch.findShortestPathBetweenTwoPoint(newAdj, start, end);
 //                    System.out.println("otherShortestPath:"+otherShortestPath);
                     //若allPath中未包含该最短路径otherShortestPath，则将otherShortestPath加入allPath
-                    if(!allPath.contains(otherShortestPath)){
+                    if (!allPath.contains(otherShortestPath)) {
                         allPath.add(otherShortestPath);
+                    }
+
+
+                    List<List<Integer>> copyAdj = new ArrayList<>();
+                    for (int j = 0; j < newAdj.size(); j++) {
+                        List<Integer> newAdjItem = new ArrayList<>();
+                        newAdjItem.addAll(newAdj.get(j));
+                        copyAdj.add(newAdjItem);
+                    }
+
+                    Integer breakPointNumber = otherShortestPath.get(1);
+                    copyAdj.get(breakPointNumber).clear();
+                    if (shortestPathSearch.findShortestPathBetweenTwoPoint(copyAdj, start, end) != null) {
+                        List<Integer> shortPath = shortestPathSearch.findShortestPathBetweenTwoPoint(copyAdj, start, end);
+                        if (!allPath.contains(shortPath)) {
+                            allPath.add(shortPath);
+                        }
+                    }
+
+
+                }
+            }
+        }
+//        重点与起点互换位置再次进行计算
+        List<Integer> shortestPathreversal = shortestPathSearch.findShortestPathBetweenTwoPoint(adj, end, start);
+        List<Integer> copyShortestPath = new ArrayList<>();
+        for (Integer integer : shortestPathreversal) {
+            copyShortestPath.add(integer);
+        }
+        Collections.reverse(copyShortestPath);
+        if (!allPath.contains(copyShortestPath)) {
+            allPath.add(copyShortestPath);
+        }
+        if (shortestPathreversal.size() >= 3) {
+            for (int i = 1; i < shortestPathreversal.size() - 1; i++) {//从第二个元素开始，到倒数第二个元素结束
+                Integer breakPoint = shortestPathreversal.get(i);
+                List<List<Integer>> newAdj = new ArrayList<>();
+                for (int j = 0; j < adj.size(); j++) {
+                    List<Integer> newAdjItem = new ArrayList<>();
+                    newAdjItem.addAll(adj.get(j));
+                    newAdj.add(newAdjItem);
+                }
+                //将newAdj中第breakPoint项的元素清空
+                newAdj.get(breakPoint).clear();
+                //若能找到最短路径
+                if (shortestPathSearch.findShortestPathBetweenTwoPoint(newAdj,end,start) != null) {
+                    List<Integer> otherShortestPath = shortestPathSearch.findShortestPathBetweenTwoPoint(newAdj,end,start);
+                    List<Integer> copyOtherShortestPath = new ArrayList<>();
+                    for (Integer integer : otherShortestPath) {
+                        copyOtherShortestPath.add(integer);
+                    }
+                    Collections.reverse(copyOtherShortestPath);
+
+
+                    if (!allPath.contains(copyOtherShortestPath)) {
+                        allPath.add(copyOtherShortestPath);
+                    }
+
+
+                    List<List<Integer>> copyAdj = new ArrayList<>();
+                    for (int j = 0; j < newAdj.size(); j++) {
+                        List<Integer> newAdjItem = new ArrayList<>();
+                        newAdjItem.addAll(newAdj.get(j));
+                        copyAdj.add(newAdjItem);
+                    }
+
+                    Integer breakPointNumber = otherShortestPath.get(1);
+                    copyAdj.get(breakPointNumber).clear();
+                    if (shortestPathSearch.findShortestPathBetweenTwoPoint(copyAdj,end ,start ) != null) {
+                        List<Integer> shortPath = shortestPathSearch.findShortestPathBetweenTwoPoint(newAdj, end, start);
+                        List<Integer> copyShortPath = new ArrayList<>();
+                        for (Integer integer : shortPath) {
+                            copyShortPath.add(integer);
+                        }
+                        if (!allPath.contains(copyShortPath)) {
+                            allPath.add(copyShortPath);
+                        }
                     }
                 }
             }
+
         }
         return allPath;
     }
