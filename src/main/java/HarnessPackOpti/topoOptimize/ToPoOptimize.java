@@ -5,6 +5,7 @@ import HarnessPackOpti.Algorithm.GenerateTopoMatrix;
 import HarnessPackOpti.JsonToMap;
 import HarnessPackOpti.ProjectInfoOutPut.ProjectCircuitInfoOutput;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sun.org.apache.xpath.internal.operations.Bool;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -20,6 +21,7 @@ public class ToPoOptimize {
     public static List<List<String>> WareHouse = new ArrayList<>();
 
     public void topoOptimize(String jsonContent) throws Exception {
+        WriterToCSV writerToCSV = new WriterToCSV();
         JsonToMap jsonToMap = new JsonToMap();
         Map<String, Object> jsonMap = jsonToMap.TransJsonToMap(jsonContent);
         List<Map<String, Object>> edges = (List<Map<String, Object>>) jsonMap.get("edges");
@@ -36,6 +38,10 @@ public class ToPoOptimize {
         List<String> normList = new ArrayList<>();
         for (Map<String, Object> edge : edges) {
             normList.add(edge.get("id").toString());
+            System.out.println(edge.get("id").toString());
+            if (edge.get("id").toString().equals("15e73975-a447-4a44-a7a1-0644e13971c8")){
+                int asd=1;
+            }
 //            勾选的情况为 sc的时候 当作c扔到 fixedList中去
             Map<String, Object> map = (Map<String, Object>) edge.get("optimize");
             //            当只有一个勾选的的情况 将该分支加入对应的框里面
@@ -129,203 +135,342 @@ public class ToPoOptimize {
         for (String key : togetherBCMap.keySet()) {
             togetherBCList.add(togetherBCMap.get(key));
         }
-//        对处理好的数据进行一个杂交
-        singleBCList.addAll(singleBSCList);
-        List<Map<String, List<String>>> changeTogetherList = changeTogether(togetherBCList);
-        List<Map<String, List<String>>> changesingleList = changeExtra(singleBCList);
 
-        List<List<String>> statueList = new ArrayList<>();
-//        接下来进行一个交叉组合根据normList的顺序将对应的分支情况填写到一个全新的列表里面
-        for (Map<String, List<String>> listMap : changeTogetherList) {
-            for (Map<String, List<String>> stringListMap : changesingleList) {
-                Map<String, List<String>> map = new HashMap<>();
-                map.put("B", new ArrayList<>(listMap.get("B")));
-                map.put("C", new ArrayList<>(listMap.get("C")));
-                map.get("B").addAll(stringListMap.get("B"));
-                map.get("C").addAll(stringListMap.get("C"));
-                if (completefixedMap.containsKey("B")) {
-                    map.get("B").addAll(completefixedMap.get("B"));
-                }
-                if (completefixedMap.containsKey("S")) {
-                    if (map.containsKey("S")) {
-                        map.get("S").addAll(completefixedMap.get("S"));
-                    }else {
-                        List<String> strings = new ArrayList<>(completefixedMap.get("S"));
-                        map.put("S", strings);
-                    }
-                }
-                if (completefixedMap.containsKey("C")) {
-                    map.get("C").addAll(completefixedMap.get("C"));
-                }
-                map.get("C").addAll(singleSCList);
-                List<String> list = new ArrayList<>();
-                for (String s : normList) {
-                    if (map.get("B").contains(s)) {
-                        list.add("B");
-                    } else if (map.get("S").contains(s)) {
-                        list.add("S");
-                    } else {
-                        list.add("C");
-                    }
-                }
-                statueList.add(list);
-            }
+//       找出那些符合变B的情况
+        List<String> conformList=new ArrayList<>();
+        conformList.addAll(singleBCList);
+        conformList.addAll(singleBSList);
+        conformList.addAll(singleBSCList);
+        for (List<String> list : togetherBCList) {
+            conformList.add(list.get(0));
         }
 
-        List<List<Map<String, Object>>> filterDetailList = new ArrayList<>();
-        List<List<String>> filterList = new ArrayList<>();
-        for (List<String> list : statueList) {
-            List<Map<String, Object>> coppyedges = new ArrayList<>();
-            for (Map<String, Object> edge : edges) {
-                coppyedges.add(edge);
-            }
-            for (Map<String, Object> coppyedge : coppyedges) {
-                String id = (String) coppyedge.get("id");
-                coppyedge.put("topologyStatusCode", list.get(normList.indexOf(id)));
-            }
-//            当前方案构建拓扑图
-            List<String> strPointNameList = new ArrayList<>();
-            List<String> endPointNameList = new ArrayList<>();
-            for (Map<String, Object> k : edges) {
-                strPointNameList.add(k.get("startPointName").toString());
-                endPointNameList.add(k.get("endPointName").toString());
-            }
-            List<List<String>> branchBreakList = new ArrayList<>();
-            for (Map<String, Object> edge : edges) {
-                if (edge.get("topologyStatusCode").equals("B")) {
-                    List<String> interruptedEdgelist = new ArrayList<>();
-                    interruptedEdgelist.add(edge.get("startPointName").toString());
-                    interruptedEdgelist.add(edge.get("endPointName").toString());
-                    branchBreakList.add(interruptedEdgelist);
-                }
-            }
-            GenerateTopoMatrix adjacencyMatrixGraph = new GenerateTopoMatrix(strPointNameList, endPointNameList, branchBreakList);//获取邻接矩阵基本信息
-            adjacencyMatrixGraph.adjacencyMatrix();//构建邻接矩阵列表及数组
-            adjacencyMatrixGraph.addEdge();//为邻接矩阵添加”边“元素
-            adjacencyMatrixGraph.getAdj();
 
-
-            Boolean edgesFlag = true;
-//            查看分支是否联通
-            FindTopoBreak breakRecognize = new FindTopoBreak();
-            List<List<String>> breakRec = breakRecognize.recognizeBreak(adjacencyMatrixGraph.getAdj(),
-                    adjacencyMatrixGraph.getAllPoint());
-            if(breakRec.size()==1){
-                int a=0;
-            }
-//            2、 每个用电器周围至少存在一个分支  3、生成的方案必须使得每个回路导通
-            for (Map<String, String> appPosition : appPositions) {
-                String pointName = eleclection.get(appPosition.get("appName"));
-                if (!checkElecEdge(pointName, edges)) {
-                    edgesFlag = false;
-                    break;
-                }
-            }
-//            将符合这两种情况打断状况记录下来
-            if (breakRec.size() == 1 && edgesFlag) {
-                filterDetailList.add(coppyedges);
-                filterList.add(list);
+//        只要不是指定为B的   全部设置为C   检查是否符合条件
+        List<String> onlyNameB = new ArrayList<>();
+        if (completefixedMap.containsKey("B")){
+            onlyNameB.addAll(completefixedMap.get("B"));
+        }
+        List<String> initialScheme = new ArrayList<>();
+        List<Map<String, Object>> coppyedges = new ArrayList<>();
+        for (Map<String, Object> edge : edges) {
+            coppyedges.add(edge);
+        }
+        for (Map<String, Object> coppyedge : coppyedges) {
+            String id = (String) coppyedge.get("id");
+            if (!onlyNameB.contains(id)) {
+                coppyedge.put("topologyStatusCode", "C");
+                initialScheme.add("C");
+            }else {
+                initialScheme.add("B");
             }
         }
-//        生成的变种方案
-        List<List<String>> variety = new ArrayList<>();
-        WareHouse.addAll(variety);
-//        查看当前的当前闭环的情况
-        for (List<Map<String, Object>> mapList : filterDetailList) {
-            //            当前方案构建拓扑图
-            List<String> strPointNameList = new ArrayList<>();
-            List<String> endPointNameList = new ArrayList<>();
-            for (Map<String, Object> k : edges) {
-                strPointNameList.add(k.get("startPointName").toString());
-                endPointNameList.add(k.get("endPointName").toString());
-            }
-            List<List<String>> branchBreakList = new ArrayList<>();
-            for (Map<String, Object> edge : edges) {
-                if (edge.get("topologyStatusCode").equals("B")) {
-                    List<String> interruptedEdgelist = new ArrayList<>();
-                    interruptedEdgelist.add(edge.get("startPointName").toString());
-                    interruptedEdgelist.add(edge.get("endPointName").toString());
-                    branchBreakList.add(interruptedEdgelist);
-                }
-            }
-            GenerateTopoMatrix adjacencyMatrixGraph = new GenerateTopoMatrix(strPointNameList, endPointNameList, branchBreakList);//获取邻接矩阵基本信息
-            adjacencyMatrixGraph.adjacencyMatrix();//构建邻接矩阵列表及数组
-            adjacencyMatrixGraph.addEdge();//为邻接矩阵添加”边“元素
-            adjacencyMatrixGraph.getAdj();
+        Boolean firstState = checkFirstOption(coppyedges, appPositions, eleclection);
+        if (!firstState){
+            return ;
+        }
 
+//        开始循环记录符合要求的数据  知道所有的符合要求的数据都丢失
 
-            SearchTopoLoop searchTopoLoop = new SearchTopoLoop();
-            List<List<String>> loopList = searchTopoLoop.recognizeLoopNew(adjacencyMatrixGraph.getAdj(), adjacencyMatrixGraph.getAllPoint(), mapList);
-            List<List<String>> loopCorrespondingEdges = new ArrayList<>();
-//           每一个闭环找到对应的分支
-            if (loopList.size() > 0) {
-                for (List<String> list : loopList) {
-                    List<String> idlist = new ArrayList<>();
-                    for (Map<String, Object> objectMap : mapList) {
-                        if (list.contains(objectMap.get("startPointName").toString()) || list.contains(objectMap.get("endPointName").toString())) {
-                            idlist.add(objectMap.get("id").toString());
+        List<List<String>> containerList=new ArrayList<>();
+        containerList.add(initialScheme);
+        writerToCSV.writeToCSV(containerList);
+        while (true){
+            List<List<String>>  sample=new ArrayList<>();
+            for (List<String> list : containerList) {
+//                在符合要求的情况下进行一个改变    改变完成之后   检查是都符合要求
+                for (String s : conformList) {
+                    List<String> changeList = new ArrayList<>();
+                    int number = normList.indexOf(s);
+//                   查看当前的位置对应的状态 在为C的情况下进行一个改变 将c改为B
+                    if (list.get(number).equals("C")){
+//                        判断这个id  是否是组团里面的的   如果是的情况  一起进行改变
+                        List<String> changeId=new ArrayList<>();
+                        changeId.add(s);
+                        for (List<String> strings : togetherBCList) {
+                            if (strings.contains(s)){
+                                changeId=strings;
+                            }
                         }
+                        List<String> copiedList = list.stream().collect(Collectors.toList());
+                        for (String string : changeId) {
+                            copiedList.set(normList.indexOf(string),"B");
+                        }
+                        changeList=copiedList;
                     }
-                    loopCorrespondingEdges.add(idlist);
+
+//                   将修改玩的list进行一个检查看是否符合要求
+                 if (changeList.size()>0){
+                     List<Map<String, Object>> coppysonedges = new ArrayList<>();
+                     for (Map<String, Object> edge : edges) {
+                         coppyedges.add(edge);
+                     }
+                     for (Map<String, Object> coppyedge : coppyedges) {
+                         String id = (String) coppyedge.get("id");
+                         int i = normList.indexOf(id);
+                         String s1 = changeList.get(i);
+                         coppyedge.put("topologyStatusCode", changeList.get(normList.indexOf(id)));
+                     }
+//                    当前是否符合要求
+                     Boolean sonSate = checkFirstOption(coppyedges, appPositions, eleclection);
+                     if (sonSate){
+                         sample.add(changeList);
+                     }
+                 }
                 }
-            } else {
-                variety.add(filterList.get(filterDetailList.indexOf(mapList)));
+
+
             }
-//           对闭环的情况进行
-            List<List<String>> lists = generateCombinations(loopCorrespondingEdges);
-//            对这些情况进行一个检查
-            for (List<String> list : lists) {
-//               假设该方案不在方案内
-                Boolean flag = false;
-                for (String s : list) {
-                    if (singleBSList.contains(s) || singleSCList.contains(s) || singleBSCList.contains(s)) {
-                        flag = true;
-                    }
-                }
-                if (flag) {
-                    variety.add(list);
-                }
+
+            if (sample.size()>0){
+                containerList=sample;
+                writerToCSV.writeToCSV(sample);
+//                将结果记录到csv当中去
+                containerList.add(initialScheme);
+            }else {
+                break;
             }
         }
-//        将闭环的方案存放到excel表格中去
 
 
-        List<Map<String, Object>> resultMap = new ArrayList<>();
+//        对初始方案进行一个检查
 
-//        将生成的每一个方案  对原方案进行修改并修改   并且计算出最终的成本
-        for (List<String> list : variety) {
-            List<Map<String, Object>> coppyedges = edges;
-            for (Map<String, Object> coppyedge : coppyedges) {
-                String id = (String) coppyedge.get("id");
-                coppyedge.put("topologyStatusCode", list.get(normList.indexOf(id)));
-            }
-            Map<String, Object> copyMap = jsonMap;
-            copyMap.put("edges", coppyedges);
-            ObjectMapper objectMapper = new ObjectMapper();// 创建ObjectMapper实例
-            String json = objectMapper.writeValueAsString(copyMap);// 将Map转换为JSON字符串
-            ProjectCircuitInfoOutput projectCircuitInfoOutput = new ProjectCircuitInfoOutput();
-            String resultJson = projectCircuitInfoOutput.projectCircuitInfoOutput(json);
-            Map<String, Object> computeMap = jsonToMap.TransJsonToMap(resultJson);
-            Map<String, Object> objectMap = (Map<String, Object>) computeMap.get("projectCircuitInfo");
-            Map<String, Object> costMap = new HashMap<>();
-            costMap.put("总成本", objectMap.get("总成本"));
-            costMap.put("总重量", objectMap.get("回路总重量"));
-            costMap.put("总长度", objectMap.get("回路总长度"));
-            Map<String, Object> result = new HashMap<>();
-            result.put("方案", coppyedges);
-            result.put("成本", costMap);
-            resultMap.add(result);
+
+//        List<List<String>> statueList = new ArrayList<>();
+////        接下来进行一个交叉组合根据normList的顺序将对应的分支情况填写到一个全新的列表里面
+//        for (Map<String, List<String>> listMap : changeTogetherList) {
+//            for (Map<String, List<String>> stringListMap : changesingleList) {
+//                Map<String, List<String>> map = new HashMap<>();
+//                map.put("B", new ArrayList<>(listMap.get("B")));
+//                map.put("C", new ArrayList<>(listMap.get("C")));
+//                map.get("B").addAll(stringListMap.get("B"));
+//                map.get("C").addAll(stringListMap.get("C"));
+//                if (completefixedMap.containsKey("B")) {
+//                    map.get("B").addAll(completefixedMap.get("B"));
+//                }
+//                if (completefixedMap.containsKey("S")) {
+//                    if (map.containsKey("S")) {
+//                        map.get("S").addAll(completefixedMap.get("S"));
+//                    }else {
+//                        List<String> strings = new ArrayList<>(completefixedMap.get("S"));
+//                        map.put("S", strings);
+//                    }
+//                }
+//                if (completefixedMap.containsKey("C")) {
+//                    map.get("C").addAll(completefixedMap.get("C"));
+//                }
+//                map.get("C").addAll(singleSCList);
+//                List<String> list = new ArrayList<>();
+//                for (String s : normList) {
+//                    if (map.get("B").contains(s)) {
+//                        list.add("B");
+//                    } else if (map.get("S").contains(s)) {
+//                        list.add("S");
+//                    } else {
+//                        list.add("C");
+//                    }
+//                }
+//                statueList.add(list);
+//            }
+//        }
+//
+//        List<List<Map<String, Object>>> filterDetailList = new ArrayList<>();
+//        List<List<String>> filterList = new ArrayList<>();
+//        for (List<String> list : statueList) {
+//            List<Map<String, Object>> coppyedges = new ArrayList<>();
+//            for (Map<String, Object> edge : edges) {
+//                coppyedges.add(edge);
+//            }
+//            for (Map<String, Object> coppyedge : coppyedges) {
+//                String id = (String) coppyedge.get("id");
+//                coppyedge.put("topologyStatusCode", list.get(normList.indexOf(id)));
+//            }
+////            当前方案构建拓扑图
+//            List<String> strPointNameList = new ArrayList<>();
+//            List<String> endPointNameList = new ArrayList<>();
+//            for (Map<String, Object> k : edges) {
+//                strPointNameList.add(k.get("startPointName").toString());
+//                endPointNameList.add(k.get("endPointName").toString());
+//            }
+//            List<List<String>> branchBreakList = new ArrayList<>();
+//            for (Map<String, Object> edge : edges) {
+//                if (edge.get("topologyStatusCode").equals("B")) {
+//                    List<String> interruptedEdgelist = new ArrayList<>();
+//                    interruptedEdgelist.add(edge.get("startPointName").toString());
+//                    interruptedEdgelist.add(edge.get("endPointName").toString());
+//                    branchBreakList.add(interruptedEdgelist);
+//                }
+//            }
+//            GenerateTopoMatrix adjacencyMatrixGraph = new GenerateTopoMatrix(strPointNameList, endPointNameList, branchBreakList);//获取邻接矩阵基本信息
+//            adjacencyMatrixGraph.adjacencyMatrix();//构建邻接矩阵列表及数组
+//            adjacencyMatrixGraph.addEdge();//为邻接矩阵添加”边“元素
+//            adjacencyMatrixGraph.getAdj();
+//
+//
+//            Boolean edgesFlag = true;
+////            查看分支是否联通
+//            FindTopoBreak breakRecognize = new FindTopoBreak();
+//            List<List<String>> breakRec = breakRecognize.recognizeBreak(adjacencyMatrixGraph.getAdj(),
+//                    adjacencyMatrixGraph.getAllPoint());
+//            if(breakRec.size()==1){
+//                int a=0;
+//            }
+////            2、 每个用电器周围至少存在一个分支  3、生成的方案必须使得每个回路导通
+//            for (Map<String, String> appPosition : appPositions) {
+//                String pointName = eleclection.get(appPosition.get("appName"));
+//                if (!checkElecEdge(pointName, edges)) {
+//                    edgesFlag = false;
+//                    break;
+//                }
+//            }
+////            将符合这两种情况打断状况记录下来
+//            if (breakRec.size() == 1 && edgesFlag) {
+//                filterDetailList.add(coppyedges);
+//                filterList.add(list);
+//            }
+//        }
+////        生成的变种方案
+//        List<List<String>> variety = new ArrayList<>();
+//        WareHouse.addAll(variety);
+////        查看当前的当前闭环的情况
+//        for (List<Map<String, Object>> mapList : filterDetailList) {
+//            //            当前方案构建拓扑图
+//            List<String> strPointNameList = new ArrayList<>();
+//            List<String> endPointNameList = new ArrayList<>();
+//            for (Map<String, Object> k : edges) {
+//                strPointNameList.add(k.get("startPointName").toString());
+//                endPointNameList.add(k.get("endPointName").toString());
+//            }
+//            List<List<String>> branchBreakList = new ArrayList<>();
+//            for (Map<String, Object> edge : edges) {
+//                if (edge.get("topologyStatusCode").equals("B")) {
+//                    List<String> interruptedEdgelist = new ArrayList<>();
+//                    interruptedEdgelist.add(edge.get("startPointName").toString());
+//                    interruptedEdgelist.add(edge.get("endPointName").toString());
+//                    branchBreakList.add(interruptedEdgelist);
+//                }
+//            }
+//            GenerateTopoMatrix adjacencyMatrixGraph = new GenerateTopoMatrix(strPointNameList, endPointNameList, branchBreakList);//获取邻接矩阵基本信息
+//            adjacencyMatrixGraph.adjacencyMatrix();//构建邻接矩阵列表及数组
+//            adjacencyMatrixGraph.addEdge();//为邻接矩阵添加”边“元素
+//            adjacencyMatrixGraph.getAdj();
+//
+//
+//            SearchTopoLoop searchTopoLoop = new SearchTopoLoop();
+//            List<List<String>> loopList = searchTopoLoop.recognizeLoopNew(adjacencyMatrixGraph.getAdj(), adjacencyMatrixGraph.getAllPoint(), mapList);
+//            List<List<String>> loopCorrespondingEdges = new ArrayList<>();
+////           每一个闭环找到对应的分支
+//            if (loopList.size() > 0) {
+//                for (List<String> list : loopList) {
+//                    List<String> idlist = new ArrayList<>();
+//                    for (Map<String, Object> objectMap : mapList) {
+//                        if (list.contains(objectMap.get("startPointName").toString()) || list.contains(objectMap.get("endPointName").toString())) {
+//                            idlist.add(objectMap.get("id").toString());
+//                        }
+//                    }
+//                    loopCorrespondingEdges.add(idlist);
+//                }
+//            } else {
+//                variety.add(filterList.get(filterDetailList.indexOf(mapList)));
+//            }
+////           对闭环的情况进行
+//            List<List<String>> lists = generateCombinations(loopCorrespondingEdges);
+////            对这些情况进行一个检查
+//            for (List<String> list : lists) {
+////               假设该方案不在方案内
+//                Boolean flag = false;
+//                for (String s : list) {
+//                    if (singleBSList.contains(s) || singleSCList.contains(s) || singleBSCList.contains(s)) {
+//                        flag = true;
+//                    }
+//                }
+//                if (flag) {
+//                    variety.add(list);
+//                }
+//            }
+//        }
+////        将闭环的方案存放到excel表格中去
+//
+//
+//        List<Map<String, Object>> resultMap = new ArrayList<>();
+//
+////        将生成的每一个方案  对原方案进行修改并修改   并且计算出最终的成本
+//        for (List<String> list : variety) {
+//            List<Map<String, Object>> coppyedges = edges;
+//            for (Map<String, Object> coppyedge : coppyedges) {
+//                String id = (String) coppyedge.get("id");
+//                coppyedge.put("topologyStatusCode", list.get(normList.indexOf(id)));
+//            }
+//            Map<String, Object> copyMap = jsonMap;
+//            copyMap.put("edges", coppyedges);
+//            ObjectMapper objectMapper = new ObjectMapper();// 创建ObjectMapper实例
+//            String json = objectMapper.writeValueAsString(copyMap);// 将Map转换为JSON字符串
+//            ProjectCircuitInfoOutput projectCircuitInfoOutput = new ProjectCircuitInfoOutput();
+//            String resultJson = projectCircuitInfoOutput.projectCircuitInfoOutput(json);
+//            Map<String, Object> computeMap = jsonToMap.TransJsonToMap(resultJson);
+//            Map<String, Object> objectMap = (Map<String, Object>) computeMap.get("projectCircuitInfo");
+//            Map<String, Object> costMap = new HashMap<>();
+//            costMap.put("总成本", objectMap.get("总成本"));
+//            costMap.put("总重量", objectMap.get("回路总重量"));
+//            costMap.put("总长度", objectMap.get("回路总长度"));
+//            Map<String, Object> result = new HashMap<>();
+//            result.put("方案", coppyedges);
+//            result.put("成本", costMap);
+//            resultMap.add(result);
+//        }
+////        将所有的方案进行计算取出top5
+//        List<Map<String, Object>> findBest = findBest(resultMap, "成本");
+//        Map<String, Object> referMap = new HashMap<>();
+//        referMap.put("normList", normList);
+//        referMap.put("singleBSList", singleBSList);
+//        referMap.put("singleBCList", singleBCList);
+//        referMap.put("singleBSCList", singleBSCList);
+//        referMap.put("singleSCList", singleSCList);
+//        referMap.put("togetherBCList", togetherBCList);
+//        //            将初始样本进行top5扔进迭代方法中  不断的进行迭代
+    }
+
+    //    对初始方案进行一个检查
+    public static Boolean checkFirstOption(List<Map<String, Object>> edges, List<Map<String, String>> appPositions, Map<String, String> eleclection) {
+        List<String> strPointNameList = new ArrayList<>();
+        List<String> endPointNameList = new ArrayList<>();
+        for (Map<String, Object> k : edges) {
+            strPointNameList.add(k.get("startPointName").toString());
+            endPointNameList.add(k.get("endPointName").toString());
         }
-//        将所有的方案进行计算取出top5
-        List<Map<String, Object>> findBest = findBest(resultMap, "成本");
-        Map<String, Object> referMap = new HashMap<>();
-        referMap.put("normList", normList);
-        referMap.put("singleBSList", singleBSList);
-        referMap.put("singleBCList", singleBCList);
-        referMap.put("singleBSCList", singleBSCList);
-        referMap.put("singleSCList", singleSCList);
-        referMap.put("togetherBCList", togetherBCList);
-        //            将初始样本进行top5扔进迭代方法中  不断的进行迭代
+        List<List<String>> branchBreakList = new ArrayList<>();
+        for (Map<String, Object> edge : edges) {
+            if (edge.get("topologyStatusCode").equals("B")) {
+                List<String> interruptedEdgelist = new ArrayList<>();
+                interruptedEdgelist.add(edge.get("startPointName").toString());
+                interruptedEdgelist.add(edge.get("endPointName").toString());
+                branchBreakList.add(interruptedEdgelist);
+            }
+        }
+        GenerateTopoMatrix adjacencyMatrixGraph = new GenerateTopoMatrix(strPointNameList, endPointNameList, branchBreakList);//获取邻接矩阵基本信息
+        adjacencyMatrixGraph.adjacencyMatrix();//构建邻接矩阵列表及数组
+        adjacencyMatrixGraph.addEdge();//为邻接矩阵添加”边“元素
+        adjacencyMatrixGraph.getAdj();
+
+        FindTopoBreak breakRecognize = new FindTopoBreak();
+        List<List<String>> breakRec = breakRecognize.recognizeBreak(adjacencyMatrixGraph.getAdj(),
+                adjacencyMatrixGraph.getAllPoint());
+//            2、 每个用电器周围至少存在一个分支  3、生成的方案必须使得每个回路导通
+
+        Boolean edgesFlag = true;
+
+        for (Map<String, String> appPosition : appPositions) {
+            String pointName = eleclection.get(appPosition.get("appName"));
+            if (!checkElecEdge(pointName, edges)) {
+                edgesFlag = false;
+                break;
+            }
+        }
+
+        if (breakRec.size() == 1 && edgesFlag) {
+            return true;
+        }
+        return  false;
     }
 
 
