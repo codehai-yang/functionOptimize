@@ -85,6 +85,7 @@ public class CalculateCircuitCostWeightasd {
                     + df.format(Double.parseDouble(twoPointMsg.get("inline湿区防水塞成本补偿").toString())) + df.format(Double.parseDouble(twoPointMsg.get("inline湿区连接器成本补偿").toString())));
             sinaglePath.put("回路重量", df.format(Double.parseDouble(twoPointMsg.get("回路重量").toString())));
             sinaglePath.put("回路长度", df.format(Double.parseDouble(twoPointMsg.get("回路长度").toString())));
+            sinaglePath.put("路线",list);
             pathList.add(sinaglePath);
         }
 
@@ -93,7 +94,7 @@ public class CalculateCircuitCostWeightasd {
 
 
         List<Map<String, Object>> writerMap = new ArrayList<>();
-        String mark="0";
+        String mark = "0";
         for (Map<String, Object> objectMap : pathList) {
             Map<String, Object> map = new LinkedMap<>();
             map.put("回路长度", objectMap.get("回路长度"));
@@ -106,15 +107,12 @@ public class CalculateCircuitCostWeightasd {
                 map.put("choose", "0");
             }
 
-            if (id.equals("b946ed62-2988-4455-837d-fc2bbeaa2d06")) {
-                int a = 1;
-            }
-            if (  map.get("choose").toString().equals("1") &&  pathList.size() != 1 && (Double.parseDouble(objectMap.get("回路总成本").toString())==(Double) bestMap.get("minCost") || Double.parseDouble(objectMap.get("回路重量").toString())==(Double) bestMap.get("minWeight"))) {
-              if ( Double.parseDouble(objectMap.get("回路总成本").toString())==(Double) bestMap.get("minCost") && Double.parseDouble(objectMap.get("回路重量").toString())==(Double) bestMap.get("minWeight") ) {
-                  mark="0";
-              }else {
-                  mark="1";
-              }
+            if (map.get("choose").toString().equals("1") && pathList.size() != 1 && (Double.parseDouble(objectMap.get("回路总成本").toString()) == Double.parseDouble(bestMap.get("minCost").toString()) || Double.parseDouble(objectMap.get("回路重量").toString()) == Double.parseDouble( bestMap.get("minWeight").toString()))) {
+                if (Double.parseDouble(objectMap.get("回路总成本").toString()) ==Double.parseDouble(bestMap.get("minCost").toString()) && Double.parseDouble(objectMap.get("回路重量").toString()) == Double.parseDouble( bestMap.get("minWeight").toString())) {
+                    mark = "0";
+                } else {
+                    mark = "1";
+                }
             }
 
             writerMap.add(map);
@@ -122,8 +120,7 @@ public class CalculateCircuitCostWeightasd {
 
 
         WriteExcelasd writeExcelasd = new WriteExcelasd();
-        writeExcelasd.writeContentToExcel(writerMap,mark);
-        int asdasdas = 1;
+        writeExcelasd.writeContentToExcel(writerMap, mark);
 
 
 //        allPathBetweenTwoPoint=null ;
@@ -190,63 +187,61 @@ public class CalculateCircuitCostWeightasd {
      * @Return 最优的一条路径
      */
     public Map<String, Object> pathSelectBetweenPoint(List<Map<String, Object>> maps) {
-
-        Double minCost = Double.parseDouble(maps.get(0).get("回路总成本").toString());
-        Double maxCost = Double.parseDouble(maps.get(0).get("回路总成本").toString());
-        Double minWeight = Double.parseDouble(maps.get(0).get("回路重量").toString());
-        Double maxWeight = Double.parseDouble(maps.get(0).get("回路重量").toString());
-        Double minLength = Double.parseDouble(maps.get(0).get("回路长度").toString());
-        Double maxLength = Double.parseDouble(maps.get(0).get("回路长度").toString());
-//        首先最大最小值
+        Map<String, Object> minMap = new HashMap<>();
+        Double minCost = null;
         for (Map<String, Object> map : maps) {
-            if (minCost > Double.parseDouble(map.get("回路总成本").toString())) {
-                minCost = Double.parseDouble(map.get("回路总成本").toString());
-            }
-            if (maxCost < Double.parseDouble(map.get("回路总成本").toString())) {
-                maxCost = Double.parseDouble(map.get("回路总成本").toString());
-            }
-            if (minWeight > Double.parseDouble(map.get("回路重量").toString())) {
-                minWeight = Double.parseDouble(map.get("回路重量").toString());
-            }
-            if (maxWeight < Double.parseDouble(map.get("回路重量").toString())) {
-                maxWeight = Double.parseDouble(map.get("回路重量").toString());
-            }
-
-            if (minLength > Double.parseDouble(map.get("回路长度").toString())) {
-                minLength = Double.parseDouble(map.get("回路长度").toString());
-            }
-            if (maxLength < Double.parseDouble(map.get("回路长度").toString())) {
-                maxLength = Double.parseDouble(map.get("回路长度").toString());
+            Double cost =Double.parseDouble( map.get("回路总成本").toString());
+            if (minCost == null) {
+                minCost = cost;
+                minMap = map;
+            } else if (minCost > cost) {
+                minCost = cost;
+                minMap = map;
             }
         }
-        Map<String, Object> map = new HashMap<>();
-        for (Map<String, Object> objectMap : maps) {
-            if (map.isEmpty()) {
-                map = objectMap;
-            } else {
-                Double allCost1 = Double.parseDouble(map.get("回路总成本").toString());
-                Double weight1 = Double.parseDouble(map.get("回路重量").toString());
-                Double length1 = Double.parseDouble(map.get("回路长度").toString());
 
+        Double minweight = null;
+        for (Map<String, Object> map : maps) {
+            Double weight =Double.parseDouble( map.get("回路重量").toString());
+            if (minweight == null) {
+                minweight = weight;
+            } else if (minweight > weight) {
+                minweight = weight;
+            }
+        }
 
-                Double allCost2 = Double.parseDouble(objectMap.get("回路总成本").toString());
-                Double weight2 = Double.parseDouble(objectMap.get("回路重量").toString());
-                Double length2 = Double.parseDouble(objectMap.get("回路长度").toString());
+        if (maps.size() > 1) {
 
-
-                if ((allCost2 - minCost) / ((maxCost - minCost) + 0.0001) * 0.6 +
-                        (weight2 - minWeight) / ((maxWeight - minWeight) + 0.0001) * 0.3 +
-                        (length2 - minLength) / ((maxLength - minLength) + 0.0001) * 0.1 <
-                        (allCost1 - minCost) / ((maxCost - minCost) + 0.0001) * 0.6 +
-                                (weight1 - minWeight) / ((maxWeight - minWeight) + 0.0001) * 0.3 +
-                                (length1 - minLength) / ((maxLength - minLength) + 0.0001) * 0.1) {
-                    map = objectMap;
+            Map<String, Object> compareMap = new HashMap<>();
+            Double compareScore = null;
+            for (Map<String, Object> map : maps) {
+//                if (Double.parseDouble( map.get("回路总成本").toString()) != minCost) {
+                    if ((List)map.get("路线") != (List)minMap.get("路线")) {
+                    Double score = (Double.parseDouble(map.get("回路重量").toString()) - Double.parseDouble( minMap.get("回路重量").toString())) / (Double.parseDouble( map.get("回路总成本").toString()) - minCost + 0.001);
+                    if (compareScore == null) {
+                        compareScore = score;
+                        compareMap = map;
+                    } else if (compareScore > score) {
+                        compareScore = score;
+                        compareMap = map;
+                    }
                 }
             }
+            if (compareScore > -4) {
+                minMap.put("minCost", minCost);
+                minMap.put("minWeight", minweight);
+                return minMap;
+            } else {
+                compareMap.put("minCost", minCost);
+                compareMap.put("minWeight", minweight);
+                return compareMap;
+            }
+
+        } else {
+            maps.get(0).put("minCost", minCost);
+            maps.get(0).put("minWeight", minweight);
+            return maps.get(0);
         }
-        map.put("minCost", minCost);
-        map.put("minWeight", minWeight);
-        return map;
     }
 
 

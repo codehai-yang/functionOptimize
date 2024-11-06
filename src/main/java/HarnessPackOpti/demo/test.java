@@ -16,7 +16,7 @@ import java.util.Map;
 public class test {
     public static void main(String[] args) throws Exception {
         long l = System.currentTimeMillis();
-        File file = new File("data/DataCoopWithEB/1022.txt");
+        File file = new File("data/DataCoopWithEB/1105.txt");
         try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
             StringBuilder jsonContent = new StringBuilder();
             String line;

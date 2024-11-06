@@ -249,7 +249,7 @@ public class GenerateTopoGraph extends JFrame {
 
     public static void main(String[] args) throws Exception {
         //读取整个文件内容，并转为到字符串
-        File file = new File("data/DataCoopWithEB/1022.txt");
+        File file = new File("data/DataCoopWithEB/1105.txt");
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
         //读取到的Json格式字符串转换为Map
         JsonToMap jsonToMap = new JsonToMap();
@@ -282,7 +282,7 @@ public class GenerateTopoGraph extends JFrame {
         Sheet sheet = workbook.getSheetAt(0);
         List<String> list = new ArrayList<>();
         Row row = sheet.getRow(1);
-        for (int i = 0; i < row.getLastCellNum() - 1; i++) {
+        for (int i = 0; i < row.getLastCellNum() ; i++) {
             list.add(getCellFormatValue(row.getCell(i)).toString());
         }
 //          获取到最后一行的位置
@@ -300,16 +300,15 @@ public class GenerateTopoGraph extends JFrame {
             contentList.add(content);
         }
 //      找出最优方案的一条数据
-        List<String> list1 = contentList.get(contentList.size() - 1);
-        String iteration = list1.get(0).toString();
+        List<String> list1 = contentList.get(contentList.size()-1);
+        String iteration = list1.get(1).toString();
         List<String> bestList = new ArrayList<>();
-
         for (int i = 0; i < contentList.size(); i++) {
 
             List<String> list2 = contentList.get(i);
-            System.out.println(list2.get(0).equals(iteration));
-            System.out.println(list2.get(1).equals("1"));
-            if (list2.get(0).equals(iteration) && list2.get(1).equals("1")) {
+            System.out.println(list2.get(1).equals(iteration));
+            System.out.println(list2.get(2).equals("1"));
+            if (list2.get(1).equals(iteration) && list2.get(2).equals("1")) {
                 bestList = contentList.get(i);
             }
         }
@@ -338,7 +337,7 @@ public class GenerateTopoGraph extends JFrame {
             lists.add(endFuctionY);
             showList.add(lists);
         }
-        List<Map<String, Object>> mapList = (List<Map<String, Object>>) mapFile.get("pointBeans");
+        List<Map<String, Object>> points = (List<Map<String, Object>>) projectInfo.get("所有端点信息");
         for (Map<String, Object> k : (List<Map<String, Object>>) projectInfo.get("回路用电器信息")) {
             String startApp = k.get("回路起点用电器").toString();
             String endApp = k.get("回路终点用电器").toString();
@@ -346,22 +345,22 @@ public class GenerateTopoGraph extends JFrame {
                 if (startApp.startsWith("<")) {
                     String startAddress = bestList.get(list.indexOf(startApp));
                     if (nameList.contains(startAddress)) {
-                        Map<String, Object> startInfo = getPointInfo(startAddress, mapList);
-                        Map<String, Object> endInfo = getPointInfo(bestList.get(list.indexOf(endApp)), mapList);
-                        showList.get(nameList.indexOf(startAddress)).get(0).add(Double.parseDouble(startInfo.get("x").toString()));
-                        showList.get(nameList.indexOf(startAddress)).get(1).add(Double.parseDouble(startInfo.get("y").toString()));
-                        showList.get(nameList.indexOf(startAddress)).get(2).add(Double.parseDouble(endInfo.get("x").toString()));
-                        showList.get(nameList.indexOf(startAddress)).get(3).add(Double.parseDouble(endInfo.get("y").toString()));
+                        Map<String, Object> startInfo = getPointInfo(startAddress, points);
+                        Map<String, Object> endInfo = getPointInfo(bestList.get(list.indexOf(endApp)), points);
+                        showList.get(nameList.indexOf(startAddress)).get(0).add(Double.parseDouble(startInfo.get("端点x坐标").toString()));
+                        showList.get(nameList.indexOf(startAddress)).get(1).add(Double.parseDouble(startInfo.get("端点y坐标").toString()));
+                        showList.get(nameList.indexOf(startAddress)).get(2).add(Double.parseDouble(endInfo.get("端点x坐标").toString()));
+                        showList.get(nameList.indexOf(startAddress)).get(3).add(Double.parseDouble(endInfo.get("端点y坐标").toString()));
                     }
                 } else {
                     String endAddress = bestList.get(list.indexOf(endApp));
                     if (nameList.contains(endAddress)) {
-                        Map<String, Object> startInfo = getPointInfo(endAddress, mapList);
-                        Map<String, Object> endInfo = getPointInfo(bestList.get(list.indexOf(endApp)), mapList);
-                        showList.get(nameList.indexOf(endAddress)).get(0).add(Double.parseDouble(startInfo.get("x").toString()));
-                        showList.get(nameList.indexOf(endAddress)).get(1).add(Double.parseDouble(startInfo.get("y").toString()));
-                        showList.get(nameList.indexOf(endAddress)).get(2).add(Double.parseDouble(endInfo.get("x").toString()));
-                        showList.get(nameList.indexOf(endAddress)).get(3).add(Double.parseDouble(endInfo.get("y").toString()));
+                        Map<String, Object> startInfo = getPointInfo(endAddress, points);
+                        Map<String, Object> endInfo = getPointInfo(bestList.get(list.indexOf(endApp)), points);
+                        showList.get(nameList.indexOf(endAddress)).get(0).add(Double.parseDouble(startInfo.get("端点x坐标").toString()));
+                        showList.get(nameList.indexOf(endAddress)).get(1).add(Double.parseDouble(startInfo.get("端点y坐标").toString()));
+                        showList.get(nameList.indexOf(endAddress)).get(2).add(Double.parseDouble(endInfo.get("端点x坐标").toString()));
+                        showList.get(nameList.indexOf(endAddress)).get(3).add(Double.parseDouble(endInfo.get("端点y坐标").toString()));
                     }
                 }
             }
@@ -374,9 +373,9 @@ public class GenerateTopoGraph extends JFrame {
         List<Double> functionX=new ArrayList<>();
         List<Double> functionY=new ArrayList<>();
         for (int i = 0; i < nameList.size(); i++) {
-            Map<String, Object> pointInfo = getPointInfo(nameList.get(i), mapList);
-            functionX.add(Double.parseDouble(pointInfo.get("x").toString()));
-            functionY.add(Double.parseDouble(pointInfo.get("y").toString()));
+            Map<String, Object> pointInfo = getPointInfo(nameList.get(i), points);
+            functionX.add(Double.parseDouble(pointInfo.get("端点x坐标").toString()));
+            functionY.add(Double.parseDouble(pointInfo.get("端点y坐标").toString()));
         }
 
 
@@ -408,14 +407,12 @@ public class GenerateTopoGraph extends JFrame {
     //    根据位置点名称  获取的对应的位置点信息
     public static Map<String, Object> getPointInfo(String pointName, List<Map<String, Object>> pointList) {
         for (Map<String, Object> objectMap : pointList) {
-            if (objectMap.get("pointName").toString().equals(pointName)) {
+            if (objectMap.get("端点名称").toString().equals(pointName)) {
                 return objectMap;
             }
         }
         return null;
     }
-
-
     private static Object getCellFormatValue(Cell cell) {
         Object cellvalue = "";
         if (cell != null) {

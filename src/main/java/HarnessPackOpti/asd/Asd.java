@@ -60,7 +60,8 @@ public class Asd {
         for (String s : stringSet) {
 //            当前焊点的详细信息
             Map<String, Object> solderJoint = (Map<String, Object>) multiLoopInfos.get(s);
-            String centerPointName = solderJoint.get("中心点名称").toString();
+            Map<String, Object> objectMap1 = (Map<String, Object>) solderJoint.get("第1中心点信息");
+            String centerPointName = objectMap1.get("中心点名称").toString();
             multiLoopAddress.put(s, centerPointName);
         }
         for (Map<String, String> appPosition : appPositions) {
@@ -70,6 +71,9 @@ public class Asd {
         }
 
         for (Map<String, String> loopInfo : loopInfos) {
+            if (loopInfo.get("回路id").toString().equals("35a44b95-c884-4801-9c82-7996979db4af")) {
+                int asd = 1;
+            }
             String startPoint = loopInfo.get("回路起点用电器");
             String endPoint = loopInfo.get("回路终点用电器");
             String materials = loopInfo.get("回路导线选型").toString();

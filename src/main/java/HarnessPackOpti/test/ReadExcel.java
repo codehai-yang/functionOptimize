@@ -35,7 +35,7 @@ public class ReadExcel {
         Sheet sheet = workbook.getSheetAt(0);
         List<String> list = new ArrayList<>();
         Row row = sheet.getRow(1);
-        for (int i = 0; i < row.getLastCellNum() - 1; i++) {
+        for (int i = 0; i < row.getLastCellNum(); i++) {
             list.add(row.getCell(i).getStringCellValue());
         }
 //          获取到最后一行的位置
@@ -93,9 +93,6 @@ public class ReadExcel {
             Map<String, Object> objectMap = new HashMap<>();
             List<String> list2 = listMap.get(s);
             for (String s1 : list2) {
-                if (s1.equals("<PDC控制>")) {
-                    int asd = 1;
-                }
                 String s2 = readExcel(s1);
                 objectMap.put(s1, s2);
             }
@@ -142,7 +139,7 @@ public class ReadExcel {
     }
 
     public static String readExcel(String name) throws Exception {
-        File file = new File("data/DataCoopWithEB/1022.txt");
+        File file = new File("data/DataCoopWithEB/1105.txt");
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
         JsonToMap jsonToMap = new JsonToMap();
         Map<String, Object> mapFile = jsonToMap.TransJsonToMap(jsonContent);
@@ -161,7 +158,6 @@ public class ReadExcel {
                 }
             }
         }
-
 
         List<String> collect1 = result.stream().collect(Collectors.toList());
         String joiningString3 = collect1.stream().collect(Collectors.joining(",", "", ""));

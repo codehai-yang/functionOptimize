@@ -46,14 +46,6 @@ public class FindAllPath {
     //findAllPath是起点到终点的所有路径的端点索引
     public List<List<Integer>> findAllPathBetweenTwoPoint(List<List<Integer>> adj, int start, int end) {
 
-        int test=0;
-        for (List<Integer> list : adj) {
-            System.out.println(test+":"+list);
-            test++;
-        }
-
-
-
 
         //获得最短路径
         FindShortestPath shortestPathSearch = new FindShortestPath();
@@ -166,6 +158,7 @@ public class FindAllPath {
                         for (Integer integer : shortPath) {
                             copyShortPath.add(integer);
                         }
+                        Collections.reverse(copyShortPath);
                         if (!allPath.contains(copyShortPath)) {
                             allPath.add(copyShortPath);
                         }

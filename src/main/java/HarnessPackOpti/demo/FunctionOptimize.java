@@ -20,11 +20,11 @@ import java.util.stream.Collectors;
 public class FunctionOptimize {
 
     //    篮子数量
-    public static final Integer ControllerNumber = 10;
+    public static final Integer ControllerNumber = 4;
     //    初始样本数量
-    public static final Integer RandomSamleNumber = 200000;
+    public static final Integer RandomSamleNumber = 300000;
     //    苹果对应篮子变种数量
-    public static final Integer AppleVariantNumber = 25;
+    public static final Integer AppleVariantNumber = 50;
 
     //    篮子对应位置变种数量
     public static final Integer BasketVariantNumber = 5;
@@ -132,6 +132,7 @@ public class FunctionOptimize {
 
 
         int loopNumber = 1;
+//        不断的进行迭代    出现两种情况  1、自动补全达到一定的次数   2、 最优方案达到了一定的数量
         while (!SkipWhile) {
             List<Map<String, Object>> hybridizationResult = functionOptimize.hybridization(hybridization, filtration, pointNameList, (1 + oneLoopNumber * (loopNumber - 1)), projectInfo, loopNumber);
             hybridization = null;
@@ -418,8 +419,6 @@ public class FunctionOptimize {
                 BestCost.put("总重量", costWeight);
             }
         }
-
-        System.out.println("：：：：：：：：：："+BestRepetitionNumber);
 //        当重复次数达到每一个值的时候 退出迭代
         if (BestRepetitionNumber == IterationRestrictNumber) {
             SkipWhile = true;
