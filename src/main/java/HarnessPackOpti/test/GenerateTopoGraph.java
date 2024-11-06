@@ -175,7 +175,7 @@ public class GenerateTopoGraph extends JFrame {
                 g4.setColor(Color.LIGHT_GRAY);
                 //坐标值String转int,坐标转换
                 int X = strEndNodeCoordinateX.get(i).intValue() * topo_X_scale + topo_X_offset;
-                int Y = -strEndNodeCoordinateY.get(i).intValue() * topo_Y_scale + topo_Y_offset;
+                int Y = strEndNodeCoordinateY.get(i).intValue() * topo_Y_scale + topo_Y_offset;
 
                 //画端点
                 int diameter = 3;//设置端点圆的直径
@@ -191,9 +191,9 @@ public class GenerateTopoGraph extends JFrame {
                 g4.setColor(Color.LIGHT_GRAY);
                 //坐标值String转int,坐标转换
                 int strX = strNodeCoordinateX.get(i).intValue() * topo_X_scale + topo_X_offset;
-                int strY = -strNodeCoordinateY.get(i).intValue() * topo_Y_scale + topo_Y_offset;
+                int strY = strNodeCoordinateY.get(i).intValue() * topo_Y_scale + topo_Y_offset;
                 int endX = endNodeCoordinateX.get(i).intValue() * topo_X_scale + topo_X_offset;
-                int endY = -endNodeCoordinateY.get(i).intValue() * topo_Y_scale + topo_Y_offset;
+                int endY = endNodeCoordinateY.get(i).intValue() * topo_Y_scale + topo_Y_offset;
                 //画线
                 g4.drawLine(strX, strY, endX, endY);
                 //画端点
@@ -208,9 +208,9 @@ public class GenerateTopoGraph extends JFrame {
                 int size = lists.get(0).size();
                 for (int j = 0; j < size - 1; j++) {
                     int strX = lists.get(0).get(j).intValue() * topo_X_scale + topo_X_offset;
-                    int strY = -lists.get(1).get(j).intValue() * topo_Y_scale + topo_Y_offset;
+                    int strY = lists.get(1).get(j).intValue() * topo_Y_scale + topo_Y_offset;
                     int endX = lists.get(2).get(j).intValue() * topo_X_scale + topo_X_offset;
-                    int endY = -lists.get(3).get(j).intValue() * topo_Y_scale + topo_Y_offset;
+                    int endY = lists.get(3).get(j).intValue() * topo_Y_scale + topo_Y_offset;
                     //画线
                     g4.drawLine(strX, strY, endX, endY);
                     //画端点
@@ -341,7 +341,7 @@ public class GenerateTopoGraph extends JFrame {
         for (Map<String, Object> k : (List<Map<String, Object>>) projectInfo.get("回路用电器信息")) {
             String startApp = k.get("回路起点用电器").toString();
             String endApp = k.get("回路终点用电器").toString();
-            if (startApp.startsWith("<") || endApp.startsWith("<")) {
+            if ((startApp.startsWith("<") || endApp.startsWith("<") && (!startApp.equals("BATT") || !endApp.equals("BATT")))) {
                 if (startApp.startsWith("<")) {
                     String startAddress = bestList.get(list.indexOf(startApp));
                     if (nameList.contains(startAddress)) {

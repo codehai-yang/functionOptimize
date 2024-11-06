@@ -40,7 +40,7 @@ public class WriteExcel {
             list.add(row.getCell(i).getStringCellValue());
         }
 
-        File file = new File("data/DataCoopWithEB/1105.txt");
+        File file = new File("data/DataCoopWithEB/前储原方案.txt");
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
         JsonToMap jsonToMap = new JsonToMap();
         Map<String, Object> projectInfo = jsonToMap.TransJsonToMap(jsonContent);

@@ -172,9 +172,10 @@ public class ProjectCircuitInfoOutput {
 
         Set multiLoopInfosSet = multiLoopInfos.keySet();
         for (Object o : multiLoopInfosSet) {
-            Map<String, Object> objectMap = (Map<String, Object>) multiLoopInfos.get(o);
-            int size = objectMap.size();
-            for (int i = 1; i < size; i++) {
+            Map<String, Object> objectMap1 = (Map<String, Object>) multiLoopInfos.get(o);
+            Map<String, Object> objectMap = (Map<String, Object>)objectMap1.get("第1中心点信息");
+            int size = objectMap.keySet().size();
+            for (int i = 1; i <size; i++) {
                 Map<String, Object> numberElection = (Map<String, Object>) objectMap.get("到" + i + "用电器的信息");
                 Map<String, Object> bestPath = (Map<String, Object>) numberElection.get("最优路径");
                 collectcircuitInfo.put(bestPath.get("回路id").toString(), bestPath);
@@ -191,7 +192,7 @@ public class ProjectCircuitInfoOutput {
         Map<String, Object> projectCircuitInfo = circuitProjectInfo(collectcircuitInfo);
 //            对分支进行计算
         Set<String> set = systemMap.keySet();
-        for (String name : set) {
+        for (String name : set) {;
             List<String> list = systemMap.get(name);
             Map<String, Object> objectMap = circuitInfoIntergation.intergateCircuitInfo(list, collectcircuitInfo);
             Map<String, Object> cloneMap = (Map<String, Object>) objectMap.get("circuitInfoIntergation");

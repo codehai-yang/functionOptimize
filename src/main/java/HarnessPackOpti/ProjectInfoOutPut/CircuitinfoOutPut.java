@@ -65,6 +65,7 @@ public class CircuitinfoOutPut {
         }
 
 
+
         for (Map<String, String> stringMap : twoPoint) {
             if (stringMap.get("回路id").toString().equals("080536b5-76e8-4971-8286-adccea77b6ca")) {
                 int a = 1;
