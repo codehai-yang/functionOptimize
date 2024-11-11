@@ -44,7 +44,7 @@ public class ChangeTXTByCSV {
             e.printStackTrace();
         }
         if (simpleList.size()> titleList.size()){
-            simpleList = simpleList.subList(0, simpleList.size() - 2);
+            simpleList = simpleList.subList(0, simpleList.size() - 1);
         }
 
 //        修改txt文件内容

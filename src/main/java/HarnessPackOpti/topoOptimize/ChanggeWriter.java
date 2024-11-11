@@ -15,7 +15,7 @@ import java.util.Map;
 public class ChanggeWriter {
     public static void main(String[] args) throws Exception {
         Map<String, Map<String, Object>> map = new HashMap<>();
-        String filePath = "./data/DataCoopWithEB/拓扑图优化模板.xlsx";
+        String filePath = "./data/DataCoopWithEB/拓扑图优化.xlsx";
         FileInputStream inputStream = new FileInputStream(filePath);
         Workbook workbook = WorkbookFactory.create(inputStream);
         Sheet sheet = workbook.getSheetAt(0);
@@ -33,11 +33,15 @@ public class ChanggeWriter {
             Object nameS = getCellFormatValue(row.getCell(3));
             Object nameB = getCellFormatValue(row.getCell(4));
             Object groupName = getCellFormatValue(row.getCell(5));
+            Object mutexName = getCellFormatValue(row.getCell(5));
+            Object wearName = getCellFormatValue(row.getCell(5));
             Map<String, Object> content = new HashMap<>();
             content.put("B", nameB.toString().length() > 0 ? true : false);
             content.put("S", nameS.toString().length() > 0 ? true : false);
             content.put("C", nameC.toString().length() > 0 ? true : false);
             content.put("group", groupName.toString().length() > 0 ? groupName : null);
+            content.put("mutexName", mutexName.toString().length() > 0 ? mutexName : null);
+            content.put("wearName", wearName.toString().length() > 0 ? true : false);
             contentMap.put(startName.toString()+"-"+ endName.toString(), content);
         }
         inputStream.close();

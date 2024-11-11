@@ -4,13 +4,14 @@ import HarnessPackOpti.Algorithm.FindShortestPath;
 import HarnessPackOpti.Algorithm.FindTopoBreak;
 import HarnessPackOpti.Algorithm.GenerateTopoMatrix;
 import HarnessPackOpti.JsonToMap;
+import com.sun.org.apache.xpath.internal.operations.Bool;
 
 import java.util.*;
 import java.util.stream.Collectors;
 
 public class ToPoOptimize {
     //    随机变换样本数量
-    public static Integer RandomSamleNumber = 1000;
+    public static Integer LessRandomSamleNumber = 1000;
     //    top几的数量规定
     public static final Integer TopNumber = 4;
     //    迭代次数
@@ -23,7 +24,6 @@ public class ToPoOptimize {
         JsonToMap jsonToMap = new JsonToMap();
         Map<String, Object> jsonMap = jsonToMap.TransJsonToMap(jsonContent);
         List<Map<String, Object>> edges = (List<Map<String, Object>>) jsonMap.get("edges");
-        List<Map<String, Object>> topoInfo = (List<Map<String, Object>>) jsonMap.get("loopInfos");
         List<Map<String, String>> appPositions = (List<Map<String, String>>) jsonMap.get("appPositions");
         Map<String, String> eleclection = getEleclection(appPositions);
 //        首先对所有的分支进行一个分类    固定的，非固定的
@@ -34,10 +34,41 @@ public class ToPoOptimize {
         List<String> singleBSList = new ArrayList<>();
         List<String> singleBSCList = new ArrayList<>();
         List<String> normList = new ArrayList<>();
+//       穿腔的id
+        List<String> wearId = new ArrayList<>();
+//        互斥的情况
+        Map<String, Map<String, List<String>>> mutexMap = new HashMap<>();
         for (Map<String, Object> edge : edges) {
             normList.add(edge.get("id").toString());
 //            勾选的情况为 sc的时候 当作c扔到 fixedList中去
             Map<String, Object> map = (Map<String, Object>) edge.get("optimize");
+//            将穿腔的id添加到wearId中去
+            if ((Boolean) map.get("wearName")) {
+                wearId.add(edge.get("id").toString());
+            }
+//            存在互斥的情况 将id添加到mutexMap中去
+            if (map.get("mutexName") != null) {
+                String mutexName = map.get("mutexName").toString();
+                String[] split = mutexName.split("-");
+                if (mutexMap.containsKey(split[0])) {
+                    Map<String, List<String>> map1 = mutexMap.get(split[0]);
+                    if (map1.containsKey(mutexName)) {
+                        map1.get(mutexName).add(edge.get("id").toString());
+                    } else {
+                        List<String> idList=new ArrayList<>();
+                        idList.add(edge.get("id").toString());
+                        map1.put(mutexName, idList);
+                    }
+                } else {
+                    Map<String, List<String>> sonMap = new HashMap<>();
+                    List<String> idList = new ArrayList<>();
+                    idList.add(edge.get("id").toString());
+                    sonMap.put(mutexName, idList);
+                    mutexMap.put(split[0], sonMap);
+                }
+            }
+
+
             //            当只有一个勾选的的情况 将该分支加入对应的框里面
             int trueCount = 0;
             if ((Boolean) map.get("B")) {
@@ -124,38 +155,45 @@ public class ToPoOptimize {
             }
 
         }
-//        将统一的map格式改为list
+
+        //        将统一的map格式改为list
         List<List<String>> togetherBCList = new ArrayList<>();
-        for (String key : togetherBCMap.keySet()) {
+        for (
+                String key : togetherBCMap.keySet()) {
             togetherBCList.add(togetherBCMap.get(key));
         }
 
-//       找出那些符合变B的情况
+        //       找出那些符合变B的情况
         List<String> conformList = new ArrayList<>();
         conformList.addAll(singleBCList);
         conformList.addAll(singleBSList);
         conformList.addAll(singleBSCList);
-        for (List<String> list : togetherBCList) {
+        for (
+                List<String> list : togetherBCList) {
             conformList.add(list.get(0));
         }
 
 
-//        只要不是指定为B的   全部设置为C   检查是否符合条件
+        //        只要不是指定为B的   全部设置为C   检查是否符合条件
         List<String> onlyNameB = new ArrayList<>();
         if (completefixedMap.containsKey("B")) {
             onlyNameB.addAll(completefixedMap.get("B"));
         }
+
         List<String> onlyNameS = new ArrayList<>();
         if (completefixedMap.containsKey("S")) {
             List<String> list = completefixedMap.get("S");
             onlyNameS.addAll(list);
         }
+
         List<String> initialScheme = new ArrayList<>();
         List<Map<String, Object>> coppyedges = new ArrayList<>();
-        for (Map<String, Object> edge : edges) {
+        for (
+                Map<String, Object> edge : edges) {
             coppyedges.add(edge);
         }
-        for (Map<String, Object> coppyedge : coppyedges) {
+        for (
+                Map<String, Object> coppyedge : coppyedges) {
             String id = (String) coppyedge.get("id");
             if (!onlyNameB.contains(id)) {
                 coppyedge.put("topologyStatusCode", "C");
@@ -164,161 +202,194 @@ public class ToPoOptimize {
                 initialScheme.add("B");
             }
         }
-        Boolean firstState = checkFirstOption(coppyedges, appPositions, eleclection);
+
+        Boolean firstState = checkFirstOption(coppyedges, appPositions, eleclection,mutexMap);
         if (!firstState) {
             return;
         }
-//        随机选取十个点
+
+        //        从第一个B开始循环    selectNumberB 选取的B的数量
+        int selectNumberB = 1;
+        //        每个B对应的的平均闭环数量
+        Map<Integer, Double> averageNumberB = new HashMap<>();
         while (true) {
-            List<String> list = selectId(conformList);
-            List<String> needCahngeId = new ArrayList<>();
-            for (String s : list) {
-                List<String> changeId = new ArrayList<>();
-                changeId.add(s);
-                for (List<String> strings : togetherBCList) {
-                    if (strings.contains(s)) {
-                        changeId = strings;
+//            是否结束当前循环
+            Boolean breakLoop = false;
+//            闭环总数
+            Double loopTotal = 0.0;
+//            累计样本成功数量
+            Double simpleSuccess = 0.0;
+//            累计样本失败数量
+            int simpleFail = 0;
+            while (true) {
+//                 在符合要求的范围内选定量的数量
+                List<String> list = selectId(conformList, selectNumberB);
+//                needCahngeId  选取的点当中可能存在组团的情况，
+                List<String> needCahngeId = new ArrayList<>();
+                for (String s : list) {
+                    List<String> changeId = new ArrayList<>();
+                    changeId.add(s);
+                    for (List<String> strings : togetherBCList) {
+                        if (strings.contains(s)) {
+                            changeId = strings;
+                        }
+                    }
+                    needCahngeId.addAll(changeId);
+                }
+//                检查是否符合用电器周围是否存在分支  以及所有回路是否导通的要求
+                List<String> changeList = initialScheme.stream().collect(Collectors.toList());
+                List<Map<String, Object>> coppysonedges = edges.stream().collect(Collectors.toList());
+                for (String s : needCahngeId) {
+                    int i = normList.indexOf(s);
+                    changeList.set(i, "B");
+                }
+                for (String s : onlyNameS) {
+                    int i = normList.indexOf(s);
+                    changeList.set(i, "S");
+                }
+                for (Map<String, Object> coppyedge : coppysonedges) {
+                    String id = (String) coppyedge.get("id");
+                    int number = normList.indexOf(id);
+                    String s = changeList.get(number);
+                    coppyedge.put("topologyStatusCode", s);
+                }
+                Boolean sonSate = checkFirstOption(coppysonedges, appPositions, eleclection，mutexMap);
+//                计算当前方案的分支闭合数量  对应的数量进行一个添加
+                if (sonSate) {
+                    List<List<String>> lists = recognizeLoopNew(coppysonedges);
+                    simpleSuccess++;
+                    loopTotal += lists.size();
+                } else {
+                    simpleFail++;
+                }
+                if (simpleSuccess > 50 || simpleFail > 10000) {
+                    if (simpleSuccess != 0) {
+                        double v = loopTotal / simpleSuccess;
+                        if (v < 1) {
+                            breakLoop = true;
+                            break;
+                        } else {
+                            averageNumberB.put(selectNumberB, v);
+                        }
                     }
                 }
-                needCahngeId.addAll(changeId);
             }
-
-            List<String> changeList = initialScheme.stream().collect(Collectors.toList());
-            List<Map<String, Object>> coppysonedges = edges.stream().collect(Collectors.toList());
-
-
-            for (String s : needCahngeId) {
-                int i = normList.indexOf(s);
-                changeList.set(i, "B");
+            if (breakLoop) {
+                break;
             }
-            for (String s : onlyNameS) {
-                int i = normList.indexOf(s);
-                changeList.set(i, "S");
-            }
-//            for (Map<String, Object> edge : edges) {
-//                coppysonedges.add(edge);
-//            }
-            for (Map<String, Object> coppyedge : coppysonedges) {
-                String id = (String) coppyedge.get("id");
-                int number = normList.indexOf(id);
-                String s = changeList.get(number);
-                coppyedge.put("topologyStatusCode", s);
-            }
-            Boolean sonSate = checkFirstOption(coppysonedges, appPositions, eleclection);
-
-//           将结果记录到csv文件中
-            if (sonSate) {
-                List<List<String>> lists = recognizeLoopNew(coppysonedges);
-                System.out.println(lists);
-                System.out.println(lists.size());
-
-                StringJoiner joiner = new StringJoiner(",");
-                for (List<String> innerList : lists) {
-                    StringJoiner innerJoiner = new StringJoiner("|");
-                    for (String item : innerList) {
-                        innerJoiner.add(item);
-                    }
-                    joiner.add(innerJoiner.toString());
-                }
-
-                String result = joiner.toString();
-                changeList.add("number:"+lists.size());
-                changeList.add(result);
-                List<List<String>> csvList = new ArrayList<>();
-                csvList.add(changeList);
-                writerToCSV.writeToCSV(csvList);
-
-            }
-
-
-//            for (Map<String, Object> coppyedge : coppysonedges) {
-//                String id = (String) coppyedge.get("id");
-//                int i = normList.indexOf(id);
-//                String s1 = changeList.get(i);
-//                coppyedge.put("topologyStatusCode", changeList.get(normList.indexOf(id)));
-//            }
-////                    当前是否符合要求
-//            Boolean sonSate = checkFirstOption(coppysonedges, appPositions, eleclection);
-//            if (sonSate) {
-//                sample.add(changeList);
-//                System.out.println(sample.size());
-//            }
-
+            selectNumberB++;
         }
 
+        //        对当前的平均数做一个排序找到第一个闭合平均值小于6的B的数量
+        List<Map.Entry<Integer, Double>> list = new ArrayList<>(averageNumberB.entrySet());
+        Collections.sort(list, new Comparator<Map.Entry<Integer, Double>>() {
+            @Override
+            public int compare(Map.Entry<Integer, Double> o1, Map.Entry<Integer, Double> o2) {
+                return o2.getValue().compareTo(o1.getValue());
+            }
+        });
+        Integer firstKeyLessThanSix = null;
+        Integer lastKey = null;
+        for (
+                Map.Entry<Integer, Double> entry : list) {
+            if (entry.getValue() < 6 && firstKeyLessThanSix == null) {
+                firstKeyLessThanSix = entry.getKey();
+            }
+        }
+        if (list.size() > 0) {
+            lastKey = list.get(list.size() - 1).getKey();
+        }
+//        接下来就是根据上面找到的key进行一个样本的创建
 
-//        开始循环记录符合要求的数据  知道所有的符合要求的数据都丢失
 
-//        List<List<String>> containerList = new ArrayList<>();
-//        containerList.add(initialScheme);
-//        writerToCSV.writeToCSV(containerList);
-//        while (true) {
-//            long l = System.currentTimeMillis();
-//            List<List<String>> sample = new ArrayList<>();
-//            for (List<String> list : containerList) {
-////                在符合要求的情况下进行一个改变    改变完成之后   检查是都符合要求
-//                for (String s : conformList) {
-//                    List<String> changeList = new ArrayList<>();
-//                    int number = normList.indexOf(s);
-////                   查看当前的位置对应的状态 在为C的情况下进行一个改变 将c改为B
-//                    if (list.get(number).equals("C")) {
-////                        判断这个id  是否是组团里面的的   如果是的情况  一起进行改变
-//                        List<String> changeId = new ArrayList<>();
-//                        changeId.add(s);
-//                        for (List<String> strings : togetherBCList) {
-//                            if (strings.contains(s)) {
-//                                changeId = strings;
-//                            }
-//                        }
-//                        List<String> copiedList = list.stream().collect(Collectors.toList());
-//                        for (String string : changeId) {
-//                            copiedList.set(normList.indexOf(string), "B");
-//                        }
-//                        changeList = copiedList;
-//                    }
-//
-////                   将修改玩的list进行一个检查看是否符合要求
-//                    if (changeList.size() > 0) {
-//                        List<Map<String, Object>> coppysonedges = new ArrayList<>();
-//                        for (Map<String, Object> edge : edges) {
-//                            coppysonedges.add(edge);
-//                        }
-//                        for (Map<String, Object> coppyedge : coppysonedges) {
-//                            String id = (String) coppyedge.get("id");
-//                            int i = normList.indexOf(id);
-//                            String s1 = changeList.get(i);
-//                            coppyedge.put("topologyStatusCode", changeList.get(normList.indexOf(id)));
-//                        }
-////                    当前是否符合要求
-//                        Boolean sonSate = checkFirstOption(coppysonedges, appPositions, eleclection);
-//                        if (sonSate) {
-//                            sample.add(changeList);
-//                            System.out.println(sample.size());
-//                        }
-//                    }
-//                }
-//            }
-//
-//            if (sample.size() > 0) {
-//                System.out.println("时间："+(System.currentTimeMillis()-l));
-//                containerList = sample;
-//                writerToCSV.writeToCSV(sample);
-////                将结果记录到csv当中去
-//                containerList.add(initialScheme);
-//                System.out.println("====================================");
-//            } else {
-//                break;
-//            }
-//        }
-
+//        根据当前排序找到第一个平均值小于6的key  以及最后一名的key
 
     }
 
+    /**
+     * @Description: 生成随机方案
+     * @input: minLoopNumber B的最小个数
+     * @input: maxLoopNumber B的最大个数
+     * @input: initialScheme 初始方案
+     * @input: togetherBCList 组合的B集合
+     * @input: conformList  可变的B集合
+     * @input: normList  可变的B集合
+     * @input: onlyNameS  可变的B集合
+     * @input: edges txt中egges部分
+     * @input: appPositions  txt中appPositions部分
+     * @input: eleclection  用电器对应的位置
+     * @inputExample:
+     * @Return:
+     */
+    public static List<List<String>> initialOptimize(int minLoopNumber, int maxLoopNumber, List<String> initialScheme,
+                                                     List<List<String>> togetherBCList,
+                                                     List<String> conformList,
+                                                     List<String> normList,
+                                                     List<String> onlyNameS,
+                                                     List<Map<String, Object>> edges,
+                                                     List<Map<String, String>> appPositions,
+                                                     Map<String, String> eleclection,
+                                                     Map<String, Map<String, List<String>>> mutexMap) {
+        Set<List<String>> resultList = new HashSet<>();
+        while (resultList.size() < LessRandomSamleNumber) {
+            for (int i = minLoopNumber; i <= maxLoopNumber; i++) {
+//                 在符合要求的范围内选定量的数量
+                List<String> list = selectId(conformList, i);
+//                needCahngeId  选取的点当中可能存在组团的情况，
+                List<String> needCahngeId = new ArrayList<>();
+                for (String s : list) {
+                    List<String> changeId = new ArrayList<>();
+                    changeId.add(s);
+                    for (List<String> strings : togetherBCList) {
+                        if (strings.contains(s)) {
+                            changeId = strings;
+                        }
+                    }
+                    needCahngeId.addAll(changeId);
+                }
+//                检查是否符合用电器周围是否存在分支  以及所有回路是否导通的要求
+                List<String> changeList = initialScheme.stream().collect(Collectors.toList());
+                List<Map<String, Object>> coppysonedges = edges.stream().collect(Collectors.toList());
+                for (String s : needCahngeId) {
+                    int number = normList.indexOf(s);
+                    changeList.set(number, "B");
+                }
+                for (String s : onlyNameS) {
+                    int number = normList.indexOf(s);
+                    changeList.set(number, "S");
+                }
+                for (Map<String, Object> coppyedge : coppysonedges) {
+                    String id = (String) coppyedge.get("id");
+                    int number = normList.indexOf(id);
+                    String s = changeList.get(number);
+                    coppyedge.put("topologyStatusCode", s);
+                }
+                Boolean sonSate = checkFirstOption(coppysonedges, appPositions, eleclection,mutexMap);
+//               判断生成的list是否在集合里面和仓库里面
+
+
+            }
+        }
+
+
+        return null;
+    }
 
     /**
-     * @param edges
-     * @return
+     * @Description:
+     * @input: pathNode
+     * @inputExample:
+     * @Return:
      */
+
+//    public static Bool
+
+ /**
+  * @Description:  分支闭环数量检查
+  * @input:
+  * @inputExample:
+  * @Return:
+  */
     public static List<List<String>> recognizeLoopNew(List<Map<String, Object>> edges) {
 
 
@@ -370,62 +441,25 @@ public class ToPoOptimize {
             FindShortestPath findShortestPath = new FindShortestPath();
             List<Integer> shortestPathBetweenTwoPoint = findShortestPath.findShortestPathBetweenTwoPoint(copyAdj, startPointNumber, endPointNumber);
             if (shortestPathBetweenTwoPoint != null) {
-                recognizeLoop.add(findPathLoop(allPoint, shortestPathBetweenTwoPoint,edges));
+                recognizeLoop.add(findPathLoop(allPoint, shortestPathBetweenTwoPoint, edges));
             }
         }
 
-
-
-//        List<List<String>> deduplicatedList = new ArrayList<>();
-//        Set<String> seen = new HashSet<>();
-//
-//        for (List<String> subList : recognizeLoop) {
-//            String[] sortedArray = subList.toArray(new String[subList.size()]);
-//            Arrays.sort(sortedArray);
-//            String sortedStr = Arrays.toString(sortedArray);
-//            if (!seen.contains(sortedStr)) {
-//                seen.add(sortedStr);
-//                deduplicatedList.add(subList);
-//            }
-//        }
-
-        Set<String> dedupedSet = new HashSet<>();
-        for (List<String> sublist : recognizeLoop) {
-            // 对子列表进行排序
-            Collections.sort(sublist);
-            // 将排序后的子列表转换为字符串
-            dedupedSet.add(sublist.toString());
-        }
-
-        // 将去重后的字符串转换回List<List<String>>
-        List<List<String>> dedupedList = new ArrayList<>();
-        for (String listStr : dedupedSet) {
-            List<String> tempList = new ArrayList<>();
-            String[] elements = listStr.substring(1, listStr.length() - 1).split(", ");
-            for (String element : elements) {
-                tempList.add(element.trim());
-            }
-            dedupedList.add(tempList);
-        }
-
-
-
-
-        return dedupedList;
+        return recognizeLoop;
 
     }
 
     //    将对应的点数字编号转为名称
-    public static List<String> findPathLoop(List<String> allPoints, List<Integer> path,List<Map<String, Object>> edges) {
+    public static List<String> findPathLoop(List<String> allPoints, List<Integer> path, List<Map<String, Object>> edges) {
         List<String> list = new ArrayList<>();
         for (Integer integer : path) {
             list.add(allPoints.get(integer));
         }
-        List<String> edgeNameList=new ArrayList<>();
+        List<String> edgeNameList = new ArrayList<>();
         for (Map<String, Object> edge : edges) {
             String startPointName = (String) edge.get("startPointName");
             String endPointName = (String) edge.get("endPointName");
-            if (list.contains(startPointName) && list.contains(endPointName)){
+            if (list.contains(startPointName) && list.contains(endPointName)) {
                 String edgeName = edge.get("edgeName").toString();
                 edgeNameList.add(edgeName);
             }
@@ -435,10 +469,10 @@ public class ToPoOptimize {
 
 
     //    根据提供的list从中随机选取是个id进行返回
-    public static List<String> selectId(List<String> edgeId) {
+    public static List<String> selectId(List<String> edgeId, int selectnumber) {
         Set<String> returnSet = new HashSet<>();
         Random random = new Random();
-        while (returnSet.size() < 20) {
+        while (returnSet.size() < selectnumber) {
             int number = random.nextInt(edgeId.size());
             returnSet.add(edgeId.get(number));
         }
@@ -447,7 +481,27 @@ public class ToPoOptimize {
     }
 
     //    对初始方案进行一个检查
-    public static Boolean checkFirstOption(List<Map<String, Object>> edges, List<Map<String, String>> appPositions, Map<String, String> eleclection) {
+    public static Boolean checkFirstOption(List<Map<String, Object>> edges, List<Map<String, String>> appPositions, Map<String, String> eleclection,
+                                           Map<String, Map<String, List<String>>> mutexMap) {
+//       对互斥的情况进行一个检查
+        List<String> normList=new ArrayList<>();
+        List<String> stateList=new ArrayList<>();
+        for (Map<String, Object> edge : edges) {
+            normList.add(edge.get("id").toString());
+            stateList.add(edge.get("topologyStatusCode").toString());
+        }
+        Set<String> mutexName = mutexMap.keySet();
+        for (String s : mutexName) {
+            Map<String, List<String>> listMap = mutexMap.get(s);
+            Set<String> sonset = listMap.keySet();
+
+            for (String s1 : sonset) {
+
+            }
+        }
+
+
+
         List<String> strPointNameList = new ArrayList<>();
         List<String> endPointNameList = new ArrayList<>();
         Integer number = 0;
@@ -533,7 +587,7 @@ public class ToPoOptimize {
         for (List<String> list : togetherBCList) {
             container.add(list.get(0));
         }
-        for (int i = 0; i < RandomSamleNumber; i++) {
+        for (int i = 0; i < LessRandomSamleNumber; i++) {
 //            最多可以随机去点的个数
 
             for (int j = 0; j < container.size(); j++) {
@@ -595,7 +649,7 @@ public class ToPoOptimize {
     public static List<Map<String, List<String>>> changeTogether(List<List<String>> togetherConsiderList) {
         Random random = new Random();
         List<Map<String, List<String>>> originalList = new ArrayList<>();
-        for (Integer i = 0; i < RandomSamleNumber; i++) {
+        for (Integer i = 0; i < LessRandomSamleNumber; i++) {
             Map<String, List<String>> map = new HashMap<>();
             map.put("C", new ArrayList<>());
             map.put("B", new ArrayList<>());
@@ -621,7 +675,7 @@ public class ToPoOptimize {
     public static List<Map<String, List<String>>> changeExtra(List<String> extraEdges) {
         Random random = new Random();
         List<Map<String, List<String>>> originalList = new ArrayList<>();
-        for (Integer i = 0; i < RandomSamleNumber; i++) {
+        for (Integer i = 0; i < LessRandomSamleNumber; i++) {
             Map<String, List<String>> map = new HashMap<>();
             map.put("C", new ArrayList<>());
             map.put("B", new ArrayList<>());
