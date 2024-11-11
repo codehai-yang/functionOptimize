@@ -13,9 +13,9 @@ public class ToPoOptimize {
     //    随机变换样本数量
     public static Integer LessRandomSamleNumber = 1000;
     //    top几的数量规定
-    public static final Integer TopNumber = 4;
+    public static final Integer TopNumber = 10;
     //    迭代次数
-    public static final Integer HybridizationNumber = 150;
+    public static final Integer HybridizationNumber = 10;
     //    定义一个仓库
     public static List<List<String>> WareHouse = new ArrayList<>();
 
@@ -55,7 +55,7 @@ public class ToPoOptimize {
                     if (map1.containsKey(mutexName)) {
                         map1.get(mutexName).add(edge.get("id").toString());
                     } else {
-                        List<String> idList=new ArrayList<>();
+                        List<String> idList = new ArrayList<>();
                         idList.add(edge.get("id").toString());
                         map1.put(mutexName, idList);
                     }
@@ -168,8 +168,7 @@ public class ToPoOptimize {
         conformList.addAll(singleBCList);
         conformList.addAll(singleBSList);
         conformList.addAll(singleBSCList);
-        for (
-                List<String> list : togetherBCList) {
+        for (List<String> list : togetherBCList) {
             conformList.add(list.get(0));
         }
 
@@ -188,12 +187,10 @@ public class ToPoOptimize {
 
         List<String> initialScheme = new ArrayList<>();
         List<Map<String, Object>> coppyedges = new ArrayList<>();
-        for (
-                Map<String, Object> edge : edges) {
+        for (Map<String, Object> edge : edges) {
             coppyedges.add(edge);
         }
-        for (
-                Map<String, Object> coppyedge : coppyedges) {
+        for (Map<String, Object> coppyedge : coppyedges) {
             String id = (String) coppyedge.get("id");
             if (!onlyNameB.contains(id)) {
                 coppyedge.put("topologyStatusCode", "C");
@@ -203,14 +200,14 @@ public class ToPoOptimize {
             }
         }
 
-        Boolean firstState = checkFirstOption(coppyedges, appPositions, eleclection,mutexMap);
+        Boolean firstState = checkFirstOption(coppyedges, appPositions, eleclection, mutexMap);
         if (!firstState) {
             return;
         }
 
-        //        从第一个B开始循环    selectNumberB 选取的B的数量
+//        从第一个B开始循环    selectNumberB 选取的B的数量
         int selectNumberB = 1;
-        //        每个B对应的的平均闭环数量
+//        每个B对应的的平均闭环数量
         Map<Integer, Double> averageNumberB = new HashMap<>();
         while (true) {
 //            是否结束当前循环
@@ -290,8 +287,7 @@ public class ToPoOptimize {
         });
         Integer firstKeyLessThanSix = null;
         Integer lastKey = null;
-        for (
-                Map.Entry<Integer, Double> entry : list) {
+        for (Map.Entry<Integer, Double> entry : list) {
             if (entry.getValue() < 6 && firstKeyLessThanSix == null) {
                 firstKeyLessThanSix = entry.getKey();
             }
@@ -347,7 +343,8 @@ public class ToPoOptimize {
                     }
                     needCahngeId.addAll(changeId);
                 }
-//                检查是否符合用电器周围是否存在分支  以及所有回路是否导通的要求
+
+//                检查当前生成的方案是否符合要求
                 List<String> changeList = initialScheme.stream().collect(Collectors.toList());
                 List<Map<String, Object>> coppysonedges = edges.stream().collect(Collectors.toList());
                 for (String s : needCahngeId) {
@@ -364,9 +361,8 @@ public class ToPoOptimize {
                     String s = changeList.get(number);
                     coppyedge.put("topologyStatusCode", s);
                 }
-                Boolean sonSate = checkFirstOption(coppysonedges, appPositions, eleclection,mutexMap);
-//               判断生成的list是否在集合里面和仓库里面
-
+                Boolean sonSate = checkFirstOption(coppysonedges, appPositions, eleclection, mutexMap);
+//               判断生成的list  是否在仓库里界面    再判断是否在resultList集合里面
 
             }
         }
@@ -375,21 +371,13 @@ public class ToPoOptimize {
         return null;
     }
 
+
     /**
-     * @Description:
-     * @input: pathNode
+     * @Description: 分支闭环数量检查
+     * @input:
      * @inputExample:
      * @Return:
      */
-
-//    public static Bool
-
- /**
-  * @Description:  分支闭环数量检查
-  * @input:
-  * @inputExample:
-  * @Return:
-  */
     public static List<List<String>> recognizeLoopNew(List<Map<String, Object>> edges) {
 
 
@@ -481,25 +469,46 @@ public class ToPoOptimize {
     }
 
     //    对初始方案进行一个检查
+
+    /**
+     * @Description: 对生成的方案进行一个检查： 1、是否存在互斥的情况 2、回路是否导通 3、用电器周围是否至少存在一个分支
+     * @input: edges  生成需要检查的分支
+     * @input: appPositions 没有解析txt中的用电器像信息
+     * @input: eleclection  用电器对应的位置
+     * @input: mutexMap   互斥的情况集合
+     * @Return:
+     */
     public static Boolean checkFirstOption(List<Map<String, Object>> edges, List<Map<String, String>> appPositions, Map<String, String> eleclection,
                                            Map<String, Map<String, List<String>>> mutexMap) {
-//       对互斥的情况进行一个检查
-        List<String> normList=new ArrayList<>();
-        List<String> stateList=new ArrayList<>();
+
+        List<String> normList = new ArrayList<>();
+        List<String> stateList = new ArrayList<>();
         for (Map<String, Object> edge : edges) {
             normList.add(edge.get("id").toString());
             stateList.add(edge.get("topologyStatusCode").toString());
         }
+        //       对互斥的情况进行一个检查
         Set<String> mutexName = mutexMap.keySet();
         for (String s : mutexName) {
             Map<String, List<String>> listMap = mutexMap.get(s);
             Set<String> sonset = listMap.keySet();
-
-            for (String s1 : sonset) {
-
+            for (String edgeId : sonset) {
+                List<String> list = listMap.get(edgeId);
+                if (stateList.get(normList.indexOf(list.get(0))).equals("B")){
+                    for (String topologyStatusCode : list) {
+                        if (!topologyStatusCode.equals("B")){
+                            return false;
+                        }
+                    }
+                }else {
+                    for (String topologyStatusCode : list) {
+                        if (!(topologyStatusCode.equals("C") || topologyStatusCode.equals("S"))){
+                            return false;
+                        }
+                    }
+                }
             }
         }
-
 
 
         List<String> strPointNameList = new ArrayList<>();
@@ -530,14 +539,16 @@ public class ToPoOptimize {
         List<List<String>> breakRec = breakRecognize.recognizeBreak(adjacencyMatrixGraph.getAdj(),
                 adjacencyMatrixGraph.getAllPoint());
 //            2、 每个用电器周围至少存在一个分支  3、生成的方案必须使得每个回路导通
+        if (breakRec.size()>1){
+            return false;
+        }
 
         Boolean edgesFlag = true;
 
         for (Map<String, String> appPosition : appPositions) {
             String pointName = eleclection.get(appPosition.get("appName"));
             if (!checkElecEdge(pointName, edges)) {
-                edgesFlag = false;
-                break;
+               return false;
             }
         }
 
