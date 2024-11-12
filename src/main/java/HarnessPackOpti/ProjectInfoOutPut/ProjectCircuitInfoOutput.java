@@ -255,9 +255,11 @@ public class ProjectCircuitInfoOutput {
                     }
                 }
             }
-            String color = getColorByEdges(list, circuitInfo, wet.equals("W"), elecFixedLocationLibrary);
+//            String color = getColorByEdges(list, circuitInfo, wet.equals("W"), elecFixedLocationLibrary);
+            Map<String, String> colorMap = getColorByEdges(list, circuitInfo, wet.equals("W"), elecFixedLocationLibrary);
             Map<String, Object> objectMap1 = (Map<String, Object>) objectMap.get("circuitInfoIntergation");
-            objectMap1.put("分支打断代价RGB坐标",color);
+            objectMap1.put("分支打断代价RGB坐标",colorMap.get("color"));
+            objectMap1.put("分支打断代价",colorMap.get("cost"));
         }
 
 
@@ -286,7 +288,9 @@ public class ProjectCircuitInfoOutput {
      * @Return
      */
 
-    public static String   getColorByEdges (List<String> listId, List<Map<String, Object>> circuitInfo, Boolean condition, Map<String, Map<String, String>> elecFixedLocationLibrary) {
+    public static Map<String,String>   getColorByEdges (List<String> listId, List<Map<String, Object>> circuitInfo, Boolean condition, Map<String, Map<String, String>> elecFixedLocationLibrary) {
+        Map<String,String> resultMap = new HashMap<>();
+
         Double cost = 0.0;
         for (String id : listId) {
             for (Map<String, Object> objectMap : circuitInfo) {
@@ -305,7 +309,9 @@ public class ProjectCircuitInfoOutput {
         }
 //        对计算的成本进行取色
         String color = getCostColor(cost);
-        return color;
+        resultMap.put("cost",cost.toString());
+        resultMap.put("color",color);
+        return resultMap;
     }
 
 

@@ -14,7 +14,7 @@ public class main {
     public static void main(String[] args) throws Exception {
 
         long l = System.currentTimeMillis();
-        File file = new File("data/DataCoopWithEB/1022.txt");
+        File file = new File("data/DataCoopWithEB/1112.txt");
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
         ProjectCircuitInfoOutput projectCircuitInfoOutput = new ProjectCircuitInfoOutput();
         projectCircuitInfoOutput.projectCircuitInfoOutput(jsonContent);

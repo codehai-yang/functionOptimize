@@ -20,7 +20,7 @@ import java.util.stream.Collectors;
 public class FunctionOptimize {
 
     //    篮子数量
-    public static final Integer ControllerNumber = 6;
+    public static final Integer ControllerNumber = 5;
     //    初始样本数量
     public static final Integer RandomSamleNumber = 300000;
     //    苹果对应篮子变种数量
@@ -205,54 +205,6 @@ public class FunctionOptimize {
 
 //        如果这是第一代的直接将当前样本呢存入到WareHouse中 接下来的几代去重查看是否
         int duplication = 0;
-//        if (hybridizationNumber % oneLoopNumber == 1) {
-////        进行交叉变化
-//            reflectionIntersect.addAll(functionPointIntersect(reflection));
-//            reflectionIntersect.addAll(functionPointVariation(reflection));
-//            long reflectionIntersectTime = System.currentTimeMillis();
-//            System.out.println("生成苹果对应篮子数量" + reflectionIntersect.size() + ",耗时：" + (reflectionIntersectTime - l));
-//            localPointIntersect.addAll(intersect(localPoint));
-////       变种的数据
-//            localPointIntersect.addAll(variant(localPoint, pointNameList));
-//            long localPointIntersectTime = System.currentTimeMillis();
-//            System.out.println("生成篮子对应位置" + localPointIntersect.size() + ",耗时：" + (localPointIntersectTime - reflectionIntersectTime));
-/////        对两个list进行去重
-//            reflectionIntersectSet = reflectionIntersect.stream().distinct().collect(Collectors.toList());
-//            long reflectionIntersectSetTime = System.currentTimeMillis();
-//            System.out.println("生成苹果对应篮子去重后数量" + reflectionIntersectSet.size() + ",耗时：" + (reflectionIntersectSetTime - localPointIntersectTime));
-//            localPointIntersectSet = localPointIntersect.stream().distinct().collect(Collectors.toList());
-//            localPointIntersectSetTime = System.currentTimeMillis();
-//            System.out.println("生成篮子对应位置去重后数量" + localPointIntersectSet.size() + ",耗时：" + (localPointIntersectSetTime - reflectionIntersectSetTime));
-//            //      对篮子和苹果进行一个排列组合
-//            Map<String, List<List<String>>> assembly = new HashMap<>();
-//            for (List<String> list : localPointIntersectSet) {
-//                String name = String.join("-", list);
-//                assembly.put(name, reflectionIntersect);
-//            }
-//            Set<String> stringSet = assembly.keySet();
-//            for (String s : stringSet) {
-//                if (WareHouse.containsKey(s)) {
-//                    List<List<String>> wareHouseList = (List<List<String>>) WareHouse.get(s);
-//                    List<List<String>> sampleList = assembly.get(s);
-//                    for (List<String> list : sampleList) {
-//                        if (!containsList(wareHouseList, list)) {
-////                            WareHouse.get(s).add(list);
-//                            wareHouseList.add(list);
-//                            WareHouse.put(s, wareHouseList);
-//                            FirstIterationNumber++;
-//                        }
-//                    }
-//                } else {
-//                    WareHouse.put(s, assembly.get(s));
-//                    FirstIterationNumber = FirstIterationNumber + assembly.get(s).size();
-//                }
-//            }
-//
-//
-//            duplication = FirstIterationNumber;
-//        } else {
-//           第二代开始首先检查样本不重复的数量，如果大于等于IterationRestrictNumber则直接返回，否则继续进行杂交变异
-        duplication = 0;
         int variationNumber = 0;
 
         reflectionIntersect.addAll(functionPointIntersect(reflection));

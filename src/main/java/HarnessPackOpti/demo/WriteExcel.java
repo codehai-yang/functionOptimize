@@ -23,7 +23,7 @@ import java.util.Map;
 public class WriteExcel {
 
     public void writeExcel(List<Map<String, Object>> resultList, Map<String, Object> projectInfo, int number,String excelName) throws Exception {
-        String filePath = "./data/DataCoopWithEB/demo/"+excelName+".xlsx";
+        String filePath = "./data/DataCoopWithEB/function/"+excelName+".xlsx";
 
         // 使用 try-with-resources 语句确保资源会被关闭
         try (FileInputStream inputStream = new FileInputStream(filePath);

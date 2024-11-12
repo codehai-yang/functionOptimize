@@ -7,12 +7,14 @@ import org.apache.poi.ss.usermodel.*;
 
 import java.io.*;
 import java.nio.file.Files;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public class ChanggeWriter {
+// 根据 拓扑图优化excel提供的组团、互斥、穿腔等信息   将txt文件信息进行一个修改
+public class ChangeWriter {
+
+
     public static void main(String[] args) throws Exception {
         Map<String, Map<String, Object>> map = new HashMap<>();
         String filePath = "./data/DataCoopWithEB/拓扑图优化.xlsx";
@@ -33,8 +35,8 @@ public class ChanggeWriter {
             Object nameS = getCellFormatValue(row.getCell(3));
             Object nameB = getCellFormatValue(row.getCell(4));
             Object groupName = getCellFormatValue(row.getCell(5));
-            Object mutexName = getCellFormatValue(row.getCell(5));
-            Object wearName = getCellFormatValue(row.getCell(5));
+            Object mutexName = getCellFormatValue(row.getCell(6));
+            Object wearName = getCellFormatValue(row.getCell(7));
             Map<String, Object> content = new HashMap<>();
             content.put("B", nameB.toString().length() > 0 ? true : false);
             content.put("S", nameS.toString().length() > 0 ? true : false);

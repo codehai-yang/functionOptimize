@@ -31,6 +31,9 @@ public class CircuitinfoOutPut {
         }
         List<List<String>> branchBreakList = new ArrayList<>();
         for (Map<String, String> edge : edges) {
+            if (edge.get("分支打断") == null){
+                int a=1;
+            }
             if (edge.get("分支打断").equals("B")) {
                 List<String> interruptedEdgelist = new ArrayList<>();
                 interruptedEdgelist.add(edge.get("分支起点名称").toString());
