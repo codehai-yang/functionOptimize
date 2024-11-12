@@ -5,6 +5,7 @@ import HarnessPackOpti.ErrorOutput.CircuitErrorOutput;
 import HarnessPackOpti.ErrorOutput.ElecLocationErrorOutput;
 import HarnessPackOpti.ErrorOutput.TopoErrorOutput;
 import HarnessPackOpti.ProjectInfoOutPut.ElecFixedLocationOutput;
+import HarnessPackOpti.ProjectInfoOutPut.MultiProjectCircuitInfoOutput;
 import HarnessPackOpti.ProjectInfoOutPut.ProjectCircuitInfoOutput;
 
 import java.nio.file.Files;
@@ -14,10 +15,12 @@ public class main {
     public static void main(String[] args) throws Exception {
 
         long l = System.currentTimeMillis();
-        File file = new File("data/DataCoopWithEB/1112.txt");
+        File file = new File("data/DataCoopWithEB/方案对比.txt");
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
-        ProjectCircuitInfoOutput projectCircuitInfoOutput = new ProjectCircuitInfoOutput();
-        projectCircuitInfoOutput.projectCircuitInfoOutput(jsonContent);
+//        ProjectCircuitInfoOutput projectCircuitInfoOutput = new ProjectCircuitInfoOutput();
+//        projectCircuitInfoOutput.projectCircuitInfoOutput(jsonContent);
+        MultiProjectCircuitInfoOutput multiProjectCircuitInfoOutput = new MultiProjectCircuitInfoOutput();
+        String s = multiProjectCircuitInfoOutput.projectCircuitInfoOutputList(jsonContent);
         System.out.println("运行时间：" + (System.currentTimeMillis() - l) + "ms");
 
 

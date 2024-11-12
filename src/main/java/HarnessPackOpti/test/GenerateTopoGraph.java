@@ -307,8 +307,8 @@ public class GenerateTopoGraph extends JFrame {
 
             List<String> list2 = contentList.get(i);
             System.out.println(list2.get(1).equals(iteration));
-            System.out.println(list2.get(2).equals("1"));
-            if (list2.get(1).equals(iteration) && list2.get(2).equals("1")) {
+            System.out.println(list2.get(2).equals("1.0"));
+            if (list2.get(1).equals(iteration) && list2.get(2).equals("1.0")) {
                 bestList = contentList.get(i);
             }
         }
@@ -447,7 +447,8 @@ public class GenerateTopoGraph extends JFrame {
         COLOR_7(153, 0, 0),
         COLOR_8(0, 0, 0),
         COLOR_9(131,100, 246),
-        COLOR_10(111, 128, 3);
+        COLOR_10(111, 128, 3),
+        COLOR_11(111, 0, 3);
 
         private final int red;
         private final int green;
