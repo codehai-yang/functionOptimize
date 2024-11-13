@@ -27,7 +27,6 @@ public class FindBranchByNode {
                 String start = node.get(i);
                 String end = node.get(i + 1);
                 for (Map<String, String> edge : edges) {
-
                     if ((edge.get("分支起点名称").equals(start) && edge.get("分支终点名称").equals(end)) || (edge.get("分支终点名称").equals(start) && edge.get("分支起点名称").equals(end))) {
                         idList.add(edge.get("分支id编号").toString());
                         nameList.add(edge.get("分支名称").toString());
