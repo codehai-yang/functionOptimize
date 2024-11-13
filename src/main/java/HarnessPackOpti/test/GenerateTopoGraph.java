@@ -249,7 +249,7 @@ public class GenerateTopoGraph extends JFrame {
 
     public static void main(String[] args) throws Exception {
         //读取整个文件内容，并转为到字符串
-        File file = new File("data/DataCoopWithEB/1105.txt");
+        File file = new File("data/DataCoopWithEB/后储原方案.txt");
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
         //读取到的Json格式字符串转换为Map
         JsonToMap jsonToMap = new JsonToMap();

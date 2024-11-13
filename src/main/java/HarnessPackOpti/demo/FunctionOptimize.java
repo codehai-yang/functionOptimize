@@ -20,11 +20,11 @@ import java.util.stream.Collectors;
 public class FunctionOptimize {
 
     //    篮子数量
-    public static final Integer ControllerNumber = 5;
+    public static final Integer ControllerNumber = 7;
     //    初始样本数量
     public static final Integer RandomSamleNumber = 300000;
     //    苹果对应篮子变种数量
-    public static final Integer AppleVariantNumber = 50;
+    public static final Integer AppleVariantNumber = 40;
 
     //    篮子对应位置变种数量
     public static final Integer BasketVariantNumber = 5;
@@ -143,7 +143,6 @@ public class FunctionOptimize {
             WareHouse = new HashMap<>();
             loopNumber++;
             System.out.println(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>");
-            System.gc();
         }
         //        进行不断的杂交变异
         System.out.println("最终最优样本的总成本：" + ((Map<String, Double>) hybridization.get(0).get("成本")).get("总成本") + ",总长度:" + ((Map<String, Double>) hybridization.get(0).get("成本")).get("总长度") + "，总重量:" + ((Map<String, Double>) hybridization.get(0).get("成本")).get("总重量"));

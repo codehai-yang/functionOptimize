@@ -132,7 +132,7 @@ public class ReadExcel {
     }
 
     public static String readExcel(String name) throws Exception {
-        File file = new File("data/DataCoopWithEB/1105.txt");
+        File file = new File("data/DataCoopWithEB/前储原方案.txt");
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
         JsonToMap jsonToMap = new JsonToMap();
         Map<String, Object> mapFile = jsonToMap.TransJsonToMap(jsonContent);
