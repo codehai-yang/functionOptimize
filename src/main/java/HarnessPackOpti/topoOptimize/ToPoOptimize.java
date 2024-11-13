@@ -26,7 +26,7 @@ public class ToPoOptimize {
     //    定义一个仓库
     public static List<List<String>> WareHouse = new ArrayList<>();
     //   每次生成的样本数量
-    public static Integer SimpleNumber = 100000;
+    public static Integer SimpleNumber = 100;
 
 
     public void topoOptimize(String jsonContent) throws Exception {
