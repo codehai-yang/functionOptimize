@@ -308,7 +308,7 @@ public class GenerateTopoGraph extends JFrame {
             List<String> list2 = contentList.get(i);
             System.out.println(list2.get(1).equals(iteration));
             System.out.println(list2.get(2).equals("1.0"));
-            if (list2.get(1).equals(iteration) && list2.get(2).equals("1.0")) {
+            if (list2.get(1).equals(iteration) && list2.get(2).equals("1")) {
                 bestList = contentList.get(i);
             }
         }

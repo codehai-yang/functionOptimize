@@ -23,9 +23,8 @@ import static java.nio.charset.StandardCharsets.*;
 public class WriterToCSV {
 
 
-
 //    根据txt文件  设置excel第一行的标题
-    public  void writeToExcelTitle() throws Exception {
+    public static   void writeToExcelTitle() throws Exception {
 
         File file = new File("data/DataCoopWithEB/1022.txt");
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
@@ -43,7 +42,7 @@ public class WriterToCSV {
             titleList.add(edgeName);
         }
 
-        String filePath = "./data/DataCoopWithEB/topo/topo.xlsx";
+        String filePath = "data/DataCoopWithEB/topo/topo.xlsx";
         FileInputStream inputStream = new FileInputStream(filePath);
         Workbook workbook = WorkbookFactory.create(inputStream);
         FileOutputStream outputStream = new FileOutputStream(filePath);
@@ -56,9 +55,7 @@ public class WriterToCSV {
             sheet.autoSizeColumn(i);
         }
         workbook.write(outputStream);
-        outputStream.close();
-        workbook.close();
-        inputStream.close();
+
     }
 //   将每次迭代 最优的方案记录到excel表格中
     public  void writeToExcel(List<Map<String, Object>> bestList, String number) throws Exception {
@@ -75,6 +72,7 @@ public class WriterToCSV {
             List<String> list = (List<String>) objectMap.get("serviceableStatue");
             content.addAll(list);
             topnumber++;
+            contentList.add(content);
         }
 
 
@@ -93,7 +91,9 @@ public class WriterToCSV {
             }
         }
         workbook.write(outputStream);
-
+        outputStream.close();
+        workbook.close();
+        inputStream.close();
     }
 
 

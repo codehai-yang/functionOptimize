@@ -7,7 +7,7 @@ public class ToPoTest {
     public static void main(String[] args) throws Exception {
 
 
-        File file = new File("data/DataCoopWithEB/1022.txt");
+        File file = new File("data/DataCoopWithEB/1114.txt");
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
         ToPoOptimize topoDemo = new ToPoOptimize();
         topoDemo.topoOptimize(jsonContent);

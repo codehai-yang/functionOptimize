@@ -3,75 +3,81 @@ package HarnessPackOpti.topoOptimize;
 import HarnessPackOpti.JsonToMap;
 import HarnessPackOpti.ProjectInfoOutPut.ProjectCircuitInfoOutput;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.apache.commons.collections4.map.LinkedMap;
+import org.apache.poi.ss.usermodel.*;
 
 import java.io.*;
 import java.nio.file.Files;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 //根据输入的csv文件，生成对应的txt文件
 public class ChangeTXTByCSV {
-    public static void main(String[] args) throws Exception {
-        File fileCsv = new File("data/DataCoopWithEB/data.csv");
+    public static   void main(String[] args) throws Exception {
+        Map<String, Map<String, Object>> map = new HashMap<>();
+        String filePath = "./data/DataCoopWithEB/topo/topo.xlsx";
+        FileInputStream inputStream = new FileInputStream(filePath);
+        Workbook workbook = WorkbookFactory.create(inputStream);
+        Sheet sheet = workbook.getSheetAt(0);
+
         List<String> titleList = new ArrayList<>();
-        List<String> simpleList = new ArrayList<>();
-        try {
-            FileInputStream fis = new FileInputStream(fileCsv);
-            InputStreamReader isr = new InputStreamReader(fis); // 指定GBK编码
-            BufferedReader br = new BufferedReader(isr);
-            String line;
-            int currentLine = 0;
-            int titleLine = 1; // 假设你想读取第3行
-            int targetLine = 3; // 假设你想读取第3行
-
-            while ((line = br.readLine()) != null) {
-                currentLine++;
-
-                if (currentLine == titleLine) {
-                    titleList = Arrays.asList(line.split(","));
-                }
-                if (currentLine == targetLine) {
-                    simpleList = Arrays.asList(line.split(","));
-                    break; // 如果已经读取到指定行，就跳出循环
-                }
-            }
-            br.close();
-            isr.close();
-            fis.close();
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-        if (simpleList.size()> titleList.size()){
-            simpleList = simpleList.subList(0, simpleList.size() - 1);
+        Row row = sheet.getRow(0);
+        for (int i = 5; i < row.getLastCellNum(); i++) {
+            titleList.add(getCellFormatValue(row.getCell(i)).toString());
         }
 
-//        修改txt文件内容
 
-
-        File file = new File("data/DataCoopWithEB/edgeChangeByCsv.txt");
-        String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
-        JsonToMap jsonToMap = new JsonToMap();
-        Map<String, Object> objectMap = jsonToMap.TransJsonToMap(jsonContent);
-        List<Map<String, Object>> mapList = (List<Map<String, Object>>) objectMap.get("edges");
-        for (Map<String, Object> map : mapList) {
-            String edgeName = map.get("edgeName").toString();
-            int number = titleList.indexOf(edgeName);
-            String s = simpleList.get(number);
-            map.put("topologyStatusCode", s);
-
+        List<String> contentList = new ArrayList<>();
+        Row contentRow = sheet.getRow(321);
+        for (int i = 5; i < contentRow.getLastCellNum(); i++) {
+            contentList.add(getCellFormatValue(contentRow.getCell(i)).toString());
         }
 
-        ObjectMapper objectMapper = new ObjectMapper();// 创建ObjectMapper实例
-        String json = objectMapper.writeValueAsString(objectMap);// 将Map转换为JSON字符串
 
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter(file))) {
-            writer.write(json.toString());
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+        inputStream.close();
+        workbook.close();
+        writeExcel(titleList,contentList);
 
     }
+    public  static   void writeExcel(   List<String> titleList, List<String> contentList) throws Exception {
+        File file = new File("data/DataCoopWithEB/topoOptimize.txt");
+        String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
+        JsonToMap jsonToMap = new JsonToMap();
+        Map<String, Object> mapFile = jsonToMap.TransJsonToMap(jsonContent);
+        List<Map<String, Object>> edges = (List<Map<String, Object>>) mapFile.get("edges");
+        for (Map<String, Object> edge : edges) {
+            String edgeName = edge.get("edgeName").toString();
+            int number=titleList.indexOf(edgeName);
+            String statue=contentList.get(number);
+            edge.put("topologyStatusCode", contentList.get(titleList.indexOf(edgeName)));
+        }
+        ObjectMapper objectMapper = new ObjectMapper();// 创建ObjectMapper实例
+        String json = objectMapper.writeValueAsString(mapFile);// 将Map转换为JSON字符串
+        BufferedWriter writer = new BufferedWriter(new FileWriter(file));
+        writer.write(json.toString());
+        writer.close();
+    }
+    private  static Object getCellFormatValue(Cell cell) {
+        Object cellvalue = "";
+        if (cell != null) {
+            switch (cell.getCellTypeEnum()) {
+                case NUMERIC:
+                    cellvalue = String.valueOf(cell.getNumericCellValue());
+                    break;
+                case FORMULA: {
+                    cellvalue = cell.getDateCellValue();
+                    break;
+                }
+                case STRING:
+                    cellvalue = cell.getRichStringCellValue().getString();
+                    break;
+                default:
+                    cellvalue = "";
+            }
+        } else {
+            cellvalue = "";
+        }
+        return cellvalue;
+    }
+
 
 }

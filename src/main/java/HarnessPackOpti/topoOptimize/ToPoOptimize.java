@@ -14,7 +14,7 @@ public class ToPoOptimize {
     //    随机变换样本数量
     public static Integer LessRandomSamleNumber = 100;
     //    top几的数量规定
-    public static final Integer TopNumber = 10;
+    public static final Integer TopNumber =20;
     //    每次迭代最优的成本
     public static Map<String, Double> BestCost = new HashMap<>();
     //    最优样本重复次数
@@ -27,11 +27,14 @@ public class ToPoOptimize {
     public static List<List<String>> WareHouse = new ArrayList<>();
     //   每次生成的样本数量
     public static Integer SimpleNumber = 100;
+    //    变异的次数
+    public static Integer VariationNumber = 1;
 
 
     public void topoOptimize(String jsonContent) throws Exception {
         WriterToCSV writerToCSV = new WriterToCSV();
         JsonToMap jsonToMap = new JsonToMap();
+        Random random = new Random();
         Map<String, Object> jsonMap = jsonToMap.TransJsonToMap(jsonContent);
         List<Map<String, Object>> edges = (List<Map<String, Object>>) jsonMap.get("edges");
         List<Map<String, String>> appPositions = (List<Map<String, String>>) jsonMap.get("appPositions");
@@ -44,12 +47,21 @@ public class ToPoOptimize {
         List<String> singleBSList = new ArrayList<>();
         List<String> singleBSCList = new ArrayList<>();
         List<String> normList = new ArrayList<>();
+        List<String> primeList = new ArrayList<>();
 //       穿腔的id
         List<String> wearId = new ArrayList<>();
 //        互斥的情况
         Map<String, Map<String, List<String>>> mutexMap = new HashMap<>();
+//        互斥团的情况
+        Map<String, List<String>> mutexGroupMap = new HashMap<>();
+
+//        多选一的情况
+        Map<String, Map<String, List<String>>> chooseOneMap = new HashMap<>();
+        long l = System.currentTimeMillis();
+        System.out.println("开始对txt进行一个分类");
         for (Map<String, Object> edge : edges) {
             normList.add(edge.get("id").toString());
+            primeList.add(edge.get("topologyStatusCode").toString());
 //            勾选的情况为 sc的时候 当作c扔到 fixedList中去
             Map<String, Object> map = (Map<String, Object>) edge.get("optimize");
 //            将穿腔的id添加到wearId中去
@@ -76,6 +88,42 @@ public class ToPoOptimize {
                     sonMap.put(mutexName, idList);
                     mutexMap.put(split[0], sonMap);
                 }
+//                考虑互斥是否存在组团的情况如果存在   记录下来
+                if (map.get("group") != null) {
+                    if (mutexGroupMap.containsKey(map.get("group").toString())) {
+                        mutexGroupMap.get(map.get("group").toString()).add(edge.get("id").toString());
+                    } else {
+                        List<String> list = new ArrayList<>();
+                        list.add(edge.get("id").toString());
+                        mutexGroupMap.put(map.get("group").toString(), list);
+                    }
+                }
+                continue;
+            }
+
+
+//            对多选的一个情况进行一个记录
+            if (map.get("chooseName") != null) {
+                String chooseName = map.get("chooseName").toString();
+                List<String> chooselist = new ArrayList<>();
+                if ((Boolean) map.get("B")) {
+                    chooselist.add("B");
+                }
+                if ((Boolean) map.get("S")) {
+                    chooselist.add("S");
+                }
+                if ((Boolean) map.get("C")) {
+                    chooselist.add("C");
+                }
+
+                if (chooseOneMap.containsKey(chooseName)) {
+                    chooseOneMap.get(chooseName).put(edge.get("id").toString(), chooselist);
+                } else {
+                    Map<String, List<String>> listMap = new HashMap<>();
+                    listMap.put(edge.get("id").toString(), chooselist);
+                    chooseOneMap.put(chooseName, listMap);
+                }
+                continue;
             }
 
 
@@ -131,7 +179,7 @@ public class ToPoOptimize {
             }
 
 //            当前为bs的的
-            if ((Boolean) map.get("B") == false && (Boolean) map.get("S") == true && (Boolean) map.get("C") == true) {
+            if ((Boolean) map.get("B") == true && (Boolean) map.get("S") == true && (Boolean) map.get("C") == false) {
                 if (map.get("group") == null) {
                     singleBSList.add(edge.get("id").toString());
                 }
@@ -144,10 +192,10 @@ public class ToPoOptimize {
                 }
                 continue;
             }
-//            当前为bs的的
-            if ((Boolean) map.get("B") == true && (Boolean) map.get("S") == true && (Boolean) map.get("C") == false) {
+//            当前为bc的的
+            if ((Boolean) map.get("B") == true && (Boolean) map.get("S") == false && (Boolean) map.get("C") == true) {
                 if (map.get("group") == null) {
-                    singleSCList.add(edge.get("id").toString());
+                    singleBCList.add(edge.get("id").toString());
                 }
                 continue;
             }
@@ -165,12 +213,30 @@ public class ToPoOptimize {
             }
 
         }
+//        对两个组团进行一个处理
+        Set<String> mutexGroupKey = mutexGroupMap.keySet();
+        for (String s : mutexGroupKey) {
+            if (togetherBCMap.containsKey(s)) {
+                mutexGroupMap.get(s).addAll(togetherBCMap.get(s));
+                togetherBCMap.remove(s);
+            }
+        }
+
 
         //        将统一的map格式改为list
         List<List<String>> togetherBCList = new ArrayList<>();
         for (String key : togetherBCMap.keySet()) {
             togetherBCList.add(togetherBCMap.get(key));
         }
+        List<List<String>> mutexGroupList = new ArrayList<>();
+        for (String key : mutexGroupMap.keySet()) {
+            mutexGroupList.add(mutexGroupMap.get(key));
+        }
+        List<Map<String, List<String>>> chooseOneList = new ArrayList<>();
+        for (String key : chooseOneMap.keySet()) {
+            chooseOneList.add(chooseOneMap.get(key));
+        }
+
 
         //       找出那些符合变B的情况
         List<String> conformList = new ArrayList<>();
@@ -216,9 +282,12 @@ public class ToPoOptimize {
 //        从第一个B开始循环    selectNumberB 选取的B的数量
         int selectNumberB = 1;
 //        每个B对应的的平均闭环数量
+        System.out.println("结束分类以及初始方案检查，所用时间：" + (System.currentTimeMillis() - l));
+        l = System.currentTimeMillis();
+        System.out.println("开始计算不同B闭环的平均值");
         Map<Integer, Double> averageNumberB = new HashMap<>();
+
         while (true) {
-            System.out.println(selectNumberB + "----------------------------------------------------");
 //            是否结束当前循环
             Boolean breakLoop = false;
 //            闭环总数
@@ -242,6 +311,36 @@ public class ToPoOptimize {
                     }
                     needCahngeId.addAll(changeId);
                 }
+
+                //                对存在互斥的情况进行一个随机取样
+                Set<String> mutexKey = mutexMap.keySet();
+                for (String s : mutexKey) {
+                    Map<String, List<String>> mutexDetail = mutexMap.get(s);
+                    int randomNumber = random.nextInt(2);
+                    int cycleNumber = 0;
+                    Set<String> set = mutexDetail.keySet();
+                    for (String key : set) {
+                        if (randomNumber == cycleNumber) {
+                            List<String> list1 = mutexDetail.get(key);
+                            for (String s1 : list1) {
+//                            是否存在存在组团的情况
+                                Boolean flag = false;
+                                for (List<String> strings : mutexGroupList) {
+                                    if (strings.contains(s1)) {
+                                        needCahngeId.addAll(strings);
+                                        flag = true;
+                                    }
+                                }
+                                if (!flag) {
+                                    needCahngeId.add(s1);
+                                }
+                            }
+                        }
+                        cycleNumber++;
+                    }
+                }
+
+
 //                检查是否符合用电器周围是否存在分支  以及所有回路是否导通的要求
                 List<String> changeList = initialScheme.stream().collect(Collectors.toList());
                 List<Map<String, Object>> coppysonedges = edges.stream().collect(Collectors.toList());
@@ -253,6 +352,39 @@ public class ToPoOptimize {
                     int i = normList.indexOf(s);
                     changeList.set(i, "S");
                 }
+
+
+                List<Map<String, String>> chooseResultList = new ArrayList<>();
+//                对三选一的情况进行一个生成
+                for (Map<String, List<String>> listMap : chooseOneList) {
+                    Set<String> set = listMap.keySet();
+                    while (true) {
+                        int numberC = 0;
+                        Map<String, String> chooseResult = new HashMap<>();
+                        for (String s : set) {
+                            List<String> list1 = listMap.get(s);
+                            String edgeStatue = list1.get(random.nextInt(list1.size()));
+                            chooseResult.put(s, edgeStatue);
+                            if (edgeStatue.equals("C")) {
+                                numberC++;
+                            }
+                        }
+                        if (numberC < 2) {
+                            chooseResultList.add(chooseResult);
+                            break;
+                        }
+
+                    }
+                }
+
+                for (Map<String, String> chooseResult : chooseResultList) {
+                    Set<String> set = chooseResult.keySet();
+                    for (String s : set) {
+                        int number = normList.indexOf(s);
+                        changeList.set(number, chooseResult.get(s));
+                    }
+                }
+
                 for (Map<String, Object> coppyedge : coppysonedges) {
                     String id = (String) coppyedge.get("id");
                     int number = normList.indexOf(id);
@@ -264,7 +396,6 @@ public class ToPoOptimize {
                 if (sonSate) {
                     List<List<String>> lists = recognizeLoopNew(coppysonedges);
                     simpleSuccess++;
-                    System.out.println(simpleSuccess + "--------" + lists.size() + "---------" + simpleFail);
                     loopTotal = loopTotal + lists.size();
                 } else {
                     simpleFail++;
@@ -291,7 +422,7 @@ public class ToPoOptimize {
             selectNumberB++;
         }
 
-        //        对当前的平均数做一个排序找到第一个闭合平均值小于6的B的数量
+//                对当前的平均数做一个排序找到第一个闭合平均值小于6的B的数量
         List<Map.Entry<Integer, Double>> list = new ArrayList<>(averageNumberB.entrySet());
         Collections.sort(list, new Comparator<Map.Entry<Integer, Double>>() {
             @Override
@@ -308,52 +439,80 @@ public class ToPoOptimize {
         }
         if (list.size() > 0) {
             maxLoopNumber = list.get(list.size() - 1).getKey();
-        }
+//        }
+            System.out.println("结束计算不同B闭环的平均值，所用时间：" + (System.currentTimeMillis() - l));
+            l = System.currentTimeMillis();
+            System.out.println("开始生成初代样本");
 //        接下来就是根据上面找到的key进行一个样本的创建
-        List<List<String>> simpleList = initialOptimize(minLoopNumber, maxLoopNumber, initialScheme, togetherBCList, conformList, normList, onlyNameS, edges, appPositions, eleclection, mutexMap);
-
-//      对初始的方案进行整车信息计算   然后整理出每一个分支所需要的打断代价
-//        breakCostMap  每个分支的打断代价
-
-        List<Map<String, Object>> findBest = changeAndFindBest(simpleList, edges, normList, wearId, canChangeS, jsonMap);
+            List<List<String>> simpleList = initialOptimize(minLoopNumber, maxLoopNumber, initialScheme, togetherBCList, conformList, normList, onlyNameS, edges, appPositions, eleclection, mutexMap, mutexGroupList, chooseOneList);
+            System.out.println("生成初代样本结束，所用时间" + (System.currentTimeMillis() - l));
+            //        将生成的方案存放到仓库当中去
+            WareHouse.addAll(simpleList);
+//       找出初始样本的的最优值
+            System.out.println("找出初代样本的最优值");
+            l = System.currentTimeMillis();
+            List<Map<String, Object>> findBest = changeAndFindBest(simpleList, edges, normList, wearId, canChangeS, jsonMap, singleBSList);
 //        将结果记录到excel中去
-        writerToCSV.writeToExcel(findBest, "初始样本");
-        int hybridizationNumber = 1;
+            writerToCSV.writeToExcel(findBest, "初始样本");
+
+            System.out.println("初代样本的最优值寻找完成，并记录到excel中，所用时间：" + (System.currentTimeMillis() - l));
+            int hybridizationNumber = 1;
 //       对初始方案进行进行一个记录  并且开启迭代
-        while (true) {
+            System.out.println("开始进行迭代");
+            while (true) {
+                System.out.println(hybridizationNumber + "代迭代开始");
+                long startTime = System.currentTimeMillis();
 //            只有当迭代的结果top1都是同一个值的时候    才结束迭代
-            List<Map<String, Object>> hybridization = hybridization(findBest, onlyNameS, normList, conformList, togetherBCList, canChangeS, edges, appPositions, eleclection, mutexMap, minLoopNumber, maxLoopNumber, initialScheme, wearId, jsonMap);
-            writerToCSV.writeToExcel(hybridization, Integer.toString(hybridizationNumber));
-            if (hybridizationNumber == 1) {
-                double costTotal = Double.parseDouble(((Map<String, Object>) hybridization.get(0).get("成本")).get("总成本").toString());
-                double costLenth = Double.parseDouble(((Map<String, Object>) hybridization.get(0).get("成本")).get("总长度").toString());
-                double costWeight = Double.parseDouble(((Map<String, Object>) hybridization.get(0).get("成本")).get("总重量").toString());
-                BestCost.put("总成本", costTotal);
-                BestCost.put("总长度", costLenth);
-                BestCost.put("总重量", costWeight);
-            } else {
-                double costTotal = Double.parseDouble(((Map<String, Object>) hybridization.get(0).get("成本")).get("总成本").toString());
-                double costLenth = Double.parseDouble(((Map<String, Object>) hybridization.get(0).get("成本")).get("总长度").toString());
-                double costWeight = Double.parseDouble(((Map<String, Object>) hybridization.get(0).get("成本")).get("总重量").toString());
-//            当前最优解中的长度判断当前的成本、长度、重量是都一样
-                if (Math.abs(BestCost.get("总成本") - costTotal) < 0.000001
-                        && Math.abs(BestCost.get("总长度") - costLenth) < 0.000001
-                        && Math.abs(BestCost.get("总重量") - costWeight) < 0.000001) {
-                    BestRepetitionNumber = BestRepetitionNumber + 1;
-                } else {
-                    BestRepetitionNumber = 0;
+                findBest = hybridization(findBest, onlyNameS, normList, conformList, togetherBCList, canChangeS, edges, appPositions, eleclection, mutexMap, minLoopNumber, maxLoopNumber, initialScheme, wearId, jsonMap, singleBSList,   chooseOneList);
+
+                writerToCSV.writeToExcel(findBest, Integer.toString(hybridizationNumber));
+                System.out.println("第" + hybridizationNumber + "代迭代结束，耗时：" + (System.currentTimeMillis() - startTime));
+                if (hybridizationNumber == 1) {
+                    double costTotal = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总成本").toString());
+                    double costLenth = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总长度").toString());
+                    double costWeight = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总重量").toString());
                     BestCost.put("总成本", costTotal);
                     BestCost.put("总长度", costLenth);
                     BestCost.put("总重量", costWeight);
+                } else {
+                    double costTotal = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总成本").toString());
+                    double costLenth = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总长度").toString());
+                    double costWeight = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总重量").toString());
+//            当前最优解中的长度判断当前的成本、长度、重量是都一样
+                    if (Math.abs(BestCost.get("总成本") - costTotal) < 0.000001
+                            && Math.abs(BestCost.get("总长度") - costLenth) < 0.000001
+                            && Math.abs(BestCost.get("总重量") - costWeight) < 0.000001) {
+                        BestRepetitionNumber = BestRepetitionNumber + 1;
+                    } else {
+                        BestRepetitionNumber = 0;
+                        BestCost.put("总成本", costTotal);
+                        BestCost.put("总长度", costLenth);
+                        BestCost.put("总重量", costWeight);
+                    }
                 }
+                if (BestRepetitionNumber == IterationRestrictNumber) {
+                    break;
+                }
+                hybridizationNumber++;
             }
-            if (BestRepetitionNumber == IterationRestrictNumber) {
-                break;
+
+            ProjectCircuitInfoOutput projectCircuitInfoOutput = new ProjectCircuitInfoOutput();
+
+
+            List<Map<String, Object>> resultList = new ArrayList<>();
+            ObjectMapper objectMapper = new ObjectMapper();// 创建ObjectMapper实例
+
+            for (Map<String, Object> objectMap : findBest) {
+                Map<String, Object> resultMap = new HashMap<>();
+                List<Map<String, Object>> mapList = (List<Map<String, Object>>) objectMap.get("serviceableEdges");
+                jsonMap.put("edges", mapList);
+                String s = projectCircuitInfoOutput.projectCircuitInfoOutput(objectMapper.writeValueAsString(jsonMap));
+                resultMap.put("整车信息", jsonMap);
+                resultMap.put("计算结果", jsonToMap.TransJsonToMap(s));
+                resultList.add(resultMap);
             }
-            hybridizationNumber++;
         }
     }
-
 
     /**
      * @Description 根据给定的top10进行一个不断的迭代
@@ -388,8 +547,11 @@ public class ToPoOptimize {
                                                    int minLoopNumber, int maxLoopNumber,
                                                    List<String> initialScheme,
                                                    List<String> wearId,
-                                                   Map<String, Object> jsonMap) throws Exception {
+                                                   Map<String, Object> jsonMap,
+                                                   List<String> singleBSList,
+                                                   List<Map<String, List<String>>> chooseOneList) throws Exception {
         List<List<String>> simple = new ArrayList<>();
+        Random random = new Random();
 //        首先将给定的top10的方案进行一个还原   将里面符合要求的S改为C
         List<List<String>> topTenList = new ArrayList<>();
         for (Map<String, Object> objectMap : findBest) {
@@ -408,35 +570,11 @@ public class ToPoOptimize {
 
 //        将之前的top10的方案也添加到新的容器里面
         simple.addAll(topTenList);
-
-
-//        对top10进行一个变异  重复三次
         List<List<String>> changebTOc = new ArrayList<>(topTenList);
         List<List<String>> changecTOb = new ArrayList<>(topTenList);
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < VariationNumber; i++) {
             List<List<String>> bTOc = new ArrayList<>();
             List<List<String>> cTOb = new ArrayList<>();
-//            将C改成B
-            for (List<String> list : changecTOb) {
-                for (int j = 0; j < list.size(); j++) {
-                    if (conformList.contains(normList.get(j)) && list.get(j).equals("C")) {
-//                            检查当前id是都是组团的的    如果是  就一起改变
-                        List<String> changeId = new ArrayList<>();
-                        changeId.add(normList.get(j));
-                        for (List<String> strings : togetherBCList) {
-                            if (strings.contains(normList.get(j))) {
-                                changeId = strings;
-                            }
-                        }
-                        List<String> copyList = list.stream().collect(Collectors.toList());
-                        for (String s : changeId) {
-                            int index = normList.indexOf(s);
-                            copyList.set(index, "B");
-                        }
-                        cTOb.add(copyList);
-                    }
-                }
-            }
 //            将B改成C
             for (List<String> list : changebTOc) {
                 for (int j = 0; j < list.size(); j++) {
@@ -454,49 +592,175 @@ public class ToPoOptimize {
                             int index = normList.indexOf(s);
                             copyList.set(index, "C");
                         }
+                        if (!containsList(copyList, bTOc) && !containsList(copyList, changebTOc)) {
+                            bTOc.add(copyList);
+                        }
                         bTOc.add(copyList);
                     }
                 }
             }
+//            将C改成B
+            for (List<String> list : changecTOb) {
+                for (int j = 0; j < list.size(); j++) {
+                    if (conformList.contains(normList.get(j)) && list.get(j).equals("C")) {
+//                            检查当前id是都是组团的的    如果是  就一起改变
+                        List<String> changeId = new ArrayList<>();
+                        changeId.add(normList.get(j));
+                        for (List<String> strings : togetherBCList) {
+                            if (strings.contains(normList.get(j))) {
+                                changeId = strings;
+                            }
+                        }
+                        List<String> copyList = list.stream().collect(Collectors.toList());
+                        for (String s : changeId) {
+                            int index = normList.indexOf(s);
+                            copyList.set(index, "B");
+                        }
+                        if (!containsList(copyList, cTOb) && !containsList(copyList, changecTOb)) {
+                            cTOb.add(copyList);
+                        }
 
+                    }
+                }
+            }
             changebTOc.addAll(bTOc);
             changecTOb.addAll(cTOb);
-
         }
+//        在第一次变异完成后的结果里面面每一个方案在进行一次随机变异
+        List<List<String>> twochangebTOc = new ArrayList<>();
+        List<List<String>> twochangecTOb = new ArrayList<>();
+        for (List<String> list : changebTOc) {
+//            找出可以随机变异的id
+            List<String> changeId = new ArrayList<>();
+            for (int i = 0; i < list.size(); i++) {
+                if (conformList.contains(normList.get(i)) && list.get(i).equals("B")) {
+                    String id = normList.get(i);
+                    changeId.add(id);
+                }
+            }
+//            随机挑选一个B改为C
+            if (changeId.size() > 0) {
+                int randomIndex = random.nextInt(changeId.size());
+                String randomId = changeId.get(randomIndex);
+                List<String> changeList = new ArrayList<>();
+                changeList.add(randomId);
+//                考虑我所选的这个是否是组团的情况
+                for (List<String> strings : togetherBCList) {
+                    if (strings.contains(randomId)) {
+                        changeList = strings;
+                    }
+                }
+
+                List<String> copyList = list.stream().collect(Collectors.toList());
+                for (String s : changeList) {
+                    copyList.set(normList.indexOf(s), "C");
+                }
+
+                twochangebTOc.add(copyList);
+            }
+        }
+
+        for (List<String> list : changecTOb) {
+            //            找出可以随机变异的id
+            List<String> changeId = new ArrayList<>();
+            for (int i = 0; i < list.size(); i++) {
+                if (conformList.contains(normList.get(i)) && list.get(i).equals("C")) {
+                    String id = normList.get(i);
+                    changeId.add(id);
+                }
+            }
+            if (changeId.size() > 0) {
+                int randomIndex = random.nextInt(changeId.size());
+                String randomId = changeId.get(randomIndex);
+                List<String> changeList = new ArrayList<>();
+                changeList.add(randomId);
+                for (List<String> strings : togetherBCList) {
+                    if (strings.contains(randomId)) {
+                        changeList = strings;
+                    }
+                }
+                List<String> copyList = list.stream().collect(Collectors.toList());
+                for (String s : changeList) {
+                    copyList.set(normList.indexOf(s), "B");
+                }
+            }
+        }
+
+        for (List<String> list : twochangecTOb) {
+            if (!containsList(list, changecTOb)) {
+                changecTOb.add(list);
+            }
+        }
+        for (List<String> list : twochangebTOc) {
+            if (!containsList(list, changebTOc)) {
+                changebTOc.add(list);
+            }
+        }
+
 
 //        变异的样本进行一个检查   如果不存在仓库或者容器当中  添加到容器当中
         for (List<String> list : changebTOc) {
             if (!containsList(list, WareHouse) && !containsList(list, simple)) {
-                simple.add(list);
+
+                List<Map<String, Object>> coppysonedges = edges.stream().collect(Collectors.toList());
+                for (Map<String, Object> coppyedge : coppysonedges) {
+                    String id = (String) coppyedge.get("id");
+                    int number = normList.indexOf(id);
+                    String s = list.get(number);
+                    coppyedge.put("topologyStatusCode", s);
+                }
+                Boolean sonSate = checkFirstOption(normList, list, coppysonedges, appPositions, eleclection, mutexMap,chooseOneList);
+                if (sonSate) {
+                    simple.add(list);
+                }
             }
         }
         for (List<String> list : changecTOb) {
             if (!containsList(list, WareHouse) && !containsList(list, simple)) {
-                simple.add(list);
-            }
-        }
 
-
-
-        int filledNumber = 0;
-//      然后随机生成一定数量的样本  直到 simple的数量大于等SimpleNumber时结束补充
-        while (simple.size() > SimpleNumber) {
-            List<List<String>> lists = initialOptimize(minLoopNumber, maxLoopNumber, initialScheme, togetherBCList, conformList, normList, onlyNameS, edges, appPositions, eleclection, mutexMap);
-            for (List<String> list : lists) {
-                if (!containsList(list, simple)) {
+                List<Map<String, Object>> coppysonedges = edges.stream().collect(Collectors.toList());
+                for (Map<String, Object> coppyedge : coppysonedges) {
+                    String id = (String) coppyedge.get("id");
+                    int number = normList.indexOf(id);
+                    String s = list.get(number);
+                    coppyedge.put("topologyStatusCode", s);
+                }
+                Boolean sonSate = checkFirstOption(normList, list, coppysonedges, appPositions, eleclection, mutexMap,chooseOneList);
+                if (sonSate) {
                     simple.add(list);
                 }
             }
+        }
 
-            if (filledNumber > AutoComplete) {
-                break;
+
+//        将simple添加到仓库里面
+        for (List<String> list : simple) {
+            if (!containsList(list, topTenList)) {
+                WareHouse.add(list);
             }
-            filledNumber++;
-
         }
 //        接下来就是对simple 进行一个分支闭环的检查
-        List<Map<String, Object>> mapList = changeAndFindBest(simple, edges, normList, wearId, canChangeS, jsonMap);
+        List<Map<String, Object>> mapList = changeAndFindBest(simple, edges, normList, wearId, canChangeS, jsonMap, singleBSList);
         return mapList;
+    }
+
+
+    /**
+     * @Description: 根据传入的分支打断状况  返回一条新的分支详情
+     * @input: edgeStatue  分支打断状况
+     * @input: edgeDetails   分支模板
+     * @input: normList   分支的id编号
+     * @inputExample:
+     * @Return:
+     */
+    public List<Map<String, Object>> createNewEdges(List<String> edgeStatue, List<Map<String, Object>> edgeDetails, List<String> normList) {
+        List<Map<String, Object>> newEdges = edgeDetails.stream().collect(Collectors.toList());
+        for (Map<String, Object> newEdge : newEdges) {
+            String id = (String) newEdge.get("id");
+            int number = normList.indexOf(id);
+            newEdge.put("topologyStatusCode", edgeStatue.get(number));
+        }
+        return newEdges;
     }
 
 
@@ -515,23 +779,29 @@ public class ToPoOptimize {
                                                        List<String> normList,
                                                        List<String> wearId,
                                                        List<String> canChangeS,
-                                                       Map<String, Object> jsonMap) throws Exception {
+                                                       Map<String, Object> jsonMap,
+                                                       List<String> singleBSList) throws Exception {
+
+
+        System.out.println("一共需要计算方案：" + simpleList.size());
         JsonToMap jsonToMap = new JsonToMap();
         ProjectCircuitInfoOutput projectCircuitInfoOutput = new ProjectCircuitInfoOutput();
         ObjectMapper mapper = new ObjectMapper();
         //       serviceableMap  有用的分支打断情况
-        List<Map<String, Object>> serviceableList = new ArrayList<>();
+        List<List<String>> serviceableList = new ArrayList<>();
+
 //       检查生成的方案是否存在穿腔如果存在 将对应的闭环中   将打断成本最小的分支情况进行一个替换
         for (List<String> strings : simpleList) {
             List<String> serviceableStatue = strings.stream().collect(Collectors.toList());
-            List<Map<String, Object>> serviceableEdge = edges.stream().collect(Collectors.toList());
-
-            for (Map<String, Object> coppyedge : serviceableEdge) {
-                String id = (String) coppyedge.get("id");
-                coppyedge.put("topologyStatusCode", serviceableStatue.get(normList.indexOf(id)));
+            for (int i = 0; i < serviceableStatue.size(); i++) {
+                if (serviceableStatue.get(i).equals("C") && singleBSList.contains(normList.get(i))) {
+                    serviceableStatue.set(i, "S");
+                }
             }
 
+            List<Map<String, Object>> serviceableEdge = createNewEdges(serviceableStatue, edges, normList);
             jsonMap.put("edges", serviceableEdge);
+
 
             Map<String, Double> breakCostMap = new HashMap<>();
             String projectCircuitInfoOutputRsult = projectCircuitInfoOutput.projectCircuitInfoOutput(mapper.writeValueAsString(jsonMap));
@@ -542,16 +812,10 @@ public class ToPoOptimize {
                 Map<String, Object> edgeDetail = (Map<String, Object>) edgeMap.get("circuitInfoIntergation");
                 breakCostMap.put(s, Double.parseDouble(edgeDetail.get("分支打断代价") != null ? edgeDetail.get("分支打断代价").toString() : "0"));
             }
-
-
 //            对当前的情况进行一个检查   当存在闭环的状况 将当中最打断成本最小的进行打S   直到没有闭环的时候跳出循环
 
             while (true) {
-//                根据提供的分支打断情况   对分支进行一个修改
-                for (Map<String, Object> coppyedge : serviceableEdge) {
-                    String id = (String) coppyedge.get("id");
-                    coppyedge.put("topologyStatusCode", serviceableStatue.get(normList.indexOf(id)));
-                }
+                serviceableEdge = createNewEdges(serviceableStatue, edges, normList);
                 List<List<String>> recognizeLoopList = recognizeLoopNew(serviceableEdge);
 
 //             每一个闭环中存在一个穿腔的分支的    整组成整个闭环的分支进行记录
@@ -576,21 +840,21 @@ public class ToPoOptimize {
                             break;
                         }
                     }
+                    int number = normList.indexOf(minCostKey);
                     serviceableStatue.set(normList.indexOf(minCostKey), "S");
                 } else {
-                    Map<String, Object> serviceableMap = new HashMap<>();
-                    serviceableMap.put("serviceableStatue", serviceableStatue);
-                    serviceableMap.put("serviceableEdge", serviceableEdge);
-                    serviceableList.add(serviceableMap);
+                    serviceableList.add(serviceableStatue);
                     break;
                 }
             }
         }
 
-        long l = System.currentTimeMillis();
+        List<Map<String, Object>> resultList = new ArrayList<>();
         //    serviceableList  存储的是 符合要求的分支打断状况的集合  对每一个方案进行计算   斌变更且找出当中的top10
-        for (Map<String, Object> map : serviceableList) {
-            jsonMap.put("edges", map.get("serviceableEdge"));
+        for (List<String> list : serviceableList) {
+            Map<String, Object> map = new HashMap<>();
+            List<Map<String, Object>> serviceableEdge = createNewEdges(list, edges, normList);
+            jsonMap.put("edges", serviceableEdge);
             ObjectMapper objectMapper = new ObjectMapper();
             String json = objectMapper.writeValueAsString(jsonMap);
             String result = projectCircuitInfoOutput.projectCircuitInfoOutput(json);
@@ -601,9 +865,11 @@ public class ToPoOptimize {
             costResultData.put("总长度", projectCircuitInfo.get("回路总长度"));
             costResultData.put("总重量", projectCircuitInfo.get("回路总重量"));
             map.put("成本", costResultData);
+            map.put("serviceableEdges", serviceableEdge);
+            map.put("serviceableStatue", list);
+            resultList.add(map);
         }
-        List<Map<String, Object>> topBeat = findBest(serviceableList, "成本");
-        System.out.println("时间：" + (System.currentTimeMillis() - l));
+        List<Map<String, Object>> topBeat = findBest(resultList, "成本");
         return topBeat;
     }
 
@@ -631,11 +897,16 @@ public class ToPoOptimize {
                                               List<Map<String, Object>> edges,
                                               List<Map<String, String>> appPositions,
                                               Map<String, String> eleclection,
-                                              Map<String, Map<String, List<String>>> mutexMap) {
+                                              Map<String, Map<String, List<String>>> mutexMap,
+                                              List<List<String>> mutexGroupList,
+                                              List<Map<String, List<String>>> chooseOneList) {
         List<List<String>> resultList = new ArrayList<>();
+        Random random = new Random();
+        int totalNumber = 0;
 //        最少生成随机方案数量  不然一直循环
         while (resultList.size() < LessRandomSamleNumber) {
             for (int i = minLoopNumber; i <= maxLoopNumber; i++) {
+                totalNumber++;
 //                 在符合要求的范围内选定量的数量
                 List<String> list = selectId(conformList, i);
 //                needCahngeId  选取的点当中可能存在组团的情况，
@@ -650,9 +921,35 @@ public class ToPoOptimize {
                     }
                     needCahngeId.addAll(changeId);
                 }
+//                对存在互斥的情况进行一个随机取样
+                Set<String> mutexKey = mutexMap.keySet();
+                for (String s : mutexKey) {
+                    Map<String, List<String>> mutexDetail = mutexMap.get(s);
+                    int randomNumber = random.nextInt(2);
+                    int cycleNumber = 0;
+                    Set<String> set = mutexDetail.keySet();
+                    for (String key : set) {
+                        if (randomNumber == cycleNumber) {
+                            List<String> list1 = mutexDetail.get(key);
+                            for (String s1 : list1) {
+//                            是否存在存在组团的情况
+                                Boolean flag = false;
+                                for (List<String> strings : mutexGroupList) {
+                                    if (strings.contains(s1)) {
+                                        needCahngeId.addAll(strings);
+                                        flag = true;
+                                    }
+                                }
+                                if (!flag) {
+                                    needCahngeId.add(s1);
+                                }
+                            }
+                        }
+                        cycleNumber++;
+                    }
+                }
 //                检查当前生成的方案是否符合要求
                 List<String> changeList = initialScheme.stream().collect(Collectors.toList());
-                List<Map<String, Object>> coppysonedges = edges.stream().collect(Collectors.toList());
                 for (String s : needCahngeId) {
                     int number = normList.indexOf(s);
                     changeList.set(number, "B");
@@ -661,13 +958,44 @@ public class ToPoOptimize {
                     int number = normList.indexOf(s);
                     changeList.set(number, "S");
                 }
-                for (Map<String, Object> coppyedge : coppysonedges) {
-                    String id = (String) coppyedge.get("id");
-                    int number = normList.indexOf(id);
-                    String s = changeList.get(number);
-                    coppyedge.put("topologyStatusCode", s);
+
+
+                List< Map<String, String>> chooseResultList=new ArrayList<>();
+//                对三选一的情况进行一个生成
+                for (Map<String, List<String>> listMap : chooseOneList) {
+                    Set<String> set = listMap.keySet();
+                    while (true) {
+                        int numberC = 0;
+                        Map<String, String> chooseResult = new HashMap<>();
+                        for (String s : set) {
+                            List<String> list1 = listMap.get(s);
+                            String edgeStatue = list1.get(random.nextInt(list1.size()));
+                            chooseResult.put(s, edgeStatue);
+                            if (edgeStatue.equals("C")) {
+                                numberC++;
+                            }
+                        }
+                        if (numberC < 2) {
+                            chooseResultList.add(chooseResult);
+                            break;
+                        }
+
+                    }
                 }
-                Boolean sonSate = checkFirstOption(normList, changeList, coppysonedges, appPositions, eleclection, mutexMap);
+
+                for (Map<String, String> chooseResult : chooseResultList) {
+                    Set<String> set = chooseResult.keySet();
+                    for (String s : set) {
+                        int number = normList.indexOf(s);
+                        changeList.set(number, chooseResult.get(s));
+                    }
+                }
+
+
+
+
+                List<Map<String, Object>> coppysonedges = createNewEdges(changeList, edges, normList);
+                Boolean sonSate = checkFirstOption(normList, changeList, coppysonedges, appPositions, eleclection, mutexMap, chooseOneList);
 //               判断生成的list  是否在仓库里界面    再判断是否在resultList集合里面
                 if (sonSate) {
                     if (!containsList(changeList, WareHouse)) {
@@ -676,9 +1004,9 @@ public class ToPoOptimize {
                         }
                     }
                 }
-
             }
         }
+        System.out.println("初始化方案数量：" + totalNumber);
         return resultList;
     }
 
@@ -761,7 +1089,6 @@ public class ToPoOptimize {
                 recognizeLoop.add(findPathLoop(allPoint, shortestPathBetweenTwoPoint, edges));
             }
         }
-
         return recognizeLoop;
 
     }
@@ -822,31 +1149,75 @@ public class ToPoOptimize {
      * @Return:
      */
     public Boolean checkFirstOption(List<String> normList, List<String> changeList, List<Map<String, Object>> edges, List<Map<String, String>> appPositions, Map<String, String> eleclection,
-                                    Map<String, Map<String, List<String>>> mutexMap) {
+                                    Map<String, Map<String, List<String>>> mutexMap, List<Map<String, List<String>>> chooseOneList) {
+
+
+//        对多选一的情况进行一个检查   首先检查分支状态是否符合要求   其次再检查C的数量
+        for (Map<String, List<String>> map : chooseOneList) {
+            int numberC=0;
+            Set<String> set = map.keySet();
+            for (String s : set) {
+                int i = normList.indexOf(s);
+                String s1 = changeList.get(i);
+                List<String> list = map.get(s);
+                if (!list.contains(s1)){
+                    return false;
+                }
+                if (s1.equals("C")){
+                    numberC++;
+                }
+
+            }
+            if (numberC>1){
+                return false;
+            }
+        }
+
+
 
 
         //       对互斥的情况进行一个检查
-//        Set<String> mutexName = mutexMap.keySet();
-//        for (String s : mutexName) {
-//            Map<String, List<String>> listMap = mutexMap.get(s);
-//            Set<String> sonset = listMap.keySet();
-//            for (String edgeId : sonset) {
-//                List<String> list = listMap.get(edgeId);
-//                if (changeList.get(normList.indexOf(list.get(0))).equals("B")) {
-//                    for (String topologyStatusCode : list) {
-//                        if (!topologyStatusCode.equals("B")) {
-//                            return false;
-//                        }
-//                    }
-//                } else {
-//                    for (String topologyStatusCode : list) {
-//                        if (!(topologyStatusCode.equals("C") || topologyStatusCode.equals("S"))) {
-//                            return false;
-//                        }
-//                    }
-//                }
-//            }
-//        }
+        Set<String> mutexName = mutexMap.keySet();
+        for (String s : mutexName) {
+            Map<String, List<String>> listMap = mutexMap.get(s);
+            Set<String> sonset = listMap.keySet();
+            int cycleNumber = 1;
+            String statue = null;
+            for (String edgeId : sonset) {
+                List<String> list = listMap.get(edgeId);
+                if (cycleNumber == 1) {
+                    statue = changeList.get(normList.indexOf(list.get(0)));
+                    if (statue.equals("B")) {
+                        for (String topologyStatusCode : list) {
+                            if (!changeList.get(normList.indexOf(topologyStatusCode)).equals("B")) {
+                                return false;
+                            }
+                        }
+                    } else {
+                        for (String topologyStatusCode : list) {
+                            if (!(changeList.get(normList.indexOf(topologyStatusCode)).equals("C") || changeList.get(normList.indexOf(topologyStatusCode)).equals("S"))) {
+                                return false;
+                            }
+                        }
+                    }
+                } else {
+                    if (statue.equals("B")) {
+                        for (String topologyStatusCode : list) {
+                            if (!(changeList.get(normList.indexOf(topologyStatusCode)).equals("C") || changeList.get(normList.indexOf(topologyStatusCode)).equals("S"))) {
+                                return false;
+                            }
+                        }
+                    } else {
+                        for (String topologyStatusCode : list) {
+                            if (!changeList.get(normList.indexOf(topologyStatusCode)).equals("B")) {
+                                return false;
+                            }
+                        }
+                    }
+                }
+                cycleNumber++;
+            }
+        }
 
 
         List<String> strPointNameList = new ArrayList<>();

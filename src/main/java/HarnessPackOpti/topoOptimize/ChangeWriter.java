@@ -37,6 +37,7 @@ public class ChangeWriter {
             Object groupName = getCellFormatValue(row.getCell(5));
             Object mutexName = getCellFormatValue(row.getCell(6));
             Object wearName = getCellFormatValue(row.getCell(7));
+            Object chooseName = getCellFormatValue(row.getCell(8));
             Map<String, Object> content = new HashMap<>();
             content.put("B", nameB.toString().length() > 0 ? true : false);
             content.put("S", nameS.toString().length() > 0 ? true : false);
@@ -44,6 +45,7 @@ public class ChangeWriter {
             content.put("group", groupName.toString().length() > 0 ? groupName : null);
             content.put("mutexName", mutexName.toString().length() > 0 ? mutexName : null);
             content.put("wearName", wearName.toString().length() > 0 ? true : false);
+            content.put("chooseName", chooseName.toString().length() > 0 ? chooseName : null);
             contentMap.put(startName.toString()+"-"+ endName.toString(), content);
         }
         inputStream.close();
@@ -52,7 +54,7 @@ public class ChangeWriter {
 
     }
         public static  void writeExcel( Map<String, Map<String, Object>> contentMap) throws Exception {
-            File file = new File("data/DataCoopWithEB/1022.txt");
+            File file = new File("data/DataCoopWithEB/1114.txt");
             String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
             JsonToMap jsonToMap = new JsonToMap();
             Map<String, Object> mapFile = jsonToMap.TransJsonToMap(jsonContent);

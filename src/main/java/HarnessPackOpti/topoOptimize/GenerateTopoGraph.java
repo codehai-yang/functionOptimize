@@ -179,12 +179,12 @@ public class GenerateTopoGraph extends JFrame {
                 g4.drawLine(strX, strY, endX, endY);
             }
 
-            //画打断的分支与端点，覆盖到所有分支上
+            //画打断的分支与端点，覆盖到所有分支上  B
             for (int i = 0; i < breakTunendNodeCoordX.size(); i++) {
                 //设置分支颜色
                 g4.setColor(Color.LIGHT_GRAY);
                 //坐标值String转int,坐标转换
-                int strX = breakTunendNodeCoordX.get(i).intValue() * topo_X_scale + topo_X_offset;
+                int strX = breakTunstrNodeCoordX.get(i).intValue() * topo_X_scale + topo_X_offset;
                 int strY = breakTunstrNodeCoordY.get(i).intValue() * topo_Y_scale + topo_Y_offset;
                 int endX = breakTunendNodeCoordX.get(i).intValue() * topo_X_scale + topo_X_offset;
                 int endY = breakTunendNodeCoordY.get(i).intValue() * topo_Y_scale + topo_Y_offset;
@@ -193,7 +193,7 @@ public class GenerateTopoGraph extends JFrame {
             }
 
 
-            //画打断的分支与端点，覆盖到所有分支上
+            //画打断的分支与端点，覆盖到所有分支上  S
             for (int i = 0; i < unBroTunstrNodeCoordX.size(); i++) {
                 //设置分支颜色
                 g4.setColor(Color.BLACK);
@@ -211,14 +211,10 @@ public class GenerateTopoGraph extends JFrame {
     }
 
 
-    public void DrawTopo(String fileStringFormat, List<String> edgeName) {
-        //edgeName是要显示的分支清单
-        //fileStringFormat是要导入的json格式txt拓扑文件
-    }
 
     public static void main(String[] args) throws Exception {
         //读取整个文件内容，并转为到字符串
-        File file = new File("data/DataCoopWithEB/edgeChangeByCsv.txt");
+        File file = new File("data/DataCoopWithEB/topoOptimize.txt");
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
 
         //读取到的Json格式字符串转换为Map
@@ -238,13 +234,19 @@ public class GenerateTopoGraph extends JFrame {
         List<String> inlineInfo = new ArrayList<>();
 
         for (Map<String, Object> k : (List<Map<String, Object>>) bunLenInfo.get("所有分支信息")) {
-            strNode.add((String) k.get("分支起点名称"));
-            endNode.add((String) k.get("分支终点名称"));
-            strNodeCoordinateX.add(Double.parseDouble(k.get("分支起点x坐标").toString()));
-            strNodeCoordinateY.add(Double.parseDouble(k.get("分支起点y坐标").toString()));
-            endNodeCoordinateX.add(Double.parseDouble(k.get("分支终点x坐标").toString()));
-            endNodeCoordinateY.add(Double.parseDouble(k.get("分支终点y坐标").toString()));
-            inlineInfo.add((String) k.get("分支打断"));
+
+            System.out.println(k.get("分支名称").toString()+":"+k.get("分支打断").toString());
+
+                strNode.add((String) k.get("分支起点名称"));
+                endNode.add((String) k.get("分支终点名称"));
+                strNodeCoordinateX.add(Double.parseDouble(k.get("分支起点x坐标").toString()));
+                strNodeCoordinateY.add(Double.parseDouble(k.get("分支起点y坐标").toString()));
+                endNodeCoordinateX.add(Double.parseDouble(k.get("分支终点x坐标").toString()));
+                endNodeCoordinateY.add(Double.parseDouble(k.get("分支终点y坐标").toString()));
+                inlineInfo.add((String) k.get("分支打断"));
+
+
+
         }
 
         GenerateTopoGraph g = new GenerateTopoGraph();

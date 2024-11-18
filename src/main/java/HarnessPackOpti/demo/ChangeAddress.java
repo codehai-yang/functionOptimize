@@ -18,7 +18,7 @@ import static HarnessPackOpti.topoOptimize.ChangeWriter.writeExcel;
 public class ChangeAddress {
     public static void main(String[] args) throws Exception {
         Map<String, Map<String, Object>> map = new HashMap<>();
-        String filePath = "./data/DataCoopWithEB/数据汇总修改版.xlsx";
+        String filePath = "./data/DataCoopWithEB/前储数据汇总.xlsx";
         FileInputStream inputStream = new FileInputStream(filePath);
         Workbook workbook = WorkbookFactory.create(inputStream);
         Sheet sheet = workbook.getSheetAt(0);
@@ -30,7 +30,7 @@ public class ChangeAddress {
       for (int i = 6; i < row.getLastCellNum(); i++){
           title.add(getCellFormatValue(row.getCell(i)).toString());
       }
-        Row content = sheet.getRow(13);
+        Row content = sheet.getRow(5);
         List<String> contentList=new ArrayList<>();
         for (int i = 6; i < content.getLastCellNum(); i++){
             contentList.add(getCellFormatValue(content.getCell(i)).toString());
@@ -47,7 +47,7 @@ public class ChangeAddress {
 
 
     public static  void writeTxt(Map<String, String> contentMap) throws Exception {
-        File file = new File("data/DataCoopWithEB/1112.txt");
+        File file = new File("data/DataCoopWithEB/1113.txt");
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
         JsonToMap jsonToMap = new JsonToMap();
         Map<String, Object> mapFile = jsonToMap.TransJsonToMap(jsonContent);
