@@ -10,7 +10,7 @@ import java.io.*;
 import java.nio.file.Files;
 import java.util.*;
 
-//根据输入的csv文件，生成对应的txt文件
+//根据输入的excel文件，生成对应的txt文件
 public class ChangeTXTByCSV {
     public static   void main(String[] args) throws Exception {
         Map<String, Map<String, Object>> map = new HashMap<>();

@@ -21,12 +21,8 @@ public class ToPoOptimize {
     public static Integer BestRepetitionNumber = 0;
     //    迭代重复的次数限值
     public static Integer IterationRestrictNumber = 10;
-    //    自动补全上限次数
-    public static Integer AutoComplete = 50;
     //    定义一个仓库
     public static List<List<String>> WareHouse = new ArrayList<>();
-    //   每次生成的样本数量
-    public static Integer SimpleNumber = 100;
     //    变异的次数
     public static Integer VariationNumber = 1;
 
@@ -54,9 +50,15 @@ public class ToPoOptimize {
         Map<String, Map<String, List<String>>> mutexMap = new HashMap<>();
 //        互斥团的情况
         Map<String, List<String>> mutexGroupMap = new HashMap<>();
-
 //        多选一的情况
         Map<String, Map<String, List<String>>> chooseOneMap = new HashMap<>();
+
+        //        可以变为S的id集合
+        List<String> canChangeS = new ArrayList<>();
+
+
+
+
         long l = System.currentTimeMillis();
         System.out.println("开始对txt进行一个分类");
         for (Map<String, Object> edge : edges) {
@@ -64,6 +66,14 @@ public class ToPoOptimize {
             primeList.add(edge.get("topologyStatusCode").toString());
 //            勾选的情况为 sc的时候 当作c扔到 fixedList中去
             Map<String, Object> map = (Map<String, Object>) edge.get("optimize");
+//            找出那些可变S的情况
+            if (((Boolean) map.get("B") == true && (Boolean) map.get("S") == true) || ((Boolean) map.get("C") == true && (Boolean) map.get("S") == true)
+            || ((Boolean) map.get("B") == true  && (Boolean) map.get("S") == true && (Boolean) map.get("C") == true)){
+                 canChangeS.add(edge.get("id").toString());
+            }
+
+
+
 //            将穿腔的id添加到wearId中去
             if ((Boolean) map.get("wearName")) {
                 wearId.add(edge.get("id").toString());
@@ -127,7 +137,7 @@ public class ToPoOptimize {
             }
 
 
-            //            当只有一个勾选的的情况 将该分支加入对应的框里面
+//            当只有一个勾选的的情况 将该分支加入对应的框里面
             int trueCount = 0;
             if ((Boolean) map.get("B")) {
                 trueCount++;
@@ -238,7 +248,7 @@ public class ToPoOptimize {
         }
 
 
-        //       找出那些符合变B的情况
+//       找出那些符合变B的情况
         List<String> conformList = new ArrayList<>();
         conformList.addAll(singleBCList);
         conformList.addAll(singleBSList);
@@ -246,7 +256,7 @@ public class ToPoOptimize {
         for (List<String> list : togetherBCList) {
             conformList.add(list.get(0));
         }
-        //        只要不是指定为B的   全部设置为C   检查是否符合条件
+//        只要不是指定为B的   全部设置为C   检查是否符合条件
         List<String> onlyNameB = new ArrayList<>();
         if (completefixedMap.containsKey("B")) {
             onlyNameB.addAll(completefixedMap.get("B"));
@@ -257,11 +267,7 @@ public class ToPoOptimize {
             List<String> list = completefixedMap.get("S");
             onlyNameS.addAll(list);
         }
-//        可以变为S的id集合
-        List<String> canChangeS = new ArrayList<>();
-        canChangeS.addAll(singleSCList);
-        canChangeS.addAll(singleBSList);
-        canChangeS.addAll(singleBSCList);
+
 //   initialScheme  当前方案下的分支打断情况
         List<String> initialScheme = new ArrayList<>();
         List<Map<String, Object>> coppyedges = edges.stream().collect(Collectors.toList());
@@ -312,7 +318,7 @@ public class ToPoOptimize {
                     needCahngeId.addAll(changeId);
                 }
 
-                //                对存在互斥的情况进行一个随机取样
+//                对存在互斥的情况进行一个随机取样
                 Set<String> mutexKey = mutexMap.keySet();
                 for (String s : mutexKey) {
                     Map<String, List<String>> mutexDetail = mutexMap.get(s);
