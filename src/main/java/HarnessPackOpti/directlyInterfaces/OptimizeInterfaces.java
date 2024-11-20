@@ -21,32 +21,7 @@ public class OptimizeInterfaces {
         Map<String, Object> projectInfo = readProjectInfo.getProjectInfo(mapFile);
         List<Map<String, Object>> points = (List<Map<String, Object>>) projectInfo.get("所有端点信息");
         List<Map<String, Object>> loopInfos = (List<Map<String, Object>>) projectInfo.get("回路用电器信息");
-        List<Map<String, String>> appPositions = (List<Map<String, String>>) projectInfo.get("用电器信息");
         List<Map<String, String>> edges = (List<Map<String, String>>) projectInfo.get("所有分支信息");
-        //        构建图
-
-        List<String> strPointName = new ArrayList<>();
-        List<String> endPointName = new ArrayList<>();
-        for (Map<String, String> k : edges) {
-            strPointName.add(k.get("分支起点名称"));
-            endPointName.add(k.get("分支终点名称"));
-        }
-        List<List<String>> branchBreakList = new ArrayList<>();
-        for (Map<String, String> edge : edges) {
-            if (edge.get("分支打断").equals("B")) {
-                List<String> interruptedEdgelist = new ArrayList<>();
-                interruptedEdgelist.add(edge.get("分支起点名称").toString());
-                interruptedEdgelist.add(edge.get("分支终点名称").toString());
-                branchBreakList.add(interruptedEdgelist);
-            }
-        }
-
-
-        GenerateTopoMatrix adjacencyMatrixGraph = new GenerateTopoMatrix(strPointName, endPointName, branchBreakList);//获取邻接矩阵基本信息
-        adjacencyMatrixGraph.adjacencyMatrix();//构建邻接矩阵列表及数组
-        adjacencyMatrixGraph.addEdge();//为邻接矩阵添加”边“元素
-        adjacencyMatrixGraph.getAdj();
-        List<String> allPoint = adjacencyMatrixGraph.getAllPoint();
 
         //      读取线径excel文件
         ReadWireInfoLibrary readWireInfoLibrary = new ReadWireInfoLibrary();
@@ -279,113 +254,7 @@ public class OptimizeInterfaces {
         List<Map<String, Object>> allPossibilityList = new ArrayList<>();
 //        对每一个方案进行一个进行一个计算
         for (Map<String, Object> map : allpossibility) {
-            Map<String, Object> resultMap = new HashMap<>();
-            List<Map<String, Object>> allLoopDetail = new ArrayList<>();
-            for (Map<String, Object> stringObjectMap : nonFixedLoopList) {
-                String startApp = stringObjectMap.get("回路起点用电器").toString();
-                String endApp = stringObjectMap.get("回路终点用电器").toString();
-                String startAppPort = stringObjectMap.get("回路起点用电器接口编号").toString();
-                String endAppPort = stringObjectMap.get("回路终点用电器接口编号").toString();
-                String startPoint = "";
-                String endPoint = "";
-                String materials = stringObjectMap.get("回路导线选型").toString();
 
-                if (elecNames.contains(startPoint)) {
-                    if (!startAppPort.isEmpty()) {
-                        Map<String, String> map1 = (Map<String, String>) map.get(startApp);
-                        startPoint = map1.get(startAppPort);
-                    } else {
-                        startPoint = map.get(startApp).toString();
-                    }
-                } else {
-                    startPoint = findNode(startApp, appPositions);
-                }
-
-                if (elecNames.contains(endApp)) {
-                    if (!startAppPort.isEmpty()) {
-                        Map<String, String> map1 = (Map<String, String>) map.get(endApp);
-                        endPoint = map1.get(endAppPort);
-                    } else {
-                        endPoint = map.get(endApp).toString();
-                    }
-                } else {
-                    endPoint = findNode(endApp, appPositions);
-                }
-
-//       成本计算
-                DecimalFormat df = new DecimalFormat("0.00");
-                FindAllPath findAllPath = new FindAllPath();
-                List<List<Integer>> allPathBetweenTwoPoint = findAllPath.findAllPathBetweenTwoPoint(adjacencyMatrixGraph.getAdj(), adjacencyMatrixGraph.getAllPoint().indexOf(startPoint), adjacencyMatrixGraph.getAllPoint().indexOf(endPoint));
-                List<Map<String, Object>> pathList = new ArrayList<>();
-                for (List<Integer> list : allPathBetweenTwoPoint) {
-                    Map<String, Object> sinaglePath = new LinkedMap<>();
-                    CalculateCircuitInfo acceptLoopInfo = new CalculateCircuitInfo();
-//           将路径中的数字转化为对应的名称
-                    List<String> listname = convertPathToNumbers(list, adjacencyMatrixGraph.getAllPoint());
-//            计算该条路径成本
-                    Map<String, Object> twoPointMsg = acceptLoopInfo.calculateCircuitInfo(materials, listname, projectInfo, elecFixedLocationLibrary);
-//               计算两端连接器干湿
-                    String startParam = getWaterParam(listname.get(0), pointList);
-                    String endParam = getWaterParam(listname.get(listname.size() - 1), pointList);
-                    twoPointMsg.put("端子成本", Double.parseDouble(materialsMsg.get("端子成本（元/端）")) * 2);
-//            回路两端湿区数量
-                    Integer wetNumber = 0;
-                    if ("w".toUpperCase().equals(startParam)) {
-                        wetNumber++;
-                    }
-                    if ("w".toUpperCase().equals(endParam)) {
-                        wetNumber++;
-                    }
-
-                    sinaglePath.put("起点用电器名称", startApp);
-                    sinaglePath.put("起点用电id", startMsg.get("用电器id"));
-                    sinaglePath.put("起点位置名称", startPoint);
-                    sinaglePath.put("起点位置id", findIdByName(startName, pointList));
-                    sinaglePath.put("终点用电器名称", endApp);
-                    sinaglePath.put("终点用电id", endMsg.get("用电器id"));
-                    sinaglePath.put("终点位置名称", endPoint);
-                    sinaglePath.put("终点位置id", findIdByName(endName, pointList));
-                    sinaglePath.put("回路属性", stringObjectMap.get("回路属性"));
-                    sinaglePath.put("导线选型", stringObjectMap.get("回路导线选型"));
-                    sinaglePath.put("回路编号", stringObjectMap.get("回路编号"));
-                    sinaglePath.put("方案号", stringObjectMap.get("方案号"));
-                    sinaglePath.put("所属系统", stringObjectMap.get("所属系统"));
-                    sinaglePath.put("回路起点用电器接口编号", stringObjectMap.get("回路起点用电器接口编号"));
-                    sinaglePath.put("回路终点用电器接口编号", stringObjectMap.get("回路终点用电器接口编号"));
-                    sinaglePath.put("回路信号名", stringObjectMap.get("回路信号名"));
-                    sinaglePath.put("湿区两端连接器成本补偿", Double.parseDouble(df.format(Double.parseDouble(materialsMsg.get("湿区成本补偿——连接器塑壳（元/端）")) * wetNumber)));
-                    sinaglePath.put("湿区两端防水塞成本补偿", Double.parseDouble(df.format(Double.parseDouble(materialsMsg.get("湿区成本补偿——防水赛（元/个）")) * wetNumber)));
-                    sinaglePath.put("焊点名称", null);
-                    sinaglePath.put("回路id", circuitId);
-                    sinaglePath.put("焊点位置名称", null);
-                    sinaglePath.put("焊点位置id", null);
-                    sinaglePath.put("回路途径分支点", listname);
-                    sinaglePath.put("回路总成本", Double.parseDouble(df.format(Double.parseDouble(sinaglePath.get("湿区两端连接器成本补偿").toString()) + Double.parseDouble(sinaglePath.get("湿区两端防水塞成本补偿").toString())
-                            + Double.parseDouble(twoPointMsg.get("inline湿区防水塞成本补偿").toString()) + Double.parseDouble(twoPointMsg.get("inline湿区连接器成本补偿").toString()) + Double.parseDouble(twoPointMsg.get("回路打断成本").toString())
-                            + Double.parseDouble(twoPointMsg.get("端子成本").toString()) + Double.parseDouble(twoPointMsg.get("回路导线成本").toString()))));
-
-                    sinaglePath.put("回路湿区成本加成", Double.parseDouble(df.format(Double.parseDouble(sinaglePath.get("湿区两端连接器成本补偿").toString()) + Double.parseDouble(sinaglePath.get("湿区两端防水塞成本补偿").toString())
-                            + Double.parseDouble(twoPointMsg.get("inline湿区防水塞成本补偿").toString()) + Double.parseDouble(twoPointMsg.get("inline湿区连接器成本补偿").toString()))));
-                    sinaglePath.put("inline湿区连接器成本补偿", Double.parseDouble(df.format(Double.parseDouble(twoPointMsg.get("inline湿区连接器成本补偿").toString()))));
-                    sinaglePath.put("inline湿区防水塞成本补偿", Double.parseDouble(df.format(Double.parseDouble(twoPointMsg.get("inline湿区防水塞成本补偿").toString()))));
-                    sinaglePath.put("回路打断成本", Double.parseDouble(df.format(Double.parseDouble(twoPointMsg.get("回路打断成本").toString()))));
-                    sinaglePath.put("回路两端端子成本", Double.parseDouble(df.format(Double.parseDouble(twoPointMsg.get("端子成本").toString()))));
-                    sinaglePath.put("回路导线成本", Double.parseDouble(df.format(Double.parseDouble(twoPointMsg.get("回路导线成本").toString()))));
-                    sinaglePath.put("回路重量", Double.parseDouble(df.format(Double.parseDouble(twoPointMsg.get("回路重量").toString()))));
-                    sinaglePath.put("回路长度", Double.parseDouble(df.format(Double.parseDouble(twoPointMsg.get("回路长度").toString()))));
-                    sinaglePath.put("回路打断分支id", twoPointMsg.get("回路分支打断清单"));
-                    sinaglePath.put("回路打断分支名称", twoPointMsg.get("回路分支打断清单名称"));
-                    sinaglePath.put("回路打断次数", ((List<String>) twoPointMsg.get("回路分支打断清单")).size());
-                    sinaglePath.put("回路所有分支id", twoPointMsg.get("所有分支"));
-                    sinaglePath.put("回路所有分支名称", twoPointMsg.get("所有分支名称"));
-                    sinaglePath.put("回路所有分支数量", ((List<String>) twoPointMsg.get("所有分支")).size());
-                    sinaglePath.put("回路理论直径", Double.parseDouble(df.format(Double.parseDouble(twoPointMsg.get("外径").toString()))));
-                    pathList.add(sinaglePath);
-                }
-//        对当前的路径取最优的一种情况
-                Map<String, Object> bestMap = pathSelectBetweenPoint(pathList);
-
-            }
 
 
         }
