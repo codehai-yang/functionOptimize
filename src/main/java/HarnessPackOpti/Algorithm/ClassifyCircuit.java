@@ -24,6 +24,11 @@ public class ClassifyCircuit {
         Map<String, List<Map<String,String>>> multiLoopInfos = new LinkedMap<>();
         for (Map<String, String> loopInfo : loopInfos) {
             if (loopInfo.get("回路起点用电器").startsWith("[") || loopInfo.get("回路终点用电器").startsWith("[")) {
+                if (loopInfo.get("回路起点用电器").startsWith("[ITMS-SIG_PWR]") || loopInfo.get("回路终点用电器").startsWith("[ITMS-SIG_PWR]")){
+                    int a=123;
+                }
+
+
                 if (loopInfo.get("回路起点用电器").startsWith("[")) {
                     if (multiLoopInfos.containsKey(loopInfo.get("回路起点用电器"))) {
                         multiLoopInfos.get(loopInfo.get("回路起点用电器")).add(loopInfo);

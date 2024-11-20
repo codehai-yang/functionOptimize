@@ -31,9 +31,6 @@ public class CircuitinfoOutPut {
         }
         List<List<String>> branchBreakList = new ArrayList<>();
         for (Map<String, String> edge : edges) {
-            if (edge.get("分支打断") == null){
-                int a=1;
-            }
             if (edge.get("分支打断").equals("B")) {
                 List<String> interruptedEdgelist = new ArrayList<>();
                 interruptedEdgelist.add(edge.get("分支起点名称").toString());
@@ -59,6 +56,7 @@ public class CircuitinfoOutPut {
         Map<String, Object> singleLoopInfo = new LinkedMap<>();
 //        族群
         Map<String, Object> moreLoopInfo = new LinkedMap<>();
+
 
 
         Set<String> set = multiLoopInfos.keySet();
@@ -325,7 +323,7 @@ public class CircuitinfoOutPut {
         } else {
             String integer = findNode(appName.get(0), appPositions).get("电器位置名称");
             Map<String, Object> sonMap = new LinkedMap<>();
-            sonMap.put("中心点名称", integer);
+            groupMap.put("中心点名称", integer);
             Integer pathNumber = 1;
             for (Map<String, String> stringMap : multiLoopinfoMap) {
                 String start = integer;
@@ -400,11 +398,10 @@ public class CircuitinfoOutPut {
                 sonPathList.add(sinaglePath);
                 Map<String, Object> objectMap1 = pathSelectBetweenPoint(sonPathList);
                 detailMap.put("最优路径", objectMap1);
-                sonMap.put("到" + pathNumber + "用电器的信息", detailMap);
+                groupMap.put("到" + pathNumber + "用电器的信息", detailMap);
                 pathNumber++;
             }
-            groupMap.put("第" + centerPointNum + "中心点信息", sonMap);
-            centerPointNum++;
+           return groupMap;
         }
 //      返回中心点最优的那一条信息
         return splicePositionSelect(groupMap);

@@ -26,6 +26,7 @@ public class IntergateCircuitInfo {
         double lenght = 0.0;
         DecimalFormat df = new DecimalFormat("0.00");
         for (String s : pathId) {
+
             Map<String, Object> objectMap = (Map<String, Object>) pointList.get(s);
             totalCost.put("总成本",Double.parseDouble( df.format(Double.parseDouble(totalCost.get("总成本").toString()) + Double.parseDouble(objectMap.get("回路总成本").toString()))));
             totalCost.put("回路湿区成本总加成",Double.parseDouble( df.format(Double.parseDouble( totalCost.get("回路湿区成本总加成").toString()) + Double.parseDouble(objectMap.get("回路湿区成本加成").toString()))));

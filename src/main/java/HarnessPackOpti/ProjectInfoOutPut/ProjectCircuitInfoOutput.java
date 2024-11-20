@@ -173,13 +173,16 @@ public class ProjectCircuitInfoOutput {
         Set multiLoopInfosSet = multiLoopInfos.keySet();
         for (Object o : multiLoopInfosSet) {
             Map<String, Object> objectMap1 = (Map<String, Object>) multiLoopInfos.get(o);
-            Map<String, Object> objectMap = (Map<String, Object>)objectMap1.get("第1中心点信息");
-            int size = objectMap.keySet().size();
-            for (int i = 1; i <size; i++) {
-                Map<String, Object> numberElection = (Map<String, Object>) objectMap.get("到" + i + "用电器的信息");
-                Map<String, Object> bestPath = (Map<String, Object>) numberElection.get("最优路径");
-                collectcircuitInfo.put(bestPath.get("回路id").toString(), bestPath);
+            int loopSize = objectMap1.keySet().size();
+            for (int i = 1; i < loopSize; i++) {
+                Map<String, Object> objectMap = (Map<String, Object>) objectMap1.get("到" + i + "用电器的信息");
+                int size = objectMap.keySet().size();
+                for (int j = 1; j < size; j++) {
+                    Map<String, Object> bestPath = (Map<String, Object>) objectMap.get("最优路径");
+                    collectcircuitInfo.put(bestPath.get("回路id").toString(), bestPath);
+                }
             }
+
         }
 //        对手机的回路进行有序的排序
 //        Map<String,Object> circuitInfo=new HashMap<>();
@@ -192,7 +195,8 @@ public class ProjectCircuitInfoOutput {
         Map<String, Object> projectCircuitInfo = circuitProjectInfo(collectcircuitInfo);
 //            对分支进行计算
         Set<String> set = systemMap.keySet();
-        for (String name : set) {;
+        for (String name : set) {
+            ;
             List<String> list = systemMap.get(name);
             Map<String, Object> objectMap = circuitInfoIntergation.intergateCircuitInfo(list, collectcircuitInfo);
             Map<String, Object> cloneMap = (Map<String, Object>) objectMap.get("circuitInfoIntergation");
@@ -258,8 +262,8 @@ public class ProjectCircuitInfoOutput {
 //            String color = getColorByEdges(list, circuitInfo, wet.equals("W"), elecFixedLocationLibrary);
             Map<String, String> colorMap = getColorByEdges(list, circuitInfo, wet.equals("W"), elecFixedLocationLibrary);
             Map<String, Object> objectMap1 = (Map<String, Object>) objectMap.get("circuitInfoIntergation");
-            objectMap1.put("分支打断代价RGB坐标",colorMap.get("color"));
-            objectMap1.put("分支打断代价",colorMap.get("cost"));
+            objectMap1.put("分支打断代价RGB坐标", colorMap.get("color"));
+            objectMap1.put("分支打断代价", colorMap.get("cost"));
         }
 
 
@@ -288,8 +292,8 @@ public class ProjectCircuitInfoOutput {
      * @Return
      */
 
-    public static Map<String,String>   getColorByEdges (List<String> listId, List<Map<String, Object>> circuitInfo, Boolean condition, Map<String, Map<String, String>> elecFixedLocationLibrary) {
-        Map<String,String> resultMap = new HashMap<>();
+    public static Map<String, String> getColorByEdges(List<String> listId, List<Map<String, Object>> circuitInfo, Boolean condition, Map<String, Map<String, String>> elecFixedLocationLibrary) {
+        Map<String, String> resultMap = new HashMap<>();
 
         Double cost = 0.0;
         for (String id : listId) {
@@ -298,7 +302,7 @@ public class ProjectCircuitInfoOutput {
                     String wireType = objectMap.get("导线选型").toString();
                     Map<String, String> wireTypeMap = (Map<String, String>) elecFixedLocationLibrary.get(wireType);
                     double v = Double.parseDouble(wireTypeMap.get("导线打断成本（元/次）"));
-                    cost = cost + v ;
+                    cost = cost + v;
                     if (condition) {
                         double v1 = Double.parseDouble(wireTypeMap.get("湿区成本补偿——防水赛（元/个）"));
                         double v2 = Double.parseDouble(wireTypeMap.get("湿区成本补偿——连接器塑壳（元/端）"));
@@ -309,8 +313,8 @@ public class ProjectCircuitInfoOutput {
         }
 //        对计算的成本进行取色
         String color = getCostColor(cost);
-        resultMap.put("cost",cost.toString());
-        resultMap.put("color",color);
+        resultMap.put("cost", cost.toString());
+        resultMap.put("color", color);
         return resultMap;
     }
 
@@ -358,7 +362,7 @@ public class ProjectCircuitInfoOutput {
         }
 
         totalCost.put("总理论直径", Double.parseDouble(df.format(Math.sqrt(lenght) * 1.3)));
-        totalCost.put("分支直径RGB坐标",getlengthColor((Double) totalCost.get("总理论直径")));
+        totalCost.put("分支直径RGB坐标", getlengthColor((Double) totalCost.get("总理论直径")));
         map.put("circuitInfoIntergation", totalCost);
         map.put("circuitList", mapList);
         return map;
@@ -396,7 +400,7 @@ public class ProjectCircuitInfoOutput {
         }
 
         totalCost.put("总理论直径", Double.parseDouble(df.format(Math.sqrt(lenght) * 1.3)));
-        totalCost.put("分支直径RGB坐标",getlengthColor((Double) totalCost.get("总理论直径")));
+        totalCost.put("分支直径RGB坐标", getlengthColor((Double) totalCost.get("总理论直径")));
 
         return totalCost;
     }
@@ -432,7 +436,7 @@ public class ProjectCircuitInfoOutput {
             return "rgb(153,255,0)";
         } else if (number >= 40 && number <= 45) {
             return "rgb(204,255,0)";
-        }  else if (number >= 45 && number <= 50) {
+        } else if (number >= 45 && number <= 50) {
             return "rgb(255,255,0)";
         } else if (number >= 50 && number <= 55) {
             return "rgb(255,204,0)";
@@ -452,10 +456,11 @@ public class ProjectCircuitInfoOutput {
             return "rgb(192,192,203)";
         } else if (number >= 90 && number <= 95) {
             return "rgb(82,82,82)";
-        }else {
+        } else {
             return "rgb(0,0,0)";
         }
     }
+
     //    根据传入的值找到对应的颜色
     public static String getlengthColor(double number) {
         if (number == 0) {

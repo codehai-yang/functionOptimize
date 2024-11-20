@@ -68,7 +68,7 @@ public class CalculateCircuitInfo {
         double defenseCost = count * defensePrice * 2;
 //        外径
         double diameter = Double.parseDouble(materialsMsg.get("导线外径（毫米）"));
-        resultMap.put("回路长度", (Double) pathLength.get("长度") / 1000);
+        resultMap.put("回路长度", ((Double) pathLength.get("长度")+100) / 1000);
         resultMap.put("回路重量", weight);
         resultMap.put("回路打断成本", breakCost);
         resultMap.put("inline湿区连接器成本补偿", connectCost);
