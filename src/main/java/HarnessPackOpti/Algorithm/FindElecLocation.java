@@ -29,7 +29,6 @@ public class FindElecLocation {
                 result= null;
             }
 
-            System.out.println(stringMap.get("用电器名称"));
             stringMap1.put("key",stringMap.get("用电器名称"));
             stringMap1.put("value",result);
             resultList.add(stringMap1);

@@ -15,12 +15,12 @@ public class main {
     public static void main(String[] args) throws Exception {
 
         long l = System.currentTimeMillis();
-        File file = new File("data/DataCoopWithEB/1022.txt");
+        File file = new File("data/DataCoopWithEB/1114.txt");
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
-//        ProjectCircuitInfoOutput projectCircuitInfoOutput = new ProjectCircuitInfoOutput();
-//        projectCircuitInfoOutput.projectCircuitInfoOutput(jsonContent);
-        MultiProjectCircuitInfoOutput multiProjectCircuitInfoOutput = new MultiProjectCircuitInfoOutput();
-        String s = multiProjectCircuitInfoOutput.projectCircuitInfoOutputList(jsonContent);
+        ProjectCircuitInfoOutput projectCircuitInfoOutput = new ProjectCircuitInfoOutput();
+        projectCircuitInfoOutput.projectCircuitInfoOutput(jsonContent);
+//        MultiProjectCircuitInfoOutput multiProjectCircuitInfoOutput = new MultiProjectCircuitInfoOutput();
+//        String s = multiProjectCircuitInfoOutput.projectCircuitInfoOutputList(jsonContent);
         System.out.println("运行时间：" + (System.currentTimeMillis() - l) + "ms");
 
 

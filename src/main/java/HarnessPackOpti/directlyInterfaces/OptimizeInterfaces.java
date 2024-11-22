@@ -1,19 +1,29 @@
 package HarnessPackOpti.directlyInterfaces;
 
-import HarnessPackOpti.Algorithm.FindAllPath;
-import HarnessPackOpti.Algorithm.FindElecLocation;
-import HarnessPackOpti.Algorithm.GenerateTopoMatrix;
+import HarnessPackOpti.Algorithm.*;
 import HarnessPackOpti.CircuitInfoCalculate.CalculateCircuitInfo;
 import HarnessPackOpti.InfoRead.ReadProjectInfo;
 import HarnessPackOpti.InfoRead.ReadWireInfoLibrary;
 import HarnessPackOpti.JsonToMap;
 import HarnessPackOpti.ProjectInfoOutPut.CircuitinfoOutPut;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.commons.collections4.map.LinkedMap;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.text.DecimalFormat;
 import java.util.*;
+import java.util.stream.Collectors;
 
 public class OptimizeInterfaces {
+    public static void main(String[] args) throws Exception {
+        File file = new File("data/DataCoopWithEB/直连接口.txt");
+        String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
+        OptimizeInterfaces optimizeInterfaces = new OptimizeInterfaces();
+        optimizeInterfaces.getOptimizeInterfaces(jsonContent);
+    }
+
     public String getOptimizeInterfaces(String fileStringFormat) throws Exception {
         JsonToMap jsonToMap = new JsonToMap();
         Map<String, Object> mapFile = jsonToMap.TransJsonToMap(fileStringFormat);
@@ -22,28 +32,40 @@ public class OptimizeInterfaces {
         List<Map<String, Object>> points = (List<Map<String, Object>>) projectInfo.get("所有端点信息");
         List<Map<String, Object>> loopInfos = (List<Map<String, Object>>) projectInfo.get("回路用电器信息");
         List<Map<String, String>> edges = (List<Map<String, String>>) projectInfo.get("所有分支信息");
+        List<Map<String, String>> appPositions = (List<Map<String, String>>) projectInfo.get("用电器信息");
+
+
+        List<String> strPointName = new ArrayList<>();
+        List<String> endPointName = new ArrayList<>();
+        for (Map<String, String> k : edges) {
+            strPointName.add(k.get("分支起点名称"));
+            endPointName.add(k.get("分支终点名称"));
+        }
+        List<List<String>> branchBreakList = new ArrayList<>();
+        for (Map<String, String> edge : edges) {
+            if (edge.get("分支打断").equals("B")) {
+                List<String> interruptedEdgelist = new ArrayList<>();
+                interruptedEdgelist.add(edge.get("分支起点名称").toString());
+                interruptedEdgelist.add(edge.get("分支终点名称").toString());
+                branchBreakList.add(interruptedEdgelist);
+            }
+        }
+
+
+        GenerateTopoMatrix adjacencyMatrixGraph = new GenerateTopoMatrix(strPointName, endPointName, branchBreakList);//获取邻接矩阵基本信息
+        adjacencyMatrixGraph.adjacencyMatrix();//构建邻接矩阵列表及数组
+        adjacencyMatrixGraph.addEdge();//为邻接矩阵添加”边“元素
+        adjacencyMatrixGraph.getAdj();
 
         //      读取线径excel文件
         ReadWireInfoLibrary readWireInfoLibrary = new ReadWireInfoLibrary();
         Map<String, Map<String, String>> elecFixedLocationLibrary = readWireInfoLibrary.getElecFixedLocationLibrary();
-        CircuitinfoOutPut circuitinfoOutPut = new CircuitinfoOutPut();
-        Map<String, Object> objectMap = circuitinfoOutPut.circuitinfoOutPut(projectInfo, elecFixedLocationLibrary);
-//        首先是对整车进行一个计算 主要是为了获取焊点对应的位置信息
-        Map<String, String> multiLoopAddress = new HashMap<>();
-        Map<String, Object> multiLoopInfos = (Map<String, Object>) objectMap.get("multiLoopInfos");
-        Set<String> multiLoopSet = multiLoopInfos.keySet();
-        for (String s : multiLoopSet) {
-//            当前焊点的详细信息
-            Map<String, Object> solderJoint = (Map<String, Object>) multiLoopInfos.get(s);
-            String centerPointName = solderJoint.get("中心点名称").toString();
-            multiLoopAddress.put(s, centerPointName);
-        }
 
 //       在points 找出所有可能发生变化点   并且将同一组的放在一起
         Map<String, List<String>> interfaceCodegroup = new HashMap<>();
         Set<String> pointNameSet = new HashSet<>();
         for (Map<String, Object> point : points) {
-            if (!point.get("端点接口直连编号").toString().isEmpty()) {
+            if (point.get("端点接口直连编号") != null) {
                 String interfaceCode = point.get("端点接口直连编号").toString();
                 String pointName = point.get("端点名称").toString();
                 interfaceCode = interfaceCode.substring(0, interfaceCode.length() - 1);
@@ -58,14 +80,28 @@ public class OptimizeInterfaces {
             }
         }
 //        找出所有在这些点的用电器
-        List<String> elecNames = new ArrayList<>();
+        Set<String> functionPointSet = new HashSet<>();
+        for (Map<String, Object> loopInfo : loopInfos) {
+            if (loopInfo.get("回路起点用电器").toString().startsWith("[") || loopInfo.get("回路终点用电器").toString().startsWith("[")) {
+                if (loopInfo.get("回路起点用电器").toString().startsWith("[")) {
+                    functionPointSet.add(loopInfo.get("回路起点用电器").toString());
+                }
+                if (loopInfo.get("回路终点用电器").toString().startsWith("[")) {
+                    functionPointSet.add(loopInfo.get("回路终点用电器").toString());
+                }
+            }
+        }
+//        找出用电器存在可变点的集合
+
+
+        List<String> electricalSet = new ArrayList<>();
         FindElecLocation findElecLocation = new FindElecLocation();
         List<Map<String, String>> mapList = findElecLocation.getEleclection(projectInfo);
 //        用电器对应的可变位置点 {BCM:[位置1、位置2、位置3],CPM:[位置四、位置5]}
         Map<String, List<String>> eleclectionAddress = new HashMap<>();
         for (Map<String, String> map : mapList) {
-            if (map.get("value") != null && pointNameSet.contains(map.get("key").toString())) {
-                elecNames.add(map.get("key"));
+            if (map.get("value") != null && pointNameSet.contains(map.get("value").toString())) {
+                electricalSet.add(map.get("key"));
                 String value = map.get("value").toString();
                 for (String interfaceCode : interfaceCodegroup.keySet()) {
                     List<String> list = interfaceCodegroup.get(interfaceCode);
@@ -73,194 +109,719 @@ public class OptimizeInterfaces {
                         eleclectionAddress.put(map.get("key"), list);
                     }
                 }
-
             }
         }
 
-//        对回路进行一个分类
-        List<Map<String, Object>> fixedLoopList = new ArrayList<>();
-        List<Map<String, Object>> nonFixedLoopList = new ArrayList<>();
-        for (Map<String, Object> loopInfo : loopInfos) {
-            if (pointNameSet.contains(loopInfo.get("回路起点用电器").toString()) || pointNameSet.contains(loopInfo.get("回路终点用电器").toString())) {
-                if ((Boolean) loopInfo.get("回路是否固定")) {
-                    fixedLoopList.add(loopInfo);
-                } else {
-                    nonFixedLoopList.add(loopInfo);
-                }
+//        对集合里面的回路进行一个分类 一类是可变的  一类是不可变的
+        ClassifyCircuit classifyCircuit = new ClassifyCircuit();
+        Map<String, Object> projectMap = classifyCircuit.classifyCircuit(projectInfo);
+//        不固定回路
+        List<Map<String, Object>> nonfixedLoops = new ArrayList<>();
+//        固定回路
+        List<Map<String, Object>> fixedLoops = new ArrayList<>();
+        List<Map<String, Object>> twoPointMaps = (List<Map<String, Object>>) projectMap.get("twoPoint");
+        Map<String, Object> multiLoopInfos = (Map<String, Object>) projectMap.get("multiLoopInfos");
+        Set<String> multiLoopInfosSet = multiLoopInfos.keySet();
+        for (Map<String, Object> objectMap : twoPointMaps) {
+            if (electricalSet.contains(objectMap.get("回路起点用电器").toString()) || electricalSet.contains(objectMap.get("回路终点用电器").toString())) {
+                nonfixedLoops.add(objectMap);
             } else {
-                nonFixedLoopList.add(loopInfo);
+                fixedLoops.add(objectMap);
             }
-
         }
-//                 用电器 接口
-        Map<String, Map<String, Object>> appMap = new HashMap<>();
-        for (Map<String, Object> loopInfo : loopInfos) {
-
-//            分别查看起点用电器和终点用电器
-//            首先判断这个用电器是否是一个焊点
-//            不是的情况下查看集合中是否存在这样的用电器 有的情况下直接回路id添加进去  没有创建list 将id添加进去
-//            接着查看用电器接口是否为空  不为空的情况下  判断是否存在这个接口名称 存在直接将id添加进去 不存在新建添加进去
-            String startApp = "";
-            String endApp = "";
-            if (!loopInfo.get("回路起点用电器").toString().startsWith("[")) {
-                startApp = loopInfo.get("回路起点用电器").toString();
-            }
-            if (!loopInfo.get("回路终点用电器").toString().startsWith("[")) {
-                endApp = loopInfo.get("回路终点用电器").toString();
-            }
-
-            if (!startApp.isEmpty()) {
-//                集合中还不存在该用电器的情况
-                if (!appMap.containsKey(startApp)) {
-                    Map<String, Object> electricalMap = new HashMap<>();
-//                   用电器接口id
-                    Set<String> electricalId = new HashSet<>();
-//                    用电器接口集合
-                    Map<String, Set<String>> interfaceMap = new HashMap<>();
-                    electricalId.add(loopInfo.get("回路id").toString());
-//                    用电器接口
-                    String startAppPort = "";
-                    if (loopInfo.get("回路起点用电器接口编号") != null) {
-                        startAppPort = loopInfo.get("回路起点用电器接口编号").toString();
-                    }
-
-                    if (!startAppPort.isEmpty()) {
-                        Map<String, Set<String>> idList = new HashMap<>();
-                        Set<String> list1 = new HashSet<>();
-                        list1.add(loopInfo.get("回路id").toString());
-                        interfaceMap.put(startAppPort, list1);
-                    }
-                    electricalMap.put("electricalList", electricalId);
-                    electricalMap.put("interfaceMap", interfaceMap);
-                    appMap.put(startApp, electricalMap);
-                } else {
-//                    找出该用电器集合
-                    Set<String> stringSet = (Set<String>) appMap.get(startApp).get("electricalList");
-                    stringSet.add(loopInfo.get("回路id").toString());
-//                    String startAppPort = loopInfo.get("回路起点用电器接口编号").toString();
-                    String startAppPort = "";
-                    if (loopInfo.get("回路起点用电器接口编号") != null) {
-                        startAppPort = loopInfo.get("回路起点用电器接口编号").toString();
-                    }
-                    if (!startAppPort.isEmpty()) {
-//                        找到用电器接口对应的map集合
-                        Map<String, Set<String>> interfaceMap = (Map<String, Set<String>>) appMap.get(startApp).get("interfaceMap");
-                        if (interfaceMap.containsKey(startAppPort)) {
-                            Set<String> stringSet1 = interfaceMap.get(startAppPort);
-                            stringSet1.add(loopInfo.get("回路id").toString());
-                        } else {
-                            Map<String, Set<String>> idList = new HashMap<>();
-                            Set<String> list1 = new HashSet<>();
-                            list1.add(loopInfo.get("回路id").toString());
-                            idList.put(startAppPort, list1);
-                            interfaceMap.putAll(idList);
-                        }
-                    }
+        for (String s : multiLoopInfosSet) {
+//            flag   组团里面是否存在可变的点 存在整个团都扔进去
+            Boolean flag = false;
+            List<Map<String, Object>> multiLoopInfoDetails = (List<Map<String, Object>>) multiLoopInfos.get(s);
+            for (Map<String, Object> objectMap : multiLoopInfoDetails) {
+                if (electricalSet.contains(objectMap.get("回路起点用电器").toString()) || electricalSet.contains(objectMap.get("回路终点用电器").toString())) {
+                    flag = true;
                 }
             }
-            if (!endApp.isEmpty()) {
-                if (!appMap.containsKey(endApp)) {
-                    Map<String, Object> electricalMap = new HashMap<>();
-//                   用电器接口id
-                    Set<String> electricalId = new HashSet<>();
-//                    用电器接口集合
-                    Map<String, Set<String>> interfaceMap = new HashMap<>();
-                    electricalId.add(loopInfo.get("回路id").toString());
-//                    用电器接口
-//                    String startAppPort = loopInfo.get("回路终点用电器接口编号").toString();
-                    String startAppPort = "";
-                    if (loopInfo.get("回路终点用电器接口编号") != null) {
-                        startAppPort = loopInfo.get("回路终点用电器接口编号").toString();
-                    }
-
-                    if (!startAppPort.isEmpty()) {
-                        Map<String, Set<String>> idList = new HashMap<>();
-                        Set<String> list1 = new HashSet<>();
-                        list1.add(loopInfo.get("回路id").toString());
-                        interfaceMap.put(startAppPort, list1);
-                    }
-                    electricalMap.put("electricalList", electricalId);
-                    electricalMap.put("interfaceMap", interfaceMap);
-                    appMap.put(endApp, electricalMap);
-                } else {
-                    Set<String> stringSet = (Set<String>) appMap.get(endApp).get("electricalList");
-                    stringSet.add(loopInfo.get("回路id").toString());
-//                    String endAppPort = loopInfo.get("回路终点用电器接口编号").toString();
-                    String endAppPort = "";
-                    if (loopInfo.get("回路终点用电器接口编号") != null) {
-                        endAppPort = loopInfo.get("回路终点用电器接口编号").toString();
-                    }
-                    if (!endAppPort.isEmpty()) {
-                        Map<String, Set<String>> interfaceMap = (Map<String, Set<String>>) appMap.get(endApp).get("interfaceMap");
-                        if (interfaceMap.containsKey(endAppPort)) {
-                            Set<String> stringSet1 = interfaceMap.get(endAppPort);
-                            stringSet1.add(loopInfo.get("回路id").toString());
-                        } else {
-                            Map<String, Set<String>> idList = new HashMap<>();
-                            Set<String> list1 = new HashSet<>();
-                            list1.add(loopInfo.get("回路id").toString());
-                            idList.put(endAppPort, list1);
-                            interfaceMap.putAll(idList);
-                        }
-                    }
-                }
+            if (flag) {
+                nonfixedLoops.addAll(multiLoopInfoDetails);
+            } else {
+                fixedLoops.addAll(multiLoopInfoDetails);
             }
         }
-//        所有可能出现的情况
-//        1、整理用电对应的接口集合  {BCM:[J1,J2],CPM:[K1,L1]}
-        Map<String, List<String>> nonFixedElecInterfaceMap = new HashMap<>();
-        for (String s : pointNameSet) {
-            Map<String, Object> objectMap1 = appMap.get(s);
-            Map<String, Object> objectMap2 = (Map<String, Object>) objectMap1.get("interfaceMap");
-            Set<String> set = objectMap2.keySet();
-            nonFixedElecInterfaceMap.put(s, new ArrayList<String>(set));
+        SplitCircuitByInterDirectConn splitCircuitByInterDirectConn = new SplitCircuitByInterDirectConn();
+        Set<String> allElecSet = new HashSet<>();
+        allElecSet.addAll(functionPointSet);
+        allElecSet.addAll(electricalSet);
+        List<List<Map<String, Object>>> grouplists = splitCircuitByInterDirectConn.groupLoops(nonfixedLoops, new ArrayList<>(allElecSet));
+
+
+//       接下来就是对所有的回路进行一个计算并且返回回路的最终计算结果
+        List<Map<String, Object>> loopdetails = new ArrayList<>();
+//        对已经固定的回路进行计算
+        Map<String, Object> fixclassifyCircuit = new HashMap<>();
+        fixclassifyCircuit.put("回路用电器信息", fixedLoops);
+        Map<String, Object> fixedLoopInfosMap = classifyCircuit.classifyCircuit(fixclassifyCircuit);
+//        1、对这些回路进行一个分类 ：两点的    焊点的
+        List<Map<String, String>> fixTwoPoints = (List<Map<String, String>>) fixedLoopInfosMap.get("twoPoint");
+        Map<String, List<Map<String, String>>> fixMultiLoopInfos = (Map<String, List<Map<String, String>>>) fixedLoopInfosMap.get("multiLoopInfos");
+
+//        进行计算  并且将最终的结果添加到 loopdetails里面
+//        对固定两点的进行计算
+        for (Map<String, String> list : fixTwoPoints) {
+            Map<String, Object> twoPointInfo = findTwoPointInfo(list, projectInfo, adjacencyMatrixGraph, elecFixedLocationLibrary, true, null, electricalSet);
+            loopdetails.add(twoPointInfo);
         }
-//        所有可能出现的情况
-        List<Map<String, Object>> allpossibility = new ArrayList<>();
-        for (String elec : nonFixedElecInterfaceMap.keySet()) {
-            List<Map<String, Object>> currentpossibility = new ArrayList<>();
-//            用电器对应的接口
-            List<String> list = nonFixedElecInterfaceMap.get(elec);
-//            用电器对应的位置
-            List<String> addressList = eleclectionAddress.get(elec);
-            if (list.size() > 0) {
-                for (String s : list) {
-                    for (String address : addressList) {
-                        for (Map<String, Object> map : allpossibility) {
-                            if (map.containsKey(elec)) {
-                                Map<String, Object> map1 = (Map<String, Object>) map.get(elec);
-                                map1.put(s, address);
+//        对焊点的进行计算
+        Set<String> set = fixMultiLoopInfos.keySet();
+        for (String name : set) {
+            Map<String, Object> groupInfo = findGroupInfo(name, fixMultiLoopInfos.get(name), adjacencyMatrixGraph, elecFixedLocationLibrary, projectInfo, true, null, electricalSet);
+//            将所有的回路都添加到loopdetails里面
+            int size = groupInfo.keySet().size();
+            for (int i = 1; i < size; i++) {
+                Map<String, Object> objectMap = (Map<String, Object>) groupInfo.get("到" + i + "用电器的信息");
+                loopdetails.add((Map<String, Object>) objectMap.get("最优路径"));
+            }
+        }
+
+
+        List<Map<String, Object>> finallyBestLoop = new ArrayList<>();
+//        对可变的回路进行计算  并且将最优结果添加到loopdetails里面  对grouplist每一组进行计算
+        for (List<Map<String, Object>> grouplist : grouplists) {
+//            找出回路中的所有的可变用电器 将接口添加数组中去 并且找出所有的可变点
+            List<String> nonFixElectrical = new ArrayList<>();
+            Map<String, Set<String>> electricalInterFace = new HashMap<>();
+            for (Map<String, Object> map : grouplist) {
+                if (electricalSet.contains(map.get("回路起点用电器").toString()) || electricalSet.contains(map.get("回路终点用电器").toString())) {
+                    if (electricalSet.contains(map.get("回路起点用电器").toString())) {
+                        if (map.get("回路起点用电器接口编号") != null) {
+                            if (electricalInterFace.containsKey(map.get("回路起点用电器").toString())) {
+                                electricalInterFace.get(map.get("回路起点用电器").toString()).add(map.get("回路起点用电器接口编号").toString());
                             } else {
-                                Map<String, String> interfaceMap = new HashMap<>();
-                                interfaceMap.put(s, address);
-                                map.put(elec, interfaceMap);
+                                Set<String> list = new HashSet<>();
+                                list.add(map.get("回路起点用电器接口编号").toString());
+                                electricalInterFace.put(map.get("回路起点用电器").toString(), list);
+                            }
+                        } else {
+                            if (electricalInterFace.containsKey(map.get("回路起点用电器").toString())) {
+                                electricalInterFace.get(map.get("回路起点用电器").toString()).add("null");
+                            } else {
+                                Set<String> list = new HashSet<>();
+                                list.add("null");
+                                electricalInterFace.put(map.get("回路起点用电器").toString(), list);
+                            }
+                        }
+                    }
+                    if (electricalSet.contains(map.get("回路终点用电器").toString())) {
+                        if (map.get("回路终点用电器接口编号") != null) {
+                            if (electricalInterFace.containsKey(map.get("回路终点用电器").toString())) {
+                                electricalInterFace.get(map.get("回路终点用电器").toString()).add(map.get("回路终点用电器接口编号").toString());
+                            } else {
+                                Set<String> list = new HashSet<>();
+                                list.add(map.get("回路终点用电器接口编号").toString());
+                                electricalInterFace.put(map.get("回路终点用电器").toString(), list);
+                            }
+                        } else {
+                            if (electricalInterFace.containsKey(map.get("回路终点用电器").toString())) {
+                                electricalInterFace.get(map.get("回路终点用电器").toString()).add("null");
+                            } else {
+                                Set<String> list = new HashSet<>();
+                                list.add("null");
+                                electricalInterFace.put(map.get("回路终点用电器").toString(), list);
                             }
                         }
                     }
                 }
+            }
+//            对可能存在的情况进行一个排列组合
+            List<Map<String, Object>> allpossibility = new ArrayList<>();
+            for (String elec : electricalInterFace.keySet()) {
+                List<Map<String, Object>> currentpossibility = new ArrayList<>(allpossibility);
+//            用电器对应的接口
+                Set<String> list = electricalInterFace.get(elec);
+//            用电器对应的位置
+                List<String> addressList = eleclectionAddress.get(elec);
 
+                for (String s : list) {
+                    if (allpossibility.size() == 0) {
+                        for (String address : addressList) {
+                            Map<String, Object> map = new HashMap<>();
+                            Map<String, String> interfaceMap = new HashMap<>();
+                            interfaceMap.put(s, address);
+                            map.put(elec, interfaceMap);
+                            currentpossibility.add(map);
+                        }
+                    } else {
+                        List<Map<String, Object>> tempPossibility = new ArrayList<>();
+                        for (String address : addressList) {
+                            for (Map<String, Object> objectMap : currentpossibility) {
+                                Map<String, Object> copy = new HashMap<>(objectMap);
+                                if (copy.containsKey(elec)) {
+                                    Map<String, Object> map1 = (Map<String, Object>) copy.get(elec);
+                                    map1.put(s, address);
+                                } else {
+                                    Map<String, String> interfaceMap = new HashMap<>();
+                                    interfaceMap.put(s, address);
+                                    copy.put(elec, interfaceMap);
+                                }
+                                tempPossibility.add(copy);
+                            }
+                        }
+                        currentpossibility = tempPossibility;
+                    }
+                    allpossibility = currentpossibility;
+                }
+
+
+            }
+//            将当前的grouplist进行一个分组   两点直连的   存在焊点的
+            Map<String, Object> nonfixclassifyCircuit = new HashMap<>();
+            nonfixclassifyCircuit.put("回路用电器信息", grouplist);
+            Map<String, Object> nonfixedLoopInfosMap = classifyCircuit.classifyCircuit(nonfixclassifyCircuit);
+            List<Map<String, String>> nonfixTwoPoints = (List<Map<String, String>>) nonfixedLoopInfosMap.get("twoPoint");
+            Map<String, List<Map<String, String>>> nonfixMultiLoopInfos = (Map<String, List<Map<String, String>>>) nonfixedLoopInfosMap.get("multiLoopInfos");
+
+//            存储当组里面所有的每种可能性对应的回路信息
+            List<Map<String, Object>> allpossibilityLoopInfoList = new ArrayList<>();
+//            对所有的情况都进行一个计算
+            System.out.println("allpossibility.size():" + allpossibility.size());
+            int asd=0;
+            long l = System.currentTimeMillis();
+            for (Map<String, Object> objectMap : allpossibility) {
+                System.out.println("asd:"+asd);
+                asd++;
+                List<Map<String, Object>> currentloopdetails = new ArrayList<>();
+//            对两点直连的 进行计算 并将最优的结果添加到loopdetails里面
+                for (Map<String, String> list : nonfixTwoPoints) {
+                    Map<String, Object> twoPointInfo = findTwoPointInfo(list, projectInfo, adjacencyMatrixGraph, elecFixedLocationLibrary, false, objectMap, electricalSet);
+                    currentloopdetails.add(twoPointInfo);
+                }
+//            对焊点的进行一个计算 并将最优的结果添加到loopdetails里面
+//            对焊点的进行计算
+                Set<String> nonfixMultiLoopInfosSet = nonfixMultiLoopInfos.keySet();
+                for (String name : nonfixMultiLoopInfosSet) {
+                    Map<String, Object> groupInfo = findGroupInfo(name, nonfixMultiLoopInfos.get(name), adjacencyMatrixGraph, elecFixedLocationLibrary, projectInfo, false, objectMap, electricalSet);
+                    int size = groupInfo.keySet().size();
+                    for (int i = 1; i < size; i++) {
+                        Map<String, Object> groupDetailMap = (Map<String, Object>) groupInfo.get("到" + i + "用电器的信息");
+                        currentloopdetails.add((Map<String, Object>) groupDetailMap.get("最优路径"));
+                    }
+                }
+                Map<String, Double> stringDoubleMap = calculateLoppListCost(currentloopdetails);
+                Map<String, Object> currentSchemeMap = new HashMap<>();
+                currentSchemeMap.put("回路信息", currentloopdetails);
+                currentSchemeMap.put("成本", stringDoubleMap);
+                allpossibilityLoopInfoList.add(currentSchemeMap);
+            }
+
+            System.out.println("运行时间：" + (System.currentTimeMillis() - l));
+//            在allpossibilityLoopInfoList 找出最优的一个方案
+            if (allpossibilityLoopInfoList.size() > 1) {
+                Map<String, Object> bestPossibility = findBestPossibility(allpossibilityLoopInfoList);
+                List<Map<String, Object>> mapList1 = (List<Map<String, Object>>) bestPossibility.get("回路信息");
+                finallyBestLoop.addAll(mapList1);
             } else {
-                for (String s : addressList) {
-                    for (Map<String, Object> map : allpossibility) {
-                        map.put(elec, s);
-                        currentpossibility.add(map);
+                Map<String, Object> bestPossibility = allpossibilityLoopInfoList.get(0);
+                List<Map<String, Object>> mapList1 = (List<Map<String, Object>>) bestPossibility.get("回路信息");
+                finallyBestLoop.addAll(mapList1);
+            }
+        }
+
+        return null;
+    }
+
+    //    在所有的方案中找出最优的一个方案
+    public Map<String, Object> findBestPossibility(List<Map<String, Object>> allpossibilityLoopInfoList) {
+        Map<String, Object> bestPossibility = new HashMap<>();
+        Map<String, Object> minCostMap = null;
+        double minTotalCost = Double.MAX_VALUE;
+
+        for (Map<String, Object> map : allpossibilityLoopInfoList) {
+            Map<String, Double> costMap = (Map<String, Double>) map.get("成本");
+            double totalCost = costMap.get("总成本");
+
+            if (totalCost < minTotalCost) {
+                minTotalCost = totalCost;
+                minCostMap = map;
+            }
+        }
+        Map<String, Double> standardMap = (Map<String, Double>) minCostMap.get("成本");
+        Double standardCost = standardMap.get("总成本");
+        Double standardWeight = standardMap.get("总重量");
+
+        for (Map<String, Object> map : allpossibilityLoopInfoList) {
+            Map<String, Double> costMap = (Map<String, Double>) map.get("成本");
+            Double cost = costMap.get("总成本");
+            Double weight = costMap.get("总重量");
+            Double score = (weight - standardWeight) / (cost - standardCost + 0.001);
+            map.put("得分", score);
+        }
+
+
+        Map<String, Object> finallyCostMap = null;
+        double finallyScore = Double.MAX_VALUE;
+
+        for (Map<String, Object> map : allpossibilityLoopInfoList) {
+            double score = (Double) map.get("得分");
+            if (score < finallyScore) {
+                finallyScore = score;
+                finallyCostMap = map;
+            }
+        }
+
+        return finallyCostMap;
+    }
+
+
+    //    根据给定的回路信息  计算当前list的总成本、总长度、总重量
+    public Map<String, Double> calculateLoppListCost(List<Map<String, Object>> loopList) {
+        Map<String, Double> resultCost = new HashMap<>();
+        resultCost.put("总成本", 0.0);
+        resultCost.put("总长度", 0.0);
+        resultCost.put("总重量", 0.0);
+        for (Map<String, Object> map : loopList) {
+            Double cost = (Double) map.get("回路总成本");
+            Double length = (Double) map.get("回路长度");
+            Double weight = (Double) map.get("回路重量");
+            resultCost.put("总成本", resultCost.get("总成本") + cost);
+            resultCost.put("总长度", resultCost.get("总长度") + length);
+            resultCost.put("总重量", resultCost.get("总重量") + weight);
+        }
+        return resultCost;
+
+    }
+
+
+    /**
+     * @Description: 单条路径的方法
+     * @input: twoMap 分类完成的单个回路信息
+     * @input: projectInfo 解析完成的txt的文件信息
+     * @input: adjacencyMatrixGraph 构建的邻接矩阵
+     * @input: elecFixedLocationLibrary excel表中的线径信息
+     * @Return: 回路信息 当前回路中最优的一条信息
+     * {起点用电器名称=BMS, 起点用电id=ee8600dc-1ab6-4fa2-a043-1e0a0cb1c6d7, 起点位置名称=前围板外中点, 起点位置id=f753b6fe-39bd-4602-8cb3-b663c79af003, 终点用电器名称=LVManuSrvcDscnctr, 终点用电id=2955c804-a8bd-463f-baff-ce063f0f5695, 终点位置名称=车身线左后inline点, 终点位置id=b9e1aee2-7e19-4bf0-9618-5b16de00aa84, 回路属性=null, 导线选型=FLRY-B 0.5, 回路编号=5349, 方案号=85342e86-dd12-498d-b6a4-a45a3bd96fce, 所属系统=系统Others, 回路起点用电器接口编号=, 回路终点用电器接口编号=, 回路信号名=BMS-KL30.2, 湿区两端连接器成本补偿=0.0, 湿区两端防水塞成本补偿=0.0, 焊点名称=null, 回路id=017874d0-de96-4a88-b253-0d4f42b2849f, 焊点位置名称=null, 焊点位置id=null, 回路途径分支点=[前围板外中点, 前围板外左点, 前舱左纵梁后点, 前舱线左后inline点, 车身线左前inline点, 左门槛中点, 左门槛后点, 左后轮包顶点, 后围板内左点, 车身线左后inline点], 回路总成本=43.365026, 回路湿区成本加成=0.0, inline湿区连接器成本补偿=0.0, inline湿区防水塞成本补偿=0.0, 回路打断成本=0.2, 回路导线成本=42.765026, 回路总重量=3.7390186666666665, 回路总长度=7.01066, 回路打断分支=[d89d0217-8ef0-41f2-835c-49ca8f7e069c], 回路打断次数=1, 回路所有分支=[199eecf0-3320-4b2a-86e6-036442fdc317, a6300929-2419-4a1f-b257-7c68d9a3e3c1, 8a464b8f-d481-465a-a7ce-f320d548d83e, d89d0217-8ef0-41f2-835c-49ca8f7e069c, 1710d6e7-d788-4bdb-adb8-10cfc0160f26, 263afced-fd0d-4ddc-9bfe-355643f80812, 674c6947-31a3-4879-9f73-5db9f7b7b43e, 027dc9a1-bb19-425f-aa16-55a6c26bdb62, 0577f318-7a61-4e13-82fb-4ddd7bbf8167], 回路所有分支数量=9, 回路直径=2.1}
+     */
+    public Map<String, Object> findTwoPointInfo(Map<String, String> twoMap, Map<String, Object> projectInfo,
+                                                GenerateTopoMatrix adjacencyMatrixGraph, Map<String, Map<String, String>> elecFixedLocationLibrary,
+                                                Boolean whetherFix,
+                                                Map<String, Object> objectMap,
+                                                List<String> electricalSet) {
+        List<Map<String, String>> appPositions = (List<Map<String, String>>) projectInfo.get("用电器信息");
+        List<Map<String, String>> pointList = (List<Map<String, String>>) projectInfo.get("所有端点信息");
+
+
+        String start = twoMap.get("回路起点用电器");
+        String end = twoMap.get("回路终点用电器");
+        String materials = twoMap.get("回路导线选型");
+        String circuitId = twoMap.get("回路id");
+
+//        根据导线选型选择对应的信息
+        Map<String, String> materialsMsg = elecFixedLocationLibrary.get(materials);
+        FindAllPath findAllPath = new FindAllPath();
+        String startName = "";
+        String endName = "";
+        if (whetherFix) {
+            startName = findNode(start, appPositions);
+            endName = findNode(end, appPositions);
+        } else {
+            if (electricalSet.contains(start)) {
+                if (twoMap.get("回路起点用电器接口编号") != null) {
+                    String startAppPort = twoMap.get("回路起点用电器接口编号").toString();
+                    Map<String, String> map = (Map<String, String>) objectMap.get(start);
+                    startName = map.get(startAppPort);
+                } else {
+                    Map<String, String> map = (Map<String, String>) objectMap.get(start);
+                    startName = map.get("null");
+                }
+            } else {
+                startName = findNode(start, appPositions);
+            }
+            if (electricalSet.contains(end)) {
+                if (twoMap.get("回路终点用电器接口编号") != null) {
+                    String endAppPort = twoMap.get("回路终点用电器接口编号").toString();
+                    Map<String, String> map = (Map<String, String>) objectMap.get(end);
+                    endName = map.get(endAppPort);
+                } else {
+                    Map<String, String> map = (Map<String, String>) objectMap.get(end);
+                    endName = map.get("null");
+                }
+            } else {
+                endName = findNode(end, appPositions);
+            }
+        }
+
+        List<Map<String, Object>> pathList = new ArrayList<>();
+
+
+//            获取回路的所有路径
+        List<List<Integer>> allPathBetweenTwoPoint = findAllPath.findAllPathBetweenTwoPoint(adjacencyMatrixGraph.getAdj(), adjacencyMatrixGraph.getAllPoint().indexOf(startName), adjacencyMatrixGraph.getAllPoint().indexOf(endName));
+//       成本计算
+        DecimalFormat df = new DecimalFormat("0.00");
+        for (List<Integer> list : allPathBetweenTwoPoint) {
+            Map<String, Object> sinaglePath = new LinkedMap<>();
+            CalculateCircuitInfo acceptLoopInfo = new CalculateCircuitInfo();
+//           将路径中的数字转化为对应的名称
+            List<String> listname = convertPathToNumbers(list, adjacencyMatrixGraph.getAllPoint());
+//            计算该条路径成本
+            Map<String, Object> twoPointMsg = acceptLoopInfo.calculateCircuitInfo(materials, listname, projectInfo, elecFixedLocationLibrary);
+//               计算两端连接器干湿
+            String startParam = getWaterParam(listname.get(0), pointList);
+            String endParam = getWaterParam(listname.get(listname.size() - 1), pointList);
+            twoPointMsg.put("端子成本", Double.parseDouble(materialsMsg.get("端子成本（元/端）")) * 2);
+//            回路两端湿区数量
+            Integer wetNumber = 0;
+            if ("w".toUpperCase().equals(startParam)) {
+                wetNumber++;
+            }
+            if ("w".toUpperCase().equals(endParam)) {
+                wetNumber++;
+            }
+
+            sinaglePath.put("起点用电器名称", start);
+            sinaglePath.put("起点用电id", findidByAppName(start, appPositions));
+            sinaglePath.put("起点位置名称", startName);
+            sinaglePath.put("起点位置id", findIdByName(startName, pointList));
+            sinaglePath.put("终点用电器名称", end);
+            sinaglePath.put("终点用电id", findidByAppName(end, appPositions));
+            sinaglePath.put("终点位置名称", endName);
+            sinaglePath.put("终点位置id", findIdByName(endName, pointList));
+            sinaglePath.put("回路属性", twoMap.get("回路属性"));
+            sinaglePath.put("导线选型", twoMap.get("回路导线选型"));
+            sinaglePath.put("回路编号", twoMap.get("回路编号"));
+            sinaglePath.put("方案号", twoMap.get("方案号"));
+            sinaglePath.put("所属系统", twoMap.get("所属系统"));
+            sinaglePath.put("回路起点用电器接口编号", twoMap.get("回路起点用电器接口编号"));
+            sinaglePath.put("回路终点用电器接口编号", twoMap.get("回路终点用电器接口编号"));
+            sinaglePath.put("回路信号名", twoMap.get("回路信号名"));
+            sinaglePath.put("湿区两端连接器成本补偿", Double.parseDouble(df.format(Double.parseDouble(materialsMsg.get("湿区成本补偿——连接器塑壳（元/端）")) * wetNumber)));
+            sinaglePath.put("湿区两端防水塞成本补偿", Double.parseDouble(df.format(Double.parseDouble(materialsMsg.get("湿区成本补偿——防水赛（元/个）")) * wetNumber)));
+            sinaglePath.put("焊点名称", null);
+            sinaglePath.put("回路id", circuitId);
+            sinaglePath.put("焊点位置名称", null);
+            sinaglePath.put("焊点位置id", null);
+            sinaglePath.put("回路途径分支点", listname);
+            sinaglePath.put("回路总成本", Double.parseDouble(df.format(Double.parseDouble(sinaglePath.get("湿区两端连接器成本补偿").toString()) + Double.parseDouble(sinaglePath.get("湿区两端防水塞成本补偿").toString())
+                    + Double.parseDouble(twoPointMsg.get("inline湿区防水塞成本补偿").toString()) + Double.parseDouble(twoPointMsg.get("inline湿区连接器成本补偿").toString()) + Double.parseDouble(twoPointMsg.get("回路打断成本").toString())
+                    + Double.parseDouble(twoPointMsg.get("端子成本").toString()) + Double.parseDouble(twoPointMsg.get("回路导线成本").toString()))));
+
+            sinaglePath.put("回路湿区成本加成", Double.parseDouble(df.format(Double.parseDouble(sinaglePath.get("湿区两端连接器成本补偿").toString()) + Double.parseDouble(sinaglePath.get("湿区两端防水塞成本补偿").toString())
+                    + Double.parseDouble(twoPointMsg.get("inline湿区防水塞成本补偿").toString()) + Double.parseDouble(twoPointMsg.get("inline湿区连接器成本补偿").toString()))));
+            sinaglePath.put("inline湿区连接器成本补偿", Double.parseDouble(df.format(Double.parseDouble(twoPointMsg.get("inline湿区连接器成本补偿").toString()))));
+            sinaglePath.put("inline湿区防水塞成本补偿", Double.parseDouble(df.format(Double.parseDouble(twoPointMsg.get("inline湿区防水塞成本补偿").toString()))));
+            sinaglePath.put("回路打断成本", Double.parseDouble(df.format(Double.parseDouble(twoPointMsg.get("回路打断成本").toString()))));
+            sinaglePath.put("回路两端端子成本", Double.parseDouble(df.format(Double.parseDouble(twoPointMsg.get("端子成本").toString()))));
+            sinaglePath.put("回路导线成本", Double.parseDouble(df.format(Double.parseDouble(twoPointMsg.get("回路导线成本").toString()))));
+            sinaglePath.put("回路重量", Double.parseDouble(df.format(Double.parseDouble(twoPointMsg.get("回路重量").toString()))));
+            sinaglePath.put("回路长度", Double.parseDouble(df.format(Double.parseDouble(twoPointMsg.get("回路长度").toString()))));
+            sinaglePath.put("回路打断分支id", twoPointMsg.get("回路分支打断清单"));
+            sinaglePath.put("回路打断分支名称", twoPointMsg.get("回路分支打断清单名称"));
+            sinaglePath.put("回路打断次数", ((List<String>) twoPointMsg.get("回路分支打断清单")).size());
+            sinaglePath.put("回路所有分支id", twoPointMsg.get("所有分支"));
+            sinaglePath.put("回路所有分支名称", twoPointMsg.get("所有分支名称"));
+            sinaglePath.put("回路所有分支数量", ((List<String>) twoPointMsg.get("所有分支")).size());
+            sinaglePath.put("回路理论直径", Double.parseDouble(df.format(Double.parseDouble(twoPointMsg.get("外径").toString()))));
+            pathList.add(sinaglePath);
+        }
+//        对当前的路径取最优的一种情况
+        Map<String, Object> bestMap = pathSelectBetweenPoint(pathList);
+        return bestMap;
+    }
+
+    /**
+     * @Description: 族群解析的方法
+     * @input: name 族群名称
+     * @inputExample: [FVCM-KL30]
+     * @input: multiLoopinfoMap 族群信息
+     * @input: adjacencyMatrixGraph 邻接矩阵
+     * @input: elecFixedLocationLibrary excel表中的线径信息
+     * @input: projectInfo 解析完成的txt的文件信息
+     * @Return: 当前族群中最优的一条信息
+     * {中心点名称=空调箱中点, 到1用电器的信息={最优路径={起点用电器名称=[FVCM-KL30], 起点用电id=e3d0e010-3fbc-4af0-bab6-9ad8c7044a95, 起点位置名称=null, 起点位置id=null, 终点用电器名称=ETCM-FVCM, 终点用电id=b83a49d7-13ea-4633-9664-7bd32de3536a, 终点位置名称=前挡右出点, 终点位置id=b2593b81-b586-4f32-91a8-b01df6ac3ae1, 回路属性=null, 导线选型=FLRY-B 0.35, 回路编号=5353, 方案号=85342e86-dd12-498d-b6a4-a45a3bd96fce, 所属系统=系统Others, 回路起点用电器接口编号=, 回路终点用电器接口编号=, 回路信号名=FVCM-KL30, 湿区两端连接器成本补偿=0.0, 湿区两端防水塞成本补偿=0.0, 焊点名称=[FVCM-KL30], 回路id=2e215948-968f-4680-8cd6-a59521e89736, 焊点位置名称=空调箱中点, 焊点位置id=e3d0e010-3fbc-4af0-bab6-9ad8c7044a95, 回路途径分支点=[空调箱中点, 空调箱左点, 仪表线左中点, 仪表线右中点, 仪表右侧点, 仪表线右侧顶棚inline点, 顶棚右前inline点, 顶棚右前点, 前挡右出点], 回路总成本=8.793069999999998, 回路湿区成本加成=0.0, inline湿区连接器成本补偿=0.0, inline湿区防水塞成本补偿=0.0, 回路打断成本=0.0, 回路导线成本=8.593069999999999, 回路总重量=0.7513066666666667, 回路总长度=1.4087, 回路打断分支=[], 回路打断次数=0, 回路所有分支=[0fc9f2f4-0422-4429-b74f-0becb211b5da, 8e0bcb1b-760b-40d3-ae03-2d305acc7313, 6f3ecce5-c586-4b6f-a5af-51fb9ef7f0f5, f4171731-680e-40f7-8a91-75ac88f86514, 23bd3efd-7651-44d5-a01d-1860ca3a8af2, 9bb0d48f-3b62-44ed-bf10-6c52e9501e48, 8d5fa636-f386-4194-b559-8cfa944d6350, e55233dd-3a8d-4815-adf7-620e39687589], 回路所有分支数量=8, 回路直径=2.1}, 起点=空调箱中点, 终点=前挡右出点}, 到2用电器的信息={最优路径={起点用电器名称=[FVCM-KL30], 起点用电id=e3d0e010-3fbc-4af0-bab6-9ad8c7044a95, 起点位置名称=null, 起点位置id=null, 终点用电器名称=FVCM-A40D, 终点用电id=3b6ee76d-6a32-4714-9c87-0cbc5dde65b5, 终点位置名称=空调箱右点, 终点位置id=d6016448-b2a9-45a1-873b-22c7d6999972, 回路属性=null, 导线选型=FLRY-B 0.35, 回路编号=5354, 方案号=85342e86-dd12-498d-b6a4-a45a3bd96fce, 所属系统=系统Others, 回路起点用电器接口编号=, 回路终点用电器接口编号=, 回路信号名=FVCM-KL30, 湿区两端连接器成本补偿=0.0, 湿区两端防水塞成本补偿=0.0, 焊点名称=[FVCM-KL30], 回路id=661ebebb-4ce2-46a5-bfd6-1564a6f48534, 焊点位置名称=空调箱中点, 焊点位置id=e3d0e010-3fbc-4af0-bab6-9ad8c7044a95, 回路途径分支点=[空调箱中点, 空调箱右点], 回路总成本=0.2, 回路湿区成本加成=0.0, inline湿区连接器成本补偿=0.0, inline湿区防水塞成本补偿=0.0, 回路打断成本=0.0, 回路导线成本=0.0, 回路总重量=0.0, 回路总长度=0.0, 回路打断分支=[], 回路打断次数=0, 回路所有分支=[], 回路所有分支数量=1, 回路直径=2.1}, 起点=空调箱中点, 终点=空调箱右点}, 到3用电器的信息={最优路径={起点用电器名称=[FVCM-KL30], 起点用电id=e3d0e010-3fbc-4af0-bab6-9ad8c7044a95, 起点位置名称=null, 起点位置id=null, 终点用电器名称=UEC, 终点用电id=f82321cc-3ae6-4c0f-9ac9-04bad98e120b, 终点位置名称=前舱左纵梁中点, 终点位置id=a8e70607-a4a6-44cd-8708-7eca48590228, 回路属性=二级配电-KL.30, 导线选型=FLRY-B 0.35, 回路编号=5355, 方案号=85342e86-dd12-498d-b6a4-a45a3bd96fce, 所属系统=系统Others, 回路起点用电器接口编号=, 回路终点用电器接口编号=J2, 回路信号名=FVCM-KL30, 湿区两端连接器成本补偿=0.0, 湿区两端防水塞成本补偿=0.0, 焊点名称=[FVCM-KL30], 回路id=ead061cf-254f-4cc9-9bef-953e5c5b6049, 焊点位置名称=空调箱中点, 焊点位置id=e3d0e010-3fbc-4af0-bab6-9ad8c7044a95, 回路途径分支点=[空调箱中点, 空调箱左点, 仪表线左中点, 仪表左侧点, 仪表线左侧顶棚inline点, 顶棚左前inline点, 车身线左前inline点, 前舱线左后inline点, 前舱左纵梁后点, 前舱左纵梁后中点, 前舱左纵梁中点], 回路总成本=10.71388, 回路湿区成本加成=0.0, inline湿区连接器成本补偿=0.0, inline湿区防水塞成本补偿=0.0, 回路打断成本=0.2, 回路导线成本=10.31388, 回路总重量=0.9017599999999999, 回路总长度=1.6907999999999999, 回路打断分支=[d89d0217-8ef0-41f2-835c-49ca8f7e069c], 回路打断次数=1, 回路所有分支=[0fc9f2f4-0422-4429-b74f-0becb211b5da, 8e0bcb1b-760b-40d3-ae03-2d305acc7313, a57758e1-fd04-416c-b577-7aba48c11e0f, 4c57dd24-da2b-44f4-b63f-e9ad7ac90163, 893aea5f-74a4-4f28-a2c8-e54d688d5b41, 322031f6-af42-4829-9227-4eb50eadc1a5, d89d0217-8ef0-41f2-835c-49ca8f7e069c, 8a464b8f-d481-465a-a7ce-f320d548d83e, 4a1dc59b-e378-4bd9-a535-db19647faae7, 6ef1cf41-e4f4-404b-a93a-c3f015b42608], 回路所有分支数量=10, 回路直径=2.1}, 起点=空调箱中点, 终点=前舱左纵梁中点}}
+     */
+    public Map<String, Object> findGroupInfo(String name, List<Map<String, String>> multiLoopinfoMap, GenerateTopoMatrix adjacencyMatrixGraph,
+                                             Map<String, Map<String, String>> elecFixedLocationLibrary, Map<String, Object> projectInfo,
+                                             Boolean whetherFix,
+                                             Map<String, Object> objectMap,
+                                             List<String> electricalSet) {
+        Map<String, Object> map = new HashMap<>();
+        List<Map<String, String>> appPositions = (List<Map<String, String>>) projectInfo.get("用电器信息");
+        List<Map<String, String>> pointList = (List<Map<String, String>>) projectInfo.get("所有端点信息");
+
+        String materials = multiLoopinfoMap.get(0).get("回路导线选型");
+        Map<String, String> materialsMsg = elecFixedLocationLibrary.get(materials);
+        FindAllPath findAllPath = new FindAllPath();
+
+//        是族群
+//       首先找出中心点
+//       找出当中用电电器名称
+        List<String> appName = new ArrayList<>();
+        for (Map<String, String> stringMap : multiLoopinfoMap) {
+            if (!stringMap.get("回路起点用电器").startsWith("[")) {
+                appName.add(stringMap.get("回路起点用电器"));
+            } else {
+                appName.add(stringMap.get("回路终点用电器"));
+            }
+        }
+
+//        根据用电器名称  查找用电器所在位置
+        Set<String> appNode = new HashSet<>();
+        if (whetherFix) {
+            for (String s : appName) {
+                appNode.add(findNode(s, appPositions));
+            }
+        } else {
+            for (Map<String, String> stringMap : multiLoopinfoMap) {
+                if (!stringMap.get("回路起点用电器").startsWith("[")) {
+                    String elecName = stringMap.get("回路起点用电器");
+                    if (electricalSet.contains(elecName)) {
+                        if (stringMap.get("回路起点用电器接口编号") != null) {
+                            String startAppPort = stringMap.get("回路起点用电器接口编号");
+                            Map<String, String> map1 = (Map<String, String>) objectMap.get(elecName);
+                            appNode.add(map1.get(startAppPort));
+                        } else {
+                            Map<String, String> map1 = (Map<String, String>) objectMap.get(elecName);
+                            appNode.add(map1.get("null"));
+                        }
+                    } else {
+                        appNode.add(findNode(elecName, appPositions));
+                    }
+                } else {
+                    String elecName = stringMap.get("回路终点用电器");
+                    if (electricalSet.contains(elecName)) {
+                        if (stringMap.get("回路终点用电器接口编号") != null) {
+                            String endAppPort = stringMap.get("回路终点用电器接口编号");
+                            Map<String, String> map1 = (Map<String, String>) objectMap.get(elecName);
+                            appNode.add(map1.get(endAppPort));
+                        } else {
+                            Map<String, String> map1 = (Map<String, String>) objectMap.get(elecName);
+                            appNode.add(map1.get("null"));
+                        }
+                    } else {
+                        appNode.add(findNode(elecName, appPositions));
                     }
                 }
             }
-            allpossibility = currentpossibility;
         }
 
+        DecimalFormat df = new DecimalFormat("0.00");
+        //        获取中心点
+        List<String> centerPoint = findCenterPoint(adjacencyMatrixGraph.getAdj(), adjacencyMatrixGraph.getAllPoint(), appNode.stream().collect(Collectors.toList()));
+        //            单个中心点到到各个点信息
+        Integer centerPointNum = 1;
+        Map<String, Object> groupMap = new LinkedMap<>();
+//        分情况讨论   1 存在中心点的情况  2存在中心点的情况
+        if (centerPoint.size() > 0) {
+            for (String integer : centerPoint) {
+//          每一个中心点的map
+                Map<String, Object> sonMap = new LinkedMap<>();
+                sonMap.put("中心点名称", integer);
+                Integer pathNumber = 1;
+                for (Map<String, String> stringMap : multiLoopinfoMap) {
+//                 起点   也是中心点
+                    String start = integer;
+//                  该条路径用电器所在位置
+                    String end = "";
+                    String port = null;
+                    if (!stringMap.get("回路起点用电器").startsWith("[")) {
+                        end = stringMap.get("回路起点用电器");
+                        start = stringMap.get("回路终点用电器");
+                        port = stringMap.get("回路起点用电器接口编号");
+                    } else {
+                        end = stringMap.get("回路终点用电器");
+                        start = stringMap.get("回路起点用电器");
+                        port = stringMap.get("回路终点用电器接口编号");
+                    }
+                    String endName = null;
+                    if (whetherFix) {
+                        endName = findNode(end, appPositions);
+                    } else {
+                        if (electricalSet.contains(end)) {
+                            Map<String, String> map1 = (Map<String, String>) objectMap.get(end);
+                            if (port == null) {
+                                endName = map1.get("null");
+                            } else {
+                                endName = map1.get(port);
+                            }
+                        } else {
+                            endName = findNode(end, appPositions);
+                        }
+                    }
 
-        List<Map<String, Object>> allPossibilityList = new ArrayList<>();
-//        对每一个方案进行一个进行一个计算
-        for (Map<String, Object> map : allpossibility) {
+
+                    Map<String, Object> detailMap = new HashMap<>();
+                    detailMap.put("起点", integer);
+                    detailMap.put("终点", endName);
+//                  起点到终点的所有路径
+                    List<Map<String, Object>> sonPathList = new ArrayList<>();
+
+                    List<List<Integer>> allPathBetweenTwoPoint = findAllPath.findAllPathBetweenTwoPoint(adjacencyMatrixGraph.getAdj(), adjacencyMatrixGraph.getAllPoint().indexOf(integer), adjacencyMatrixGraph.getAllPoint().indexOf(endName));
+                    String startElectricalId = findIdByName(integer, pointList);
+                    for (List<Integer> list : allPathBetweenTwoPoint) {
+                        Map<String, Object> sinaglePath = new LinkedMap<>();
+                        CalculateCircuitInfo acceptLoopInfo = new CalculateCircuitInfo();
+                        List<String> listname = convertPathToNumbers(list, adjacencyMatrixGraph.getAllPoint());
+                        Map<String, Object> twoPointMsg = acceptLoopInfo.calculateCircuitInfo(materials, listname, projectInfo, elecFixedLocationLibrary);
+                        twoPointMsg.put("端子成本", Double.parseDouble(materialsMsg.get("端子成本（元/端）")));
+                        String startParam = getWaterParam(endName, pointList);
+                        Integer wetNumber = 0;
+                        if ("w".toUpperCase().equals(startParam)) {
+                            wetNumber++;
+                        }
+                        sinaglePath.put("起点用电器名称", stringMap.get("回路起点用电器"));
+                        sinaglePath.put("起点用电器id", findidByAppName(stringMap.get("回路起点用电器"), appPositions));
+                        sinaglePath.put("起点位置名称", stringMap.get("回路起点用电器").startsWith("[") ? null : endName);
+                        sinaglePath.put("起点位置id", stringMap.get("回路起点用电器").startsWith("[") ? null : findIdByName(endName, pointList));
+                        sinaglePath.put("终点用电器名称", stringMap.get("回路终点用电器"));
+                        sinaglePath.put("终点用电器id", findidByAppName(stringMap.get("回路终点用电器"), appPositions));
+                        sinaglePath.put("终点位置名称", stringMap.get("回路终点用电器").startsWith("[") ? null : endName);
+                        sinaglePath.put("终点位置id", stringMap.get("回路起点用电器").startsWith("[") ? null : findIdByName(endName, pointList));
+                        sinaglePath.put("回路属性", stringMap.get("回路属性"));
+                        sinaglePath.put("导线选型", stringMap.get("回路导线选型"));
+                        sinaglePath.put("回路编号", stringMap.get("回路编号"));
+                        sinaglePath.put("方案号", stringMap.get("方案号"));
+                        sinaglePath.put("所属系统", stringMap.get("所属系统"));
+                        sinaglePath.put("回路起点用电器接口编号", stringMap.get("回路起点用电器接口编号"));
+                        sinaglePath.put("回路终点用电器接口编号", stringMap.get("回路终点用电器接口编号"));
+                        sinaglePath.put("回路信号名", stringMap.get("回路信号名"));
+                        sinaglePath.put("湿区两端连接器成本补偿", Double.parseDouble(df.format(Double.parseDouble(materialsMsg.get("湿区成本补偿——连接器塑壳（元/端）")) * wetNumber)));
+                        sinaglePath.put("湿区两端防水塞成本补偿", Double.parseDouble(df.format(Double.parseDouble(materialsMsg.get("湿区成本补偿——防水赛（元/个）")) * wetNumber)));
+                        sinaglePath.put("焊点名称", name);
+                        sinaglePath.put("回路id", stringMap.get("回路id"));
+                        sinaglePath.put("焊点位置名称", integer);
+                        sinaglePath.put("焊点位置id", startElectricalId);
+                        sinaglePath.put("回路途径分支点", listname);
+                        sinaglePath.put("回路总成本", Double.parseDouble(df.format(Double.parseDouble(sinaglePath.get("湿区两端连接器成本补偿").toString()) + Double.parseDouble(sinaglePath.get("湿区两端防水塞成本补偿").toString())
+                                + Double.parseDouble(twoPointMsg.get("inline湿区防水塞成本补偿").toString()) + Double.parseDouble(twoPointMsg.get("inline湿区连接器成本补偿").toString()) + Double.parseDouble(twoPointMsg.get("回路打断成本").toString())
+                                + Double.parseDouble(twoPointMsg.get("端子成本").toString()) + Double.parseDouble(twoPointMsg.get("回路导线成本").toString()))));
+                        sinaglePath.put("回路湿区成本加成", Double.parseDouble(df.format(Double.parseDouble(sinaglePath.get("湿区两端连接器成本补偿").toString()) + Double.parseDouble(sinaglePath.get("湿区两端防水塞成本补偿").toString())
+                                + (Double) twoPointMsg.get("inline湿区防水塞成本补偿") + Double.parseDouble(twoPointMsg.get("inline湿区连接器成本补偿").toString()))));
+                        sinaglePath.put("inline湿区连接器成本补偿", Double.parseDouble(df.format(Double.parseDouble(twoPointMsg.get("inline湿区连接器成本补偿").toString()))));
+                        sinaglePath.put("inline湿区防水塞成本补偿", Double.parseDouble(df.format(Double.parseDouble(twoPointMsg.get("inline湿区防水塞成本补偿").toString()))));
+                        sinaglePath.put("回路打断成本", Double.parseDouble(df.format(Double.parseDouble(twoPointMsg.get("回路打断成本").toString()))));
+                        sinaglePath.put("回路两端端子成本", Double.parseDouble(df.format(Double.parseDouble(twoPointMsg.get("端子成本").toString()))));
+                        sinaglePath.put("回路导线成本", Double.parseDouble(df.format(Double.parseDouble(twoPointMsg.get("回路导线成本").toString()))));
+                        sinaglePath.put("回路重量", Double.parseDouble(df.format(Double.parseDouble(twoPointMsg.get("回路重量").toString()))));
+                        sinaglePath.put("回路长度", Double.parseDouble(df.format(Double.parseDouble(twoPointMsg.get("回路长度").toString()))));
+                        sinaglePath.put("回路打断分支id", twoPointMsg.get("回路分支打断清单"));
+                        sinaglePath.put("回路打断分支名称", twoPointMsg.get("回路分支打断清单名称"));
+                        sinaglePath.put("回路打断次数", ((List<String>) twoPointMsg.get("回路分支打断清单")).size());
+                        sinaglePath.put("回路所有分支id", twoPointMsg.get("所有分支"));
+                        sinaglePath.put("回路所有分支名称", twoPointMsg.get("所有分支名称"));
+                        sinaglePath.put("回路所有分支数量", ((List<String>) twoPointMsg.get("所有分支")).size());
+                        sinaglePath.put("回路理论直径", Double.parseDouble(df.format(Double.parseDouble(twoPointMsg.get("外径").toString()))));
+                        sonPathList.add(sinaglePath);
+                    }
+//                 所有路径中最优的路径
+                    Map<String, Object> bestPath = pathSelectBetweenPoint(sonPathList);
+                    detailMap.put("最优路径", bestPath);
+                    sonMap.put("到" + pathNumber + "用电器的信息", detailMap);
+                    pathNumber++;
+                }
+                groupMap.put("第" + centerPointNum + "中心点信息", sonMap);
+                centerPointNum++;
+            }
+        } else {
+            String integer = findNode(appName.get(0), appPositions);
+            Map<String, Object> sonMap = new LinkedMap<>();
+            groupMap.put("中心点名称", integer);
+            Integer pathNumber = 1;
+            for (Map<String, String> stringMap : multiLoopinfoMap) {
+                String start = integer;
+//                end默认就是连接的用电器不是焊点
+                String end = "";
+                String port = null;
+                if (!stringMap.get("回路起点用电器").startsWith("[")) {
+                    end = stringMap.get("回路起点用电器");
+                    start = stringMap.get("回路终点用电器");
+                    port = stringMap.get("回路起点用电器接口编号");
+                } else {
+                    end = stringMap.get("回路终点用电器");
+                    start = stringMap.get("回路起点用电器");
+                    port = stringMap.get("回路终点用电器接口编号");
+                }
+
+                String endName = null;
+                if (whetherFix) {
+                    endName = findNode(end, appPositions);
+                } else {
+                    if (electricalSet.contains(end)) {
+                        Map<String, String> map1 = (Map<String, String>) objectMap.get(end);
+                        if (port == null) {
+                            endName = map1.get("null");
+                        } else {
+                            endName = map1.get(port);
+                        }
+                    } else {
+                        endName = findNode(end, appPositions);
+                    }
+                }
 
 
-
+                Map<String, Object> detailMap = new HashMap<>();
+                detailMap.put("起点", integer);
+                detailMap.put("终点", integer);
+                List<Map<String, Object>> sonPathList = new ArrayList<>();
+                Map<String, Object> sinaglePath = new LinkedMap<>();
+                CalculateCircuitInfo acceptLoopInfo = new CalculateCircuitInfo();
+                List<String> list = new ArrayList<>();
+                list.add("");
+                Map<String, Object> twoPointMsg = acceptLoopInfo.calculateCircuitInfo(materials, list, projectInfo, elecFixedLocationLibrary);
+                twoPointMsg.put("端子成本", Double.parseDouble(materialsMsg.get("端子成本（元/端）")));
+                String startParam = getWaterParam(endName, pointList);
+                Integer wetNumber = 0;
+                if ("w".toUpperCase().equals(startParam)) {
+                    wetNumber++;
+                }
+                sinaglePath.put("起点用电器名称", stringMap.get("回路起点用电器"));
+                sinaglePath.put("起点用电器id", findidByAppName(stringMap.get("回路起点用电器"), appPositions));
+                sinaglePath.put("起点位置名称", stringMap.get("回路起点用电器").startsWith("[") ? null : endName);
+                sinaglePath.put("起点位置id", stringMap.get("回路起点用电器").startsWith("[") ? null : findIdByName(endName, pointList));
+                sinaglePath.put("终点用电器名称", stringMap.get("回路终点用电器"));
+                sinaglePath.put("终点用电器id", findidByAppName(stringMap.get("回路终点用电器"), appPositions));
+                sinaglePath.put("终点位置名称", stringMap.get("回路终点用电器").startsWith("[") ? null : endName);
+                sinaglePath.put("终点位置id", stringMap.get("回路终点用电器").startsWith("[") ? null : findIdByName(endName, pointList));
+                sinaglePath.put("回路属性", stringMap.get("回路属性"));
+                sinaglePath.put("导线选型", stringMap.get("回路导线选型"));
+                sinaglePath.put("回路编号", stringMap.get("回路编号"));
+                sinaglePath.put("方案号", stringMap.get("方案号"));
+                sinaglePath.put("所属系统", stringMap.get("所属系统"));
+                sinaglePath.put("回路起点用电器接口编号", stringMap.get("回路起点用电器接口编号"));
+                sinaglePath.put("回路终点用电器接口编号", stringMap.get("回路终点用电器接口编号"));
+                sinaglePath.put("回路信号名", stringMap.get("回路信号名"));
+                sinaglePath.put("湿区两端连接器成本补偿", df.format(Double.parseDouble(materialsMsg.get("湿区成本补偿——连接器塑壳（元/端）")) * wetNumber));
+                sinaglePath.put("湿区两端防水塞成本补偿", df.format(Double.parseDouble(materialsMsg.get("湿区成本补偿——防水赛（元/个）")) * wetNumber));
+                sinaglePath.put("焊点名称", name);
+                sinaglePath.put("回路id", stringMap.get("回路id"));
+                sinaglePath.put("焊点位置名称", null);
+                sinaglePath.put("焊点位置id", null);
+                sinaglePath.put("回路途径分支点", null);
+                sinaglePath.put("回路总成本", df.format(Double.parseDouble(sinaglePath.get("湿区两端连接器成本补偿").toString()) + Double.parseDouble(sinaglePath.get("湿区两端防水塞成本补偿").toString())
+                        + Double.parseDouble(twoPointMsg.get("inline湿区防水塞成本补偿").toString()) + Double.parseDouble(twoPointMsg.get("inline湿区连接器成本补偿").toString()) + Double.parseDouble(twoPointMsg.get("回路打断成本").toString())
+                        + Double.parseDouble(twoPointMsg.get("端子成本").toString()) + Double.parseDouble(twoPointMsg.get("回路导线成本").toString())));
+                sinaglePath.put("回路湿区成本加成", df.format(Double.parseDouble(sinaglePath.get("湿区两端连接器成本补偿").toString()) + Double.parseDouble(sinaglePath.get("湿区两端防水塞成本补偿").toString())
+                        + (Double) twoPointMsg.get("inline湿区防水塞成本补偿") + Double.parseDouble(twoPointMsg.get("inline湿区连接器成本补偿").toString())));
+                sinaglePath.put("inline湿区连接器成本补偿", df.format(Double.parseDouble(twoPointMsg.get("inline湿区连接器成本补偿").toString())));
+                sinaglePath.put("inline湿区防水塞成本补偿", df.format(Double.parseDouble(twoPointMsg.get("inline湿区防水塞成本补偿").toString())));
+                sinaglePath.put("回路打断成本", df.format(Double.parseDouble(twoPointMsg.get("回路打断成本").toString())));
+                sinaglePath.put("回路两端端子成本", df.format(Double.parseDouble(twoPointMsg.get("端子成本").toString())));
+                sinaglePath.put("回路导线成本", df.format(Double.parseDouble(twoPointMsg.get("回路导线成本").toString())));
+                sinaglePath.put("回路重量", df.format(Double.parseDouble(twoPointMsg.get("回路重量").toString())));
+                sinaglePath.put("回路长度", df.format(Double.parseDouble(twoPointMsg.get("回路长度").toString())));
+                sinaglePath.put("回路打断分支id", twoPointMsg.get("回路分支打断清单"));
+                sinaglePath.put("回路打断分支名称", twoPointMsg.get("回路分支打断清单名称"));
+                sinaglePath.put("回路打断次数", ((List<String>) twoPointMsg.get("回路分支打断清单")).size());
+                sinaglePath.put("回路所有分支id", twoPointMsg.get("所有分支"));
+                sinaglePath.put("回路所有分支名称", twoPointMsg.get("所有分支名称"));
+                sinaglePath.put("回路所有分支数量", ((List<String>) twoPointMsg.get("所有分支")).size());
+                sinaglePath.put("回路理论直径", df.format(Double.parseDouble(twoPointMsg.get("外径").toString())));
+                sonPathList.add(sinaglePath);
+                Map<String, Object> objectMap1 = pathSelectBetweenPoint(sonPathList);
+                detailMap.put("最优路径", objectMap1);
+                groupMap.put("到" + pathNumber + "用电器的信息", detailMap);
+                pathNumber++;
+            }
+            return groupMap;
         }
+//      返回中心点最优的那一条信息
+        return
 
+                splicePositionSelect(groupMap);
 
-        return null;
     }
 
 
@@ -327,6 +888,210 @@ public class OptimizeInterfaces {
 
     }
 
+    public String findNode(String appName, List<Map<String, String>> appPositions) {
+        for (Map<String, String> appPosition : appPositions) {
+            if (appPosition.get("用电器名称").equals(appName)) {
+                if (appPosition.get("用户更改后用电器位置名称") != null) {
+                    return appPosition.get("用户更改后用电器位置名称");
+                } else if (appPosition.get("用户更改后用电器位置名称") == null && appPosition.get("用电器固化位置点名称") != null) {
+                    return appPosition.get("用电器固化位置点名称");
+                } else if (appPosition.get("用户更改后用电器位置名称") == null && appPosition.get("用电器固化位置点名称") == null) {
+                    return null;
+                }
+            }
+        }
+        return null;
+    }
+
+    public String findidByAppName(String appName, List<Map<String, String>> appPositions) {
+        for (Map<String, String> appPosition : appPositions) {
+            if (appPosition.get("用电器名称").equals(appName)) {
+                return appPosition.get("用电器id");
+            }
+        }
+        return null;
+    }
+
+    public Map<String, Object> classifyCircuit(Map<String, Object> projectInfo) {
+        Map<String, Object> map = new HashMap<>();
+        List<Map<String, String>> loopInfos = (List<Map<String, String>>) projectInfo.get("回路用电器信息");
+//        单个回路的信息
+        List<Map<String, String>> twoPoint = new ArrayList<>();
+//        多个回路的信息
+        Map<String, List<Map<String, String>>> multiLoopInfos = new LinkedMap<>();
+        for (Map<String, String> loopInfo : loopInfos) {
+            if (loopInfo.get("回路起点用电器").startsWith("[") || loopInfo.get("回路终点用电器").startsWith("[")) {
+                if (loopInfo.get("回路起点用电器").startsWith("[ITMS-SIG_PWR]") || loopInfo.get("回路终点用电器").startsWith("[ITMS-SIG_PWR]")) {
+                    int a = 123;
+                }
+
+
+                if (loopInfo.get("回路起点用电器").startsWith("[")) {
+                    if (multiLoopInfos.containsKey(loopInfo.get("回路起点用电器"))) {
+                        multiLoopInfos.get(loopInfo.get("回路起点用电器")).add(loopInfo);
+                    } else {
+                        List<Map<String, String>> list = new ArrayList<>();
+                        list.add(loopInfo);
+                        multiLoopInfos.put(loopInfo.get("回路起点用电器"), list);
+                    }
+                }
+                if (loopInfo.get("回路终点用电器").startsWith("[")) {
+                    if (multiLoopInfos.containsKey(loopInfo.get("回路终点用电器"))) {
+                        multiLoopInfos.get(loopInfo.get("回路终点用电器")).add(loopInfo);
+                    } else {
+                        List<Map<String, String>> list = new ArrayList<>();
+                        list.add(loopInfo);
+                        multiLoopInfos.put(loopInfo.get("回路终点用电器"), list);
+                    }
+                }
+            } else {
+                twoPoint.add(loopInfo);
+            }
+        }
+        map.put("twoPoint", twoPoint);
+        map.put("multiLoopInfos", multiLoopInfos);
+        return map;
+    }
+
+    /**
+     * @Description 根据位置点名称查找位置点id
+     * @input appName 位置点名称
+     * @inputExample 前围板外中点
+     * @input pointList  txt解析完成后当中所有端点信息
+     * @inputExample 前围板外中点
+     * @Return 返回位置点名称的id f753b6fe-39bd-4602-8cb3-b663c79af003
+     */
+
+    public String findIdByName(String appName, List<Map<String, String>> pointList) {
+        String node = "";
+        for (Map<String, String> stringMap : pointList) {
+            if (stringMap.get("端点名称").equals(appName)) {
+                node = stringMap.get("端点id编号");
+                return node;
+            }
+        }
+        return node;
+    }
+
+    /**
+     * @Description 找出最优的一条中心点（首先找出每个中心点中的 回路总成本、回路总量、回路长度的最大值和最小值 然后按照 （总成本-总成本最小值）/（总成本最大值-总成本最大值）+（回路长度-回路长度最小值）/（回路长度最大值-回路长度最大值）+（回路重量-回路重量最小值）/（回路重量最大值-回路重量最大值） 其值最小的一个中心点 ）
+     * @input maps:所有中心点中的信息
+     * @Return 最优的一条中心点
+     */
+    public Map<String, Object> splicePositionSelect(Map<String, Object> maps) {
+        if (maps.keySet().size() > 1) {
+            Map<String, Object> minMap = new HashMap<>();
+            String minKey = "";
+            Double minCost = null;
+//            找出当中成本最低的焊点
+            for (String key : maps.keySet()) {
+                Map<String, Object> map = (Map<String, Object>) maps.get(key);
+                Double cost = null;
+                int size = map.keySet().size();
+                for (int i = 1; i < size; i++) {
+                    Map<String, Object> objectMap = (Map<String, Object>) map.get("到" + i + "用电器的信息");
+                    Map<String, Object> detailMap = (Map<String, Object>) objectMap.get("最优路径");
+                    if (cost == null) {
+                        cost = (Double) detailMap.get("回路总成本");
+                    } else {
+                        cost = cost + (Double) detailMap.get("回路总成本");
+                    }
+                }
+                if (minCost == null) {
+                    minCost = cost;
+                    minMap = map;
+                    minKey = key;
+                } else if (minCost > cost) {
+                    minCost = cost;
+                    minMap = map;
+                    minKey = key;
+                }
+            }
+//            当前min  map中重量大小
+            Double minWeight = null;
+            int size = minMap.keySet().size();
+            for (int i = 1; i < size; i++) {
+                Map<String, Object> objectMap = (Map<String, Object>) minMap.get("到" + i + "用电器的信息");
+                Map<String, Object> bestWay = (Map<String, Object>) objectMap.get("最优路径");
+                if (minWeight == null) {
+                    minWeight = (Double) bestWay.get("回路重量");
+                } else {
+                    minWeight = minWeight + (Double) bestWay.get("回路重量");
+                }
+            }
+
+
+//            对每一个中心点进行一个班评分
+            Map<String, Object> compareMap = new HashMap<>();
+            Double compareScore = null;
+            for (String key : maps.keySet()) {
+                if (!minKey.equals(key)) {
+                    Double cost = null;
+                    Double weight = null;
+//                    获取他们的重量 成本
+                    Map<String, Object> map = (Map<String, Object>) maps.get(key);
+                    int number = map.keySet().size();
+                    for (int i = 1; i < number; i++) {
+                        Map<String, Object> objectMap = (Map<String, Object>) map.get("到" + i + "用电器的信息");
+                        Map<String, Object> bestWay = (Map<String, Object>) objectMap.get("最优路径");
+                        if (weight == null) {
+                            weight = (Double) bestWay.get("回路重量");
+                        } else {
+                            weight = weight + (Double) bestWay.get("回路重量");
+                        }
+                        if (cost == null) {
+                            cost = (Double) bestWay.get("回路总成本");
+                        } else {
+                            cost = cost + (Double) bestWay.get("回路总成本");
+                        }
+
+                    }
+                    Double score = (weight - minWeight) / (cost - minCost + 0.001);
+                    if (compareScore == null) {
+                        compareScore = score;
+                        compareMap = map;
+                    } else if (compareScore > score) {
+                        compareScore = score;
+                        compareMap = map;
+                    }
+                }
+            }
+            if (compareScore > -4) {
+                return minMap;
+            } else {
+                return compareMap;
+            }
+        } else {
+            return maps;
+        }
+
+    }
+
+    /**
+     * @Description 寻找中心点的位置
+     * @input adj 邻接矩阵
+     * @input allPoint  GenerateTopoMatrix构成的allpoint所有的节点
+     * @input terminal 用电器节点
+     * @inputExample {空调箱右点，前挡右出点}
+     * @Return 返回中心点的名称   [仪表线左中点, 前顶横梁左中点, 前舱右纵梁中点, 前舱中部右点, 空调箱中点, 仪表线左侧inline点, 仪表线左侧顶棚inline点, 仪表线右侧inline点, 前舱线左后inline点, 前挡右出点, 前舱中后部左点, 前舱左纵梁后点, 车身线右前inline点, 仪表右侧点, 前舱中后部中点, 前舱中后部右点, 空调箱左点, 前舱左纵梁后中点, 前围板内右点, 前顶横梁右中点, 顶棚右前点, 前围板内中点, 仪表线右中点, 顶棚右前inline点, 仪表线右侧顶棚inline点, 前顶横梁左点, 空调箱右点, 前舱右纵梁后点, 车身线左前inline点, 顶棚左前点, 前舱线右后inline点]
+     */
+    public List<String> findCenterPoint(List<List<Integer>> adj, List<String> allPoint, List<String> terminal) {
+        Set<Integer> set = new HashSet<>();
+        FindAllPath findAllPath = new FindAllPath();
+        FindShortestPath findShortestPath = new FindShortestPath();
+        for (int i = 0; i < terminal.size(); i++) {
+            for (int j = i + 1; j < terminal.size(); j++) {
+                int start = allPoint.indexOf(terminal.get(i));
+                int endpoint = allPoint.indexOf(terminal.get(j));
+                List<Integer> shortestPathBetweenTwoPoint = findShortestPath.findShortestPathBetweenTwoPoint(adj, start, endpoint);
+                for (Integer integers : shortestPathBetweenTwoPoint) {
+                    set.add(integers);
+                }
+            }
+        }
+        return convertPathToNumbers(set.stream().collect(Collectors.toList()), allPoint);
+    }
+
     /**
      * @Description 将路径数字转为点
      * @input numberPath 数字路径
@@ -342,18 +1107,5 @@ public class OptimizeInterfaces {
         return points;
     }
 
-    public String findNode(String appName, List<Map<String, String>> appPositions) {
-        for (Map<String, String> appPosition : appPositions) {
-            if (appPosition.get("用电器名称").equals(appName)) {
-                if (appPosition.get("用户更改后用电器位置名称") != null) {
-                    return appPosition.get("用户更改后用电器位置名称");
-                } else if (appPosition.get("用户更改后用电器位置名称") == null && appPosition.get("用电器固化位置点名称") != null) {
-                    return appPosition.get("用电器固化位置点名称");
-                } else if (appPosition.get("用户更改后用电器位置名称") == null && appPosition.get("用电器固化位置点名称") == null) {
-                    return null;
-                }
-            }
-        }
-        return null;
-    }
+
 }
