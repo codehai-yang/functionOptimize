@@ -184,7 +184,7 @@ public class ProjectCircuitInfoOutput {
             }
 
         }
-//        对手机的回路进行有序的排序
+//        对收集的回路进行有序的排序
 //        Map<String,Object> circuitInfo=new HashMap<>();
 
         List<Map<String, Object>> circuitInfo = new LinkedList<>();
