@@ -1,19 +1,183 @@
 package HarnessPackOpti.topoCheck;
 
+
 import HarnessPackOpti.Algorithm.FindTopoBreak;
 import HarnessPackOpti.Algorithm.GenerateTopoMatrix;
+import HarnessPackOpti.InfoRead.ReadProjectInfo;
 import HarnessPackOpti.JsonToMap;
 
+import java.io.File;
+import java.nio.file.Files;
 import java.util.*;
 import java.util.stream.Collectors;
 
-//在符合约束条件的情况下，所有分支都为C 检查回路是否导通
-public class TopoMeaningful {
-    public Boolean check(String jsonContent) throws Exception{
+//在进行分支拓扑优化前，对给定的格式进行检查，查看是否符合要求
+public class TopoOptimizeOutput {
+
+
+    public static void main(String[] args) throws Exception {
+
+        File file = new File("data/DataCoopWithEB/拓扑检查问题.txt");
+        String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
+        TopoOptimizeOutput topoOptimizeOutput = new TopoOptimizeOutput();
+        topoOptimizeOutput.topoOptimizeOutput(jsonContent);
+
+    }
+
+
+
+
+
+    public  Map<String, Object> topoOptimizeOutput(String jsonContent) throws Exception {
+//        首先对txt文件进行解析
         JsonToMap jsonToMap = new JsonToMap();
-        Map<String, Object> jsonMap = jsonToMap.TransJsonToMap(jsonContent);
+        Map<String, Object> map = jsonToMap.TransJsonToMap(jsonContent);
+        List<Map<String, Object>> edges = (List<Map<String, Object>>) map.get("edges");
+
+        Map<String, Object> errorOutput = new HashMap<>();
+
+        //    分支未选择通断变种
+        List<String> edgeWhereChooseStatus = edgeWhereChooseStatus(edges);
+        errorOutput.put("分支未选择通断变种-error", edgeWhereChooseStatus);
+        Map<String, Object> topoMeaningfulresult = topoMeaningful(map);
+        //    用电器所在点未连接分支
+        errorOutput.put("用电器所在点未连接分支：点两侧分支不能同时只选B-error", topoMeaningfulresult.get("elecRoundExistEdges"));
+        //    整车分支不连通
+        List<List<String>> breakRec = (List<List<String>>) topoMeaningfulresult.get("breakRec");
+        errorOutput.put("整车分支不连通-error", breakRec.size() > 1 ? breakRec : new ArrayList<>());
+        //    团内分支一起变 分支未同时选B&C
+        List<String> list = groupCheck(map);
+        errorOutput.put("组内分支一起变:分支未同时选B&C-error", list);
+        //    团与团变种互斥：分支未包含B
+        Map<String, List<String>> listMap = mutexGroup(edges);
+        errorOutput.put(" 组与组变种互斥：分支未包含B-error", listMap.get("NotChooseB"));
+        //    团与团变种互斥：分支不能只选B
+        errorOutput.put(" 组与组变种互斥：分支不能只选B-error", listMap.get("onlyOneB"));
+        //    团内只保留一个C：分支未包含C
+        Map<String, Object> chooseOneCMap = chooseOneC(edges);
+        errorOutput.put(" 组内只保留一个C：分支未包含C-error", chooseOneCMap.get("inexistenceCList"));
+        //    团内只保留一个C：分支不参与“团内分支一起变”
+        errorOutput.put(" 组内只保留一个C：分支不参与“团内分支一起变”-error", chooseOneCMap.get("clashGroupList"));
+        //    闭环不发生在制定分支：分支不能只选S
+        List<String> list1 = wearOnlyS(edges);
+        errorOutput.put("闭环不发生在制定分支：分支不能只选S", list1);
+        return errorOutput;
+    }
+
+    //    检查 ：闭环不发生在制定分支：分支不能只选S
+    public List<String> wearOnlyS(List<Map<String, Object>> edges) {
+        List<String> resultList = new ArrayList<>();
+        for (Map<String, Object> edge : edges) {
+            Map<String, Object> map = (Map<String, Object>) edge.get("optimize");
+            if (map.get("chooseName") != null && (Boolean) map.get("B")) {
+                if (!((Boolean) map.get("C") || (Boolean) map.get("B"))) {
+                    resultList.add(edge.get("id").toString());
+                }
+            }
+        }
+        return resultList;
+    }
+
+    //    检查：团内只保留一个C：分支不参与“团内分支一起变”   团内只保留一个C：分支未包含C
+    public Map<String, Object> chooseOneC(List<Map<String, Object>> edges) {
+        Map<String, Object> resultMap = new HashMap<>();
+        List<String> clashGroupList = new ArrayList<>();
+
+
+        Map<String, Map<String, List<String>>> chooseOneMap = new HashMap<>();
+        for (Map<String, Object> edge : edges) {
+            Map<String, Object> map = (Map<String, Object>) edge.get("optimize");
+            if (map.get("chooseName") != null) {
+                if (map.get("chooseName") != null) {
+                    clashGroupList.add(edge.get("id").toString());
+                    continue;
+                }
+                String chooseName = map.get("chooseName").toString();
+                List<String> chooselist = new ArrayList<>();
+                if ((Boolean) map.get("B")) {
+                    chooselist.add("B");
+                }
+                if ((Boolean) map.get("S")) {
+                    chooselist.add("S");
+                }
+                if ((Boolean) map.get("C")) {
+                    chooselist.add("C");
+                }
+
+                if (chooseOneMap.containsKey(chooseName)) {
+                    chooseOneMap.get(chooseName).put(edge.get("id").toString(), chooselist);
+                } else {
+                    Map<String, List<String>> listMap = new HashMap<>();
+                    listMap.put(edge.get("id").toString(), chooselist);
+                    chooseOneMap.put(chooseName, listMap);
+                }
+            }
+        }
+
+        List<List<String>> inexistenceCList = new ArrayList<>();
+        for (String key : chooseOneMap.keySet()) {
+            Map<String, List<String>> listMap = chooseOneMap.get(key);
+            Boolean flag = true;
+            Set<String> set = listMap.keySet();
+            for (String edgeId : set) {
+                if (listMap.get(edgeId).contains("C")) {
+                    flag = false;
+                }
+            }
+            if (flag) {
+                inexistenceCList.add(chooseOneMap.keySet().stream().collect(Collectors.toList()));
+            }
+        }
+
+
+        resultMap.put("inexistenceCList", inexistenceCList);
+        resultMap.put("clashGroupList", clashGroupList);
+
+
+        return resultMap;
+    }
+
+    //    检查： 团与团变种互斥：分支不能只选B  团与团变种互斥：分支未包含B
+    public Map<String, List<String>> mutexGroup(List<Map<String, Object>> edges) {
+        List<String> onlyOneB = new ArrayList<>();
+        List<String> NotChooseB = new ArrayList<>();
+        for (Map<String, Object> edge : edges) {
+            Map<String, Object> map = (Map<String, Object>) edge.get("optimize");
+            if ((Boolean) map.get("B")) {
+                if (!((Boolean) map.get("C") || (Boolean) map.get("S"))) {
+                    onlyOneB.add(edge.get("id").toString());
+                }
+            } else {
+                NotChooseB.add(edge.get("id").toString());
+            }
+        }
+        Map<String, List<String>> reultMap = new HashMap<>();
+        reultMap.put("onlyOneB", onlyOneB);
+        reultMap.put("NotChooseB", NotChooseB);
+        return reultMap;
+
+    }
+
+//    检查：团内分支一起变 分支未同时选B&C
+    public List<String> groupCheck(Map<String, Object> jsonMap) throws Exception {
+        List<String> questionList = new ArrayList<>();
+        List<Map<String, Object>> edges = (List<Map<String, Object>>) jsonMap.get("edges");
+        for (Map<String, Object> edge : edges) {
+            Map<String, Object> map = (Map<String, Object>) edge.get("optimize");
+            if (map.get("group") != null && (Boolean) map.get("S") && (Boolean) map.get("S")) {
+                questionList.add(edge.get("id").toString());
+            }
+        }
+        return questionList;
+    }
+
+//    检查：分支未选择通断变种    用电器所在点未连接分支
+    public Map<String, Object> topoMeaningful(Map<String, Object> jsonMap) {
+        Map<String, Object> result = new HashMap<>();
         List<Map<String, Object>> edges = (List<Map<String, Object>>) jsonMap.get("edges");
         List<Map<String, String>> appPositions = (List<Map<String, String>>) jsonMap.get("appPositions");
+        List<Map<String, String>> points = (List<Map<String, String>>) jsonMap.get("points");
+
         Map<String, String> eleclection = getEleclection(appPositions);
 //        首先对所有的分支进行一个分类    固定的，非固定的
         Map<String, List<String>> completefixedMap = new HashMap<>();
@@ -33,7 +197,6 @@ public class TopoMeaningful {
 //        多选一的情况
         Map<String, Map<String, List<String>>> chooseOneMap = new HashMap<>();
 
-        long l = System.currentTimeMillis();
         for (Map<String, Object> edge : edges) {
             normList.add(edge.get("id").toString());
             primeList.add(edge.get("topologyStatusCode").toString());
@@ -250,24 +413,10 @@ public class TopoMeaningful {
             }
         }
 
-        Boolean firstState = checkFirstOption(coppyedges, appPositions, eleclection, mutexMap);
-        if (!firstState) {
-            return false;
-        }
-       return true;
-    }
-
-        public Boolean checkFirstOption(List<Map<String, Object>> edges, List<Map<String, String>> appPositions, Map<String, String> eleclection,
-                                    Map<String, Map<String, List<String>>> mutexMap) {
-
 
         List<String> strPointNameList = new ArrayList<>();
         List<String> endPointNameList = new ArrayList<>();
-        Integer number = 0;
         for (Map<String, Object> k : edges) {
-            if (k.get("topologyStatusCode").toString().equals("B")) {
-                number++;
-            }
             strPointNameList.add(k.get("startPointName").toString());
             endPointNameList.add(k.get("endPointName").toString());
         }
@@ -288,24 +437,20 @@ public class TopoMeaningful {
         FindTopoBreak breakRecognize = new FindTopoBreak();
         List<List<String>> breakRec = breakRecognize.recognizeBreak(adjacencyMatrixGraph.getAdj(),
                 adjacencyMatrixGraph.getAllPoint());
-//            2、 每个用电器周围至少存在一个分支  3、生成的方案必须使得每个回路导通
-        if (breakRec.size() > 1) {
-            return false;
-        }
 
-        Boolean edgesFlag = true;
 
+        List<String> elecRoundExistEdges=new ArrayList<>();
         for (Map<String, String> appPosition : appPositions) {
             String pointName = eleclection.get(appPosition.get("appName"));
             if (!checkElecEdge(pointName, edges)) {
-                return false;
+                String idByName = findIdByName(pointName, points);
+                elecRoundExistEdges.add(idByName);
             }
         }
+        result.put("breakRec", breakRec);
+        result.put("elecRoundExistEdges", elecRoundExistEdges);
+        return result;
 
-        if (breakRec.size() == 1 && edgesFlag) {
-            return true;
-        }
-        return false;
     }
 
     /**
@@ -321,7 +466,8 @@ public class TopoMeaningful {
         }
         return false;
     }
-        //   找到所有同电器对应的位置点
+
+    //   找到所有同电器对应的位置点
     public Map<String, String> getEleclection(List<Map<String, String>> mapList) {
         Map<String, String> resultMap = new HashMap<>();
         for (Map<String, String> stringMap : mapList) {
@@ -337,7 +483,54 @@ public class TopoMeaningful {
             resultMap.put(stringMap.get("appName"), result);
 
         }
-//        System.out.println("从txt中读取到的用电器，经过位置判断后共计"+resultList.size()+"个");
         return resultMap;
+    }
+
+    /**
+     * @Description: 检查所有分支是否选择通断变种
+     * @input:
+     * @inputExample:
+     * @Return:
+     */
+    public List<String> edgeWhereChooseStatus(List<Map<String, Object>> edges) {
+        List<String> result = new ArrayList<>();
+        for (Map<String, Object> edge : edges) {
+            Map<String, Object> optimize = (Map<String, Object>) edge.get("optimize");
+            int selectNumber = 0;
+            if ((Boolean) optimize.get("B")) {
+                selectNumber++;
+            }
+            if ((Boolean) optimize.get("S")) {
+                selectNumber++;
+            }
+            if ((Boolean) optimize.get("C")) {
+                selectNumber++;
+            }
+            if (selectNumber == 0) {
+                result.add(edge.get("id").toString());
+            }
+        }
+
+
+        return result;
+    }
+    /**
+     * @Description 根据位置点名称查找位置点id
+     * @input appName 位置点名称
+     * @inputExample 前围板外中点
+     * @input pointList  txt解析完成后当中所有端点信息
+     * @inputExample 前围板外中点
+     * @Return 返回位置点名称的id f753b6fe-39bd-4602-8cb3-b663c79af003
+     */
+
+    public String findIdByName(String appName, List<Map<String, String>> pointList) {
+        String node = "";
+        for (Map<String, String> stringMap : pointList) {
+            if (stringMap.get("端点名称").equals(appName)) {
+                node = stringMap.get("端点id编号");
+                return node;
+            }
+        }
+        return node;
     }
 }

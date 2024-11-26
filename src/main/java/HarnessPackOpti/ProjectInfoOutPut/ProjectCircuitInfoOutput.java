@@ -417,74 +417,74 @@ public class ProjectCircuitInfoOutput {
 
     public static String getCostColor(double number) {
         if (number == 0) {
-            return "rgb(248,246,231)";
+            return "rgb(248,246,231)";//米白色
         } else if (number >= 0 && number <= 5) {
-            return "rgb(75,0,130)";
+            return "rgb(75,0,130)";//蓝紫色
         } else if (number >= 5 && number <= 10) {
-            return "rgb(131,100,246)";
+            return "rgb(131,100,246)";//蓝紫色
         } else if (number >= 10 && number <= 15) {
-            return "rgb(0,0,204)";
+            return "rgb(0,0,204)";//纯蓝色
         } else if (number >= 15 && number <= 20) {
-            return "rgb(0,102,255)";
+            return "rgb(0,102,255)";//浅蓝色
         } else if (number >= 20 && number <= 25) {
-            return "rgb(0,153,255)";
+            return "rgb(0,153,255)";//浅蓝色
         } else if (number >= 25 && number <= 30) {
-            return "rgb(0,255,255)";
+            return "rgb(0,255,255)";//青色
         } else if (number >= 30 && number <= 35) {
-            return "rgb(0,255,102)";
+            return "rgb(0,255,102)";//黄绿色
         } else if (number >= 35 && number <= 40) {
-            return "rgb(153,255,0)";
+            return "rgb(153,255,0)";//黄绿色
         } else if (number >= 40 && number <= 45) {
-            return "rgb(204,255,0)";
+            return "rgb(204,255,0)";//黄绿色
         } else if (number >= 45 && number <= 50) {
-            return "rgb(255,255,0)";
+            return "rgb(255,255,0)";//黄色
         } else if (number >= 50 && number <= 55) {
-            return "rgb(255,204,0)";
+            return "rgb(255,204,0)";//橙黄色
         } else if (number >= 55 && number <= 60) {
-            return "rgb(255,153,0)";
+            return "rgb(255,153,0)";//橙色
         } else if (number >= 60 && number <= 65) {
-            return "rgb(255,102,0)";
+            return "rgb(255,102,0)";//橘红色
         } else if (number >= 65 && number <= 70) {
-            return "rgb(255,105,180)";
+            return "rgb(255,105,180)";//艳粉色
         } else if (number >= 70 && number <= 75) {
-            return "rgb(244,38,241)";
+            return "rgb(244,38,241)";//紫红色
         } else if (number >= 75 && number <= 80) {
-            return "rgb(255,0,0)";
+            return "rgb(255,0,0)";//红色
         } else if (number >= 80 && number <= 85) {
-            return "rgb(153,0,0)";
+            return "rgb(153,0,0)";//暗红色
         } else if (number >= 85 && number <= 90) {
-            return "rgb(192,192,203)";
+            return "rgb(192,192,203)";//银灰色
         } else if (number >= 90 && number <= 95) {
-            return "rgb(82,82,82)";
+            return "rgb(82,82,82)";//深灰色
         } else {
-            return "rgb(0,0,0)";
+            return "rgb(0,0,0)";//黑色
         }
     }
 
     //    根据传入的值找到对应的颜色
     public static String getlengthColor(double number) {
         if (number == 0) {
-            return "rgb(248,246,231)";
+            return "rgb(248,246,231)";//米白色
         } else if (number >= 0 && number <= 5) {
-            return "rgb(0,0,255)";
+            return "rgb(0,0,255)";//纯蓝色
         } else if (number >= 5 && number <= 10) {
-            return "rgb(0,255,255)";
+            return "rgb(0,255,255)";//青色
         } else if (number >= 10 && number <= 15) {
-            return "rgb(0,255,0)";
+            return "rgb(0,255,0)";//纯绿色
         } else if (number >= 15 && number <= 20) {
-            return "rgb(127,255,0)";
+            return "rgb(127,255,0)";//黄绿色
         } else if (number >= 20 && number <= 25) {
-            return "rgb(255,255,0)";
+            return "rgb(255,255,0)";//黄色
         } else if (number >= 25 && number <= 30) {
-            return "rgb(255,165,0)";
+            return "rgb(255,165,0)";//橙色
         } else if (number >= 30 && number <= 35) {
-            return "rgb(255,69,0)";
+            return "rgb(255,69,0)";//橙红色
         } else if (number >= 35 && number <= 40) {
-            return "rgb(255,0,0)";
+            return "rgb(255,0,0)";//红色
         } else if (number >= 40 && number <= 45) {
-            return "rgb(139,0,0)";
+            return "rgb(139,0,0)";//暗红色
         } else {
-            return "rgb(0,0,0)";
+            return "rgb(0,0,0)";//黑色
         }
     }
 

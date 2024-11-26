@@ -6,12 +6,10 @@ import HarnessPackOpti.CircuitInfoCalculate.CalculateInlineWet;
 import HarnessPackOpti.InfoRead.ReadProjectInfo;
 import HarnessPackOpti.InfoRead.ReadWireInfoLibrary;
 import HarnessPackOpti.JsonToMap;
-import HarnessPackOpti.ProjectInfoOutPut.CircuitinfoOutPut;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.commons.collections4.map.LinkedMap;
 
 import java.io.File;
-import java.io.IOException;
 import java.nio.file.Files;
 import java.text.DecimalFormat;
 import java.util.*;
@@ -36,6 +34,8 @@ public class OptimizeInterfaces {
         List<Map<String, Object>> loopInfos = (List<Map<String, Object>>) projectInfo.get("回路用电器信息");
         List<Map<String, String>> edges = (List<Map<String, String>>) projectInfo.get("所有分支信息");
         List<Map<String, String>> appPositions = (List<Map<String, String>>) projectInfo.get("用电器信息");
+        Map<String, Object> projectMsg = (Map<String, Object>) projectInfo.get("项目基本信息");
+        Boolean whetherToChange = (Boolean) projectMsg.get("直连接口是否发生变化");
 
 
         List<String> strPointName = new ArrayList<>();
@@ -67,21 +67,24 @@ public class OptimizeInterfaces {
 //       在points 找出所有可能发生变化点   并且将同一组的放在一起
         Map<String, List<String>> interfaceCodegroup = new HashMap<>();
         Set<String> pointNameSet = new HashSet<>();
-        for (Map<String, Object> point : points) {
-            if (point.get("端点接口直连编号") != null) {
-                String interfaceCode = point.get("端点接口直连编号").toString();
-                String pointName = point.get("端点名称").toString();
-                interfaceCode = interfaceCode.substring(0, interfaceCode.length() - 1);
-                if (interfaceCodegroup.containsKey(interfaceCode)) {
-                    interfaceCodegroup.get(interfaceCode).add(pointName);
-                } else {
-                    List<String> pointNames = new ArrayList<>();
-                    pointNames.add(pointName);
-                    interfaceCodegroup.put(interfaceCode, pointNames);
+        if (whetherToChange){
+            for (Map<String, Object> point : points) {
+                if (point.get("端点接口直连编号") != null) {
+                    String interfaceCode = point.get("端点接口直连编号").toString();
+                    String pointName = point.get("端点名称").toString();
+                    interfaceCode = interfaceCode.substring(0, interfaceCode.length() - 1);
+                    if (interfaceCodegroup.containsKey(interfaceCode)) {
+                        interfaceCodegroup.get(interfaceCode).add(pointName);
+                    } else {
+                        List<String> pointNames = new ArrayList<>();
+                        pointNames.add(pointName);
+                        interfaceCodegroup.put(interfaceCode, pointNames);
+                    }
+                    pointNameSet.add(pointName);
                 }
-                pointNameSet.add(pointName);
             }
         }
+
 //        找出所有在这些点的用电器
         Set<String> functionPointSet = new HashSet<>();
         for (Map<String, Object> loopInfo : loopInfos) {
@@ -1459,11 +1462,6 @@ public class OptimizeInterfaces {
         Map<String, List<Map<String, String>>> multiLoopInfos = new LinkedMap<>();
         for (Map<String, String> loopInfo : loopInfos) {
             if (loopInfo.get("回路起点用电器").startsWith("[") || loopInfo.get("回路终点用电器").startsWith("[")) {
-                if (loopInfo.get("回路起点用电器").startsWith("[ITMS-SIG_PWR]") || loopInfo.get("回路终点用电器").startsWith("[ITMS-SIG_PWR]")) {
-                    int a = 123;
-                }
-
-
                 if (loopInfo.get("回路起点用电器").startsWith("[")) {
                     if (multiLoopInfos.containsKey(loopInfo.get("回路起点用电器"))) {
                         multiLoopInfos.get(loopInfo.get("回路起点用电器")).add(loopInfo);
