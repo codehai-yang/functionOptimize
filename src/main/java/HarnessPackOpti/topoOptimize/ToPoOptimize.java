@@ -4,7 +4,6 @@ import HarnessPackOpti.Algorithm.FindShortestPath;
 import HarnessPackOpti.Algorithm.FindTopoBreak;
 import HarnessPackOpti.Algorithm.GenerateTopoMatrix;
 import HarnessPackOpti.JsonToMap;
-import HarnessPackOpti.ProjectInfoOutPut.ProjectCircuitInfoOutput;
 import HarnessPackOpti.directlyInterfaces.OptimizeInterfaces;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -13,7 +12,7 @@ import java.util.stream.Collectors;
 
 public class ToPoOptimize {
     //    随机变换样本数量
-    public static Integer LessRandomSamleNumber = 30;
+    public static Integer LessRandomSamleNumber = 100;
     //   迭代最少样本数量
     public static Integer HybridizationLessRandomSamleNumber = 500;
     //    top几的数量规定
@@ -48,7 +47,6 @@ public class ToPoOptimize {
     public String topoOptimize(String jsonContent) throws Exception {
         WriterToCSV writerToCSV = new WriterToCSV();
         ObjectMapper objectMapper = new ObjectMapper();// 创建ObjectMapper实例
-//        ProjectCircuitInfoOutput projectCircuitInfoOutput = new ProjectCircuitInfoOutput();
         OptimizeInterfaces optimizeInterfaces = new OptimizeInterfaces();
         JsonToMap jsonToMap = new JsonToMap();
         Random random = new Random();
@@ -326,6 +324,9 @@ public class ToPoOptimize {
 
         while (true) {
             if (store.get(ProjectId) == false) {
+                if (TopDetail.size() > 4) {
+                    TopDetail.subList(4, TopDetail.size()).clear();
+                }
                 initializeCaseResultMap.put("finishStatue", "abnormal");
                 List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal");
                 mapList.add(initializeCaseResultMap);
@@ -491,6 +492,9 @@ public class ToPoOptimize {
 //        接下来就是根据上面找到的key进行一个样本的创建
         List<List<String>> simpleList = initialOptimize(minLoopNumber, maxLoopNumber, initialScheme, togetherBCList, conformList, normList, onlyNameS, edges, appPositions, eleclection, mutexMap, mutexGroupList, chooseOneList);
         if (store.get(ProjectId) == false) {
+            if (TopDetail.size() > 4) {
+                TopDetail.subList(4, TopDetail.size()).clear();
+            }
             initializeCaseResultMap.put("finishStatue", "abnormal");
             List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal");
             mapList.add(initializeCaseResultMap);
@@ -506,6 +510,9 @@ public class ToPoOptimize {
         List<Map<String, Object>> findBest = changeAndFindBest(simpleList, edges, normList, wearId, canChangeS, jsonMap, singleBSList);
         TopDetail = findBest;
         if (store.get(ProjectId) == false) {
+            if (TopDetail.size() > 4) {
+                TopDetail.subList(4, TopDetail.size()).clear();
+            }
             initializeCaseResultMap.put("finishStatue", "abnormal");
             List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal");
             mapList.add(initializeCaseResultMap);
@@ -521,6 +528,9 @@ public class ToPoOptimize {
         System.out.println("开始进行迭代");
         while (true) {
             if (store.get(ProjectId) == false) {
+                if (TopDetail.size() > 4) {
+                    TopDetail.subList(4, TopDetail.size()).clear();
+                }
                 initializeCaseResultMap.put("finishStatue", "abnormal");
                 List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal");
                 mapList.add(initializeCaseResultMap);
@@ -532,6 +542,9 @@ public class ToPoOptimize {
 //            只有当迭代的结果top1都是同一个值的时候    才结束迭代
             findBest = hybridization(findBest, onlyNameS, normList, conformList, togetherBCList, canChangeS, edges, appPositions, eleclection, mutexMap, minLoopNumber, maxLoopNumber, initialScheme, wearId, jsonMap, singleBSList, chooseOneList, mutexGroupList);
             if (store.get(ProjectId) == false) {
+                if (TopDetail.size() > 4) {
+                    TopDetail.subList(4, TopDetail.size()).clear();
+                }
                 initializeCaseResultMap.put("finishStatue", "abnormal");
                 List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal");
                 mapList.add(initializeCaseResultMap);
@@ -570,6 +583,7 @@ public class ToPoOptimize {
         }
 
         List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "normal");
+        initializeCaseResultMap.put("finishStatue", "normal");
         mapList.add(initializeCaseResultMap);
         return objectMapper.writeValueAsString(mapList);
     }
@@ -582,7 +596,8 @@ public class ToPoOptimize {
      * @Return:
      */
     public List<Map<String, Object>> handleAndShowTop(Map<String, Object> jsonMap, String finishStatue) throws Exception {
-        ProjectCircuitInfoOutput projectCircuitInfoOutput = new ProjectCircuitInfoOutput();
+
+       OptimizeInterfaces optimizeInterfaces = new OptimizeInterfaces();
         ObjectMapper objectMapper = new ObjectMapper();
         JsonToMap jsonToMap = new JsonToMap();
         Map<String, Object> topoInfoMap = (Map<String, Object>) jsonMap.get("topoInfo");
@@ -593,7 +608,7 @@ public class ToPoOptimize {
             Map<String, Object> resultMap = new HashMap<>();
             List<Map<String, Object>> mapList = (List<Map<String, Object>>) objectMap.get("serviceableEdges");
             jsonMap.put("edges", mapList);
-            String s = projectCircuitInfoOutput.projectCircuitInfoOutput(objectMapper.writeValueAsString(jsonMap));
+            String s = optimizeInterfaces.getOptimizeInterfaces(objectMapper.writeValueAsString(jsonMap));
             List<Map<String, String>> topoOptimizeResult = new ArrayList<>();
             for (Map<String, Object> map : mapList) {
                 Map<String, String> result = new HashMap<>();
@@ -903,7 +918,6 @@ public class ToPoOptimize {
 
         System.out.println("一共需要计算方案：" + simpleList.size());
         JsonToMap jsonToMap = new JsonToMap();
-//        ProjectCircuitInfoOutput projectCircuitInfoOutput = new ProjectCircuitInfoOutput();
         OptimizeInterfaces optimizeInterfaces = new OptimizeInterfaces();
         ObjectMapper mapper = new ObjectMapper();
         //       serviceableMap  有用的分支打断情况
@@ -945,10 +959,6 @@ public class ToPoOptimize {
             costResultData.put("总成本", projectCircuitInfo.get("总成本"));
             costResultData.put("总长度", projectCircuitInfo.get("回路总长度"));
             costResultData.put("总重量", projectCircuitInfo.get("回路总重量"));
-//            map.put("成本", costResultData);
-//            map.put("serviceableEdges", serviceableEdge);
-//            map.put("serviceableStatue", list);
-//            resultList.add(map);
 
 
             Map<String, Object> bundeleRelatedCircuitInfo = (Map<String, Object>) objectMap.get("bundeleRelatedCircuitInfo");
@@ -1000,35 +1010,7 @@ public class ToPoOptimize {
                 }
             }
         }
-
-
-        //    serviceableList  存储的是 符合要求的分支打断状况的集合  对每一个方案进行计算   斌变更且找出当中的top10
-
 //        每个方案进行计算
-        int calculateNum = 0;
-//        for (List<String> list : serviceableList) {
-//            System.out.println("当前计算方案：" + calculateNum);
-//            calculateNum++;
-//            if (store.get(ProjectId) == false) {
-//                return null;
-//            }
-//            Map<String, Object> map = new HashMap<>();
-//            List<Map<String, Object>> serviceableEdge = createNewEdges(list, edges, normList);
-//            jsonMap.put("edges", serviceableEdge);
-//            ObjectMapper objectMapper = new ObjectMapper();
-//            String json = objectMapper.writeValueAsString(jsonMap);
-//            String result = optimizeInterfaces.getOptimizeInterfaces(json);
-//            Map<String, Object> resultMap = jsonToMap.TransJsonToMap(result);
-//            Map<String, Object> projectCircuitInfo = (Map<String, Object>) resultMap.get("projectCircuitInfo");
-//            Map<String, Object> costResultData = new HashMap<>();
-//            costResultData.put("总成本", projectCircuitInfo.get("总成本"));
-//            costResultData.put("总长度", projectCircuitInfo.get("回路总长度"));
-//            costResultData.put("总重量", projectCircuitInfo.get("回路总重量"));
-//            map.put("成本", costResultData);
-//            map.put("serviceableEdges", serviceableEdge);
-//            map.put("serviceableStatue", list);
-//            resultList.add(map);
-//        }
         List<Map<String, Object>> topBeat = findBest(resultList, "成本");
         return topBeat;
     }
