@@ -107,7 +107,7 @@ public class GenerateTopoGraph extends JFrame {
             g4.setColor(Color.LIGHT_GRAY);
             float[] dashPattern = {10, 5}; // 虚线
             g4.setStroke(new BasicStroke(3, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10, dashPattern, 0));//设置线宽
-            g4.drawLine(450, 160, 450, 750);
+            g4.drawLine(500, 160, 500, 750);
 
 
             //—————————————————————————————————————画拓扑图—————————————————————————————————————

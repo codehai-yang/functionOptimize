@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
 public class OptimizeInterfaces {
     public static void main(String[] args) throws Exception {
         long l = System.currentTimeMillis();
-        File file = new File("data/DataCoopWithEB/直连接口.txt");
+        File file = new File("data/DataCoopWithEB/1114.txt");
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
         OptimizeInterfaces optimizeInterfaces = new OptimizeInterfaces();
         optimizeInterfaces.getOptimizeInterfaces(jsonContent);
