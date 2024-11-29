@@ -234,9 +234,6 @@ public class GenerateTopoGraph extends JFrame {
         List<String> inlineInfo = new ArrayList<>();
 
         for (Map<String, Object> k : (List<Map<String, Object>>) bunLenInfo.get("所有分支信息")) {
-
-            System.out.println(k.get("分支名称").toString()+":"+k.get("分支打断").toString());
-
                 strNode.add((String) k.get("分支起点名称"));
                 endNode.add((String) k.get("分支终点名称"));
                 strNodeCoordinateX.add(Double.parseDouble(k.get("分支起点x坐标").toString()));
@@ -244,9 +241,6 @@ public class GenerateTopoGraph extends JFrame {
                 endNodeCoordinateX.add(Double.parseDouble(k.get("分支终点x坐标").toString()));
                 endNodeCoordinateY.add(Double.parseDouble(k.get("分支终点y坐标").toString()));
                 inlineInfo.add((String) k.get("分支打断"));
-
-
-
         }
 
         GenerateTopoGraph g = new GenerateTopoGraph();
