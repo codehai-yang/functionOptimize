@@ -13,9 +13,9 @@ import java.util.stream.Collectors;
 
 public class ToPoOptimize {
     //    随机变换样本数量
-    public static Integer LessRandomSamleNumber = 30;
+    public static Integer LessRandomSamleNumber = 100;
     //   迭代最少样本数量
-    public static Integer HybridizationLessRandomSamleNumber = 30;
+    public static Integer HybridizationLessRandomSamleNumber = 500;
     //    top几的数量规定
     public static final Integer TopNumber = 20;
     //    每次迭代最优的成本
@@ -87,10 +87,8 @@ public class ToPoOptimize {
         Map<String, List<String>> mutexGroupMap = new HashMap<>();
 //        多选一的情况
         Map<String, Map<String, List<String>>> chooseOneMap = new HashMap<>();
-
 //        可以变为S的id集合
         List<String> canChangeS = new ArrayList<>();
-
 //        分支可供选择的是BS的这种集合
         List<String> edgeChooseBS = new ArrayList<>();
         long l = System.currentTimeMillis();
@@ -272,8 +270,6 @@ public class ToPoOptimize {
             }
 
         }
-
-
 //        对两个组团进行一个处理
         Set<String> mutexGroupKey = mutexGroupMap.keySet();
         for (String s : mutexGroupKey) {
@@ -295,11 +291,15 @@ public class ToPoOptimize {
         for (String key : chooseOneMap.keySet()) {
             chooseOneList.add(chooseOneMap.get(key));
         }
-
+//       分支可以进行打B的集合
         List<String> initialCanchangeBList = new ArrayList<>();
         initialCanchangeBList.addAll(singleBCList);
         initialCanchangeBList.addAll(singleBSList);
         initialCanchangeBList.addAll(singleBSCList);
+//        分支可以由S转为B的集合
+        List<String> initialCanchangeSToBList = new ArrayList<>();
+        initialCanchangeSToBList.addAll(singleBSList);
+        initialCanchangeSToBList.addAll(singleBSCList);
 //        只要不是指定为B的   全部设置为C   检查是否符合条件
         List<String> onlyNameB = new ArrayList<>();
         if (completefixedMap.containsKey("B")) {
@@ -334,7 +334,6 @@ public class ToPoOptimize {
             Map<String, Object> edgeDetail = (Map<String, Object>) edgeMap.get("circuitInfoIntergation");
             breakCostMap.put(s, Double.parseDouble(edgeDetail.get("分支打断代价") != null ? edgeDetail.get("分支打断代价").toString() : "0"));
         }
-
         ReadWireInfoLibrary readWireInfoLibrary = new ReadWireInfoLibrary();
         Map<String, Map<String, String>> elecFixedLocationLibrary = readWireInfoLibrary.getElecFixedLocationLibrary();
         Map<String, Map<String, String>> sortedMapExcel = sortMapByInnerCostValue(elecFixedLocationLibrary);
@@ -398,7 +397,7 @@ public class ToPoOptimize {
                     String s = changeList.get(number);
                     coppyedge.put("topologyStatusCode", s);
                 }
-                Boolean sonSate = checkFirstOption(coppysonedges, appPositions, eleclection, mutexMap);
+                Boolean sonSate = checkFirstOption(coppysonedges, appPositions, eleclection);
 //                计算当前方案的分支闭合数量  对应的数量进行一个添加
                 if (sonSate) {
                     List<List<String>> lists = recognizeLoopNew(coppysonedges);
@@ -452,7 +451,7 @@ public class ToPoOptimize {
 //        接下来就是根据上面找到的key进行一个样本的创建
         List<List<String>> simpleList = initialOptimize(minLoopNumber, maxLoopNumber, initialScheme, togetherBCList, conformList, normList, onlyNameS, edges, appPositions, eleclection, mutexMap,
                 mutexGroupList, chooseOneList, initialCanchangeBList, sortedMapExcel, sortedMap, circuitInfoList);
-
+        simpleList.add(primeList);
         if (store.get(ProjectId) == false) {
             if (TopDetail.size() > 4) {
                 TopDetail.subList(4, TopDetail.size()).clear();
@@ -488,6 +487,13 @@ public class ToPoOptimize {
         int hybridizationNumber = 1;
 //       对初始方案进行进行一个记录  并且开启迭代
         System.out.println("开始进行迭代");
+
+//        将初始化方案也放入到迭代中去
+        Map<String, Object> addtoMap = new HashMap<>();
+        addtoMap.put("serviceableStatue", primeList);
+        findBest.add(addtoMap);
+
+
         while (true) {
             if (store.get(ProjectId) == false) {
                 if (TopDetail.size() > 4) {
@@ -503,7 +509,9 @@ public class ToPoOptimize {
             long startTime = System.currentTimeMillis();
 //            只有当迭代的结果top1都是同一个值的时候    才结束迭代
             findBest = hybridization(findBest, onlyNameS, normList, conformList, togetherBCList, canChangeS, edges, appPositions, eleclection,
-                    mutexMap, minLoopNumber, maxLoopNumber, initialScheme, wearId, jsonMap, edgeChooseBS, chooseOneList, mutexGroupList, initialCanchangeBList, sortedMapExcel, sortedMap, circuitInfoList);
+                    mutexMap, minLoopNumber, maxLoopNumber, initialScheme, wearId, jsonMap, edgeChooseBS, chooseOneList, mutexGroupList,
+                    initialCanchangeBList, sortedMapExcel, sortedMap, circuitInfoList);
+            TopDetail = findBest;
             if (store.get(ProjectId) == false) {
                 if (TopDetail.size() > 4) {
                     TopDetail.subList(4, TopDetail.size()).clear();
@@ -544,157 +552,146 @@ public class ToPoOptimize {
             }
             hybridizationNumber++;
         }
+        findBest = bestOptionVariation(findBest,  singleBCList, singleSCList, singleBSList, singleBSCList,  normList, jsonMap, eleclection,wearId);
+        TopDetail = findBest;
         List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "normal");
         initializeCaseResultMap.put("finishStatue", "normal");
         mapList.add(initializeCaseResultMap);
         return objectMapper.writeValueAsString(mapList);
     }
 
+
     /**
-     * @Description: 获取百分比数据
+     * @Description: 对top的方案进行再次变异   结果中分支打断状况为S的 可以变化的进行变化  在总成本小于3的情况下  选择当前的方案
+     * @input: findBest  当前最优的top10 方案
+     * @input: initialCanchangeSToBList   分支可以从S转为B的集合
+     * @input: normList 按照顺序的id排放顺序
+     * @input: eleclection  用电器对应的位置点
+     * @input:
+     * @input:
      * @input:
      * @inputExample:
      * @Return:
      */
-    public Map<String, List<String>> getPercentage(Map<String, Map<String, String>> sortedMapExcel,
-                                                   Map<String, Double> sortedMap,
-                                                   List<Map<String, Object>> circuitInfoList,
-                                                   double number) {
-        Map<String, List<String>> result = new HashMap<>();
-//       后百分之几
-        List<String> getLastKeys = getLast25Keys(sortedMap, 1 - number);
-        List<String> getLastKeysExcel = getLast25KeysExcel(sortedMapExcel, 1 - number);
-        Set<String> getLastedgeId = new HashSet<>();
-        for (Map<String, Object> map : circuitInfoList) {
-            if (getLastKeysExcel.contains(map.get("导线选型").toString())) {
-                List<String> list = (List<String>) map.get("回路所有分支id");
-                for (String s : list) {
-                    if (s.length() > 0) {
-                        getLastedgeId.add(s);
+
+    public List<Map<String, Object>> bestOptionVariation(List<Map<String, Object>> findBest,
+                                                         List<String> singleBCList,
+                                                         List<String> singleSCList,
+                                                         List<String> singleBSLis,
+                                                         List<String> singleBSCList,
+                                                         List<String> normList,
+                                                         Map<String, Object> jsonMap,
+                                                         Map<String, String> eleclection,
+                                                         List<String> wearId) throws Exception {
+        OptimizeInterfaces optimizeInterfaces = new OptimizeInterfaces();
+        ObjectMapper objectMapper = new ObjectMapper();
+        JsonToMap jsonToMap = new JsonToMap();
+        List<Map<String, Object>> bestOption = new ArrayList<>();
+        List<Map<String, Object>> edges = (List<Map<String, Object>>) jsonMap.get("edges");
+        List<Map<String, String>> appPositions = (List<Map<String, String>>) jsonMap.get("appPositions");
+//        可打B的分支
+        List<String> canChangeToB = new ArrayList<>();
+        canChangeToB.addAll(singleBCList);
+        canChangeToB.addAll(singleBSLis);
+        canChangeToB.addAll(singleBSCList);
+//        S可还原为C的集合
+        List<String> restore=new ArrayList<>();
+        restore.addAll(singleSCList);
+        restore.addAll(singleBSLis);
+        restore.addAll(singleBSCList);
+
+        for (Map<String, Object> map : findBest) {
+            List<String> canRestoreid = new ArrayList<>();
+            //       找出当中可还原S的集合
+            Map<String, Double> costDetail = (Map<String, Double>) map.get("成本");
+            double costTotal = costDetail.get("总成本");
+            List<String> statueList = (List<String>) map.get("serviceableStatue");
+            for (int i = 0; i < statueList.size(); i++) {
+                if (statueList.get(i).equals("S") && restore.contains(normList.get(i))) {
+                    canRestoreid.add(normList.get(i));
+                }
+            }
+//            对每一个S 还原成C     检查是否存在闭环  如果存在闭环  在闭环里面能够变为B的分支  检查当前的方案是否合理   合理的情况下计算成本   如果成本与原方案相比小于3  则用该方案
+            for (String s : canRestoreid) {
+                List<String> newEdges = statueList.stream().collect(Collectors.toList());
+                newEdges.set(normList.indexOf(s), "C");
+                List<Map<String, Object>> edgesDetail = createNewEdges(newEdges, edges, normList);
+//                对当前的方案进行一个检查
+                while(true){
+                    List<List<String>> lists = recognizeLoopNew(edgesDetail);
+                    Set<String> loopList = new HashSet<>();
+                    for (String s1 : wearId) {
+                        for (List<String> list : lists) {
+                            if (list.contains(s1)){
+                                loopList.addAll(list);
+                            }
+                        }
+                    }
+                    loopList.retainAll(canChangeToB);
+                    Map<String, Double> costMap=new HashMap<>();
+//                如果存在闭环
+                    if (loopList.size()==0){
+                        break;
+                    }
+                  if (loopList.size()>0){
+                      for (String s1 : loopList){
+                          List<String> calculateLoop = newEdges.stream().collect(Collectors.toList());
+                          calculateLoop.set(normList.indexOf(s1), "B");
+                          List<Map<String, Object>> calculateEdgesDetail = createNewEdges(calculateLoop, edges, normList);
+                          Boolean sonSate = checkFirstOption(calculateEdgesDetail, appPositions, eleclection);
+                          if (!sonSate){
+                              continue;
+                          }
+                          jsonMap.put("edges", calculateEdgesDetail);
+                          String optimizeInterfacesresult = optimizeInterfaces.getOptimizeInterfaces(objectMapper.writeValueAsString(jsonMap));
+                          Map<String, Object> objectMap = jsonToMap.TransJsonToMap(optimizeInterfacesresult);
+                          Map<String, Object> projectCircuitInfo = (Map<String, Object>) objectMap.get("projectCircuitInfo");
+                          Double currentalCost = (Double) projectCircuitInfo.get("总成本");
+                          costMap.put(s1,currentalCost);
+                      }
+                  }
+                    if (costMap.size()>0){
+                        String minKey = null;
+                        double minValue = Double.MAX_VALUE;
+                        for (Map.Entry<String, Double> entry : costMap.entrySet()) {
+                            if (entry.getValue() < minValue) {
+                                minValue = entry.getValue();
+                                minKey = entry.getKey();
+                            }
+                        }
+                        Double aDouble = costMap.get(minKey);
+                        if (aDouble-costTotal<3){
+                            newEdges.set(normList.indexOf(minKey), "B");
+                            edgesDetail = createNewEdges(newEdges, edges, normList);
+                            statueList.set(normList.indexOf(s),"C");
+                            statueList.set(normList.indexOf(minKey),"B");
+                            costTotal=aDouble;
+                        }
                     }
                 }
             }
-        }
-        Set<String> getLastintersection = new HashSet<>(getLastKeys);
-        getLastintersection.retainAll(getLastedgeId);
-        Set<String> getLastunion = new HashSet<>(getLastKeys);
-        getLastunion.addAll(getLastedgeId);
-//        前百分之几
-        List<String> getTopKeys = getTop25Keys(sortedMap, number);
-        List<String> getTopKeysExcel = getTop25KeysExcel(sortedMapExcel, number);
-        Set<String> getTopedgeId = new HashSet<>();
-        for (Map<String, Object> map : circuitInfoList) {
-            if (getTopKeysExcel.contains(map.get("导线选型").toString())) {
-                List<String> list = (List<String>) map.get("回路所有分支id");
-                for (String s : list) {
-                    if (s.length() > 0) {
-                        getTopedgeId.add(s);
-                    }
-                }
+
+
+            List<Map<String, Object>> finalEdgesDetail = createNewEdges(statueList, edges, normList);
+            Boolean sonSate = checkFirstOption(finalEdgesDetail, appPositions, eleclection);
+            if (!sonSate) {
+                continue;
             }
+            jsonMap.put("edges", finalEdgesDetail);
+            String optimizeInterfacesresult = optimizeInterfaces.getOptimizeInterfaces(objectMapper.writeValueAsString(jsonMap));
+            Map<String, Object> objectMap = jsonToMap.TransJsonToMap(optimizeInterfacesresult);
+            Map<String, Object> projectCircuitInfo = (Map<String, Object>) objectMap.get("projectCircuitInfo");
+            Map<String, Double> finalCostDetail = new HashMap<>();
+            finalCostDetail.put("总成本", (Double) projectCircuitInfo.get("总成本"));
+            finalCostDetail.put("总长度", (Double) projectCircuitInfo.get("回路总长度"));
+            finalCostDetail.put("总重量", (Double) projectCircuitInfo.get("回路总重量"));
+            Map<String, Object> finalResult = new HashMap<>();
+            finalResult.put("成本", finalCostDetail);
+            finalResult.put("serviceableStatue", statueList);
+            finalResult.put("serviceableEdges", finalEdgesDetail);
+            bestOption.add(finalResult);
         }
-        Set<String> getTop25intersection = new HashSet<>(getTopKeys);
-        getTop25intersection.retainAll(getTopedgeId);
-        Set<String> getTopunion = new HashSet<>(getTopKeys);
-        getTopunion.addAll(getTopedgeId);
-        result.put("getLastintersection", new ArrayList<>(getLastintersection));
-        result.put("getLastunion", new ArrayList<>(getLastunion));
-        result.put("getTop25intersection", new ArrayList<>(getTop25intersection));
-        result.put("getTopunion", new ArrayList<>(getTopunion));
-        return result;
-    }
-
-
-    public List<String> getTop25KeysExcel(Map<String, Map<String, String>> sortedMap, Double number) {
-        int size = sortedMap.size();
-        int top25Size = (int) Math.ceil(size * number);
-
-        List<String> keysList = new ArrayList<>(sortedMap.keySet());
-
-        List<String> top25Keys = new ArrayList<>();
-        for (int i = 0; i < top25Size; i++) {
-            top25Keys.add(keysList.get(i));
-        }
-
-        return top25Keys;
-    }
-
-    public List<String> getTop25Keys(Map<String, Double> sortedMap, Double number) {
-        int size = sortedMap.size();
-        int top25Size = (int) Math.ceil(size * number);
-
-        List<Map.Entry<String, Double>> entryList = new ArrayList<>(sortedMap.entrySet());
-
-        List<String> top25Keys = new ArrayList<>();
-        for (int i = 0; i < top25Size; i++) {
-            Map.Entry<String, Double> entry = entryList.get(i);
-            top25Keys.add(entry.getKey());
-        }
-
-        return top25Keys;
-    }
-
-    public List<String> getLast25KeysExcel(Map<String, Map<String, String>> sortedMap, Double number) {
-        int size = sortedMap.size();
-        int top25Size = (int) Math.ceil(size * number);
-        List<String> keysList = new ArrayList<>(sortedMap.keySet());
-        List<String> top25Keys = new ArrayList<>();
-        for (int i = top25Size; i < size; i++) {
-            top25Keys.add(keysList.get(i));
-        }
-
-        return top25Keys;
-    }
-
-    public List<String> getLast25Keys(Map<String, Double> sortedMap, Double number) {
-        int size = sortedMap.size();
-        int top25Size = (int) Math.ceil(size * number);
-
-        List<Map.Entry<String, Double>> entryList = new ArrayList<>(sortedMap.entrySet());
-
-        List<String> top25Keys = new ArrayList<>();
-        for (int i = top25Size; i < size; i++) {
-            Map.Entry<String, Double> entry = entryList.get(i);
-            top25Keys.add(entry.getKey());
-        }
-
-        return top25Keys;
-    }
-
-
-    public Map<String, Double> sortMapByDoubleValue(Map<String, Double> originalMap) {
-        // 将Map的键值对转换为List
-        List<Map.Entry<String, Double>> entryList = new ArrayList<>(originalMap.entrySet());
-
-        // 对List进行排序，按照Double值从小到大排序
-        entryList.sort((entry1, entry2) -> entry2.getValue().compareTo(entry1.getValue()));
-
-        // 将排序后的List转换回Map，并保持插入顺序（使用LinkedHashMap）
-        return entryList.stream()
-                .collect(Collectors.toMap(
-                        Map.Entry::getKey,
-                        Map.Entry::getValue,
-                        (oldValue, newValue) -> oldValue,
-                        LinkedHashMap::new
-                ));
-    }
-
-    public Map<String, Map<String, String>> sortMapByInnerCostValue(Map<String, Map<String, String>> originalMap) {
-        List<Map.Entry<String, Map<String, String>>> entryList = new ArrayList<>(originalMap.entrySet());
-
-        entryList.sort((entry1, entry2) -> {
-            String costValue1 = entry1.getValue().get("导线单位商务价（元/米）");
-            String costValue2 = entry2.getValue().get("导线单位商务价（元/米）");
-            return Double.compare(Double.parseDouble(costValue2), Double.parseDouble(costValue1));
-        });
-
-        return entryList.stream()
-                .collect(Collectors.toMap(
-                        Map.Entry::getKey,
-                        Map.Entry::getValue,
-                        (oldValue, newValue) -> oldValue,
-                        LinkedHashMap::new
-                ));
+        return bestOption;
     }
 
 
@@ -755,6 +752,13 @@ public class ToPoOptimize {
      * @input initialScheme 初始化的分支打断情况（除了固定B的别的全为C）
      * @input wearId 存在穿腔的分支id
      * @input jsonMap 将txt转为Map
+     * @input edgeChooseBS
+     * @input chooseOneList
+     * @input mutexGroupList
+     * @input initialCanchangeBList
+     * @input sortedMapExcel
+     * @input sortedMap
+     * @input circuitInfoList
      * @input breakCostMap  每个分支打断的成本集合
      * @Return
      */
@@ -819,15 +823,13 @@ public class ToPoOptimize {
                         }
                     }
 //               随机选取一个S变为C
-                    if (canchangeId.size()>0){
+                    if (canchangeId.size() > 0) {
                         String s = canchangeId.get(random.nextInt(canchangeId.size()));
                         list.set(normList.indexOf(s), "C");
                     }
                 }
             }
         }
-
-
 //        将之前的top10的方案也添加到新的容器里面
         simple.addAll(topTenList);
         List<List<String>> changebTOc = new ArrayList<>(topTenList);
@@ -899,24 +901,26 @@ public class ToPoOptimize {
                     changeId.add(id);
                 }
             }
-            double percentNumber = 0.25;
-            while (percentNumber < 1) {
-                Map<String, List<String>> percentage = getPercentage(sortedMapExcel, sortedMap, circuitInfoList, percentNumber);
-                List<String> getTop25intersection = percentage.get("getTop25intersection");
-                List<String> getTopunion = percentage.get("getTopunion");
-                Set<String> intersection = new HashSet<>(getTop25intersection);
-                intersection.retainAll(changeId);
-                if (intersection.size() > 0) {
-                    changeId = new ArrayList<>(intersection);
-                    break;
+            if (changeId.size() > 0) {
+                double percentNumber = 0.25;
+                while (percentNumber < 1) {
+                    Map<String, List<String>> percentage = getPercentage(sortedMapExcel, sortedMap, circuitInfoList, percentNumber);
+                    List<String> getTop25intersection = percentage.get("getTop25intersection");
+                    List<String> getTopunion = percentage.get("getTopunion");
+                    Set<String> intersection = new HashSet<>(getTop25intersection);
+                    intersection.retainAll(changeId);
+                    if (intersection.size() > 0) {
+                        changeId = new ArrayList<>(intersection);
+                        break;
+                    }
+                    Set<String> union = new HashSet<>(getTopunion);
+                    union.retainAll(changeId);
+                    if (union.size() > 0) {
+                        changeId = new ArrayList<>(union);
+                        break;
+                    }
+                    percentNumber += 0.01;
                 }
-                Set<String> union = new HashSet<>(getTopunion);
-                union.retainAll(changeId);
-                if (union.size() > 0) {
-                    changeId = new ArrayList<>(union);
-                    break;
-                }
-                percentNumber += 0.01;
             }
 //            随机挑选一个B改为C
             if (changeId.size() > 0) {
@@ -930,7 +934,6 @@ public class ToPoOptimize {
                         changeList = strings;
                     }
                 }
-
                 List<String> copyList = list.stream().collect(Collectors.toList());
                 for (String s : changeList) {
                     copyList.set(normList.indexOf(s), "C");
@@ -947,25 +950,26 @@ public class ToPoOptimize {
                     changeId.add(id);
                 }
             }
-//            getLastintersection  getLastunion  getTop25intersection  getTopunion
-            double percentNumber = 0.25;
-            while (percentNumber < 1) {
-                Map<String, List<String>> percentage = getPercentage(sortedMapExcel, sortedMap, circuitInfoList, percentNumber);
-                List<String> getLast25intersection = percentage.get("getLastintersection");
-                List<String> getLastunion = percentage.get("getLastunion");
-                Set<String> intersection = new HashSet<>(getLast25intersection);
-                intersection.retainAll(changeId);
-                if (intersection.size() > 0) {
-                    changeId = new ArrayList<>(intersection);
-                    break;
+            if (changeId.size() > 0) {
+                double percentNumber = 0.25;
+                while (percentNumber < 1) {
+                    Map<String, List<String>> percentage = getPercentage(sortedMapExcel, sortedMap, circuitInfoList, percentNumber);
+                    List<String> getLast25intersection = percentage.get("getLastintersection");
+                    List<String> getLastunion = percentage.get("getLastunion");
+                    Set<String> intersection = new HashSet<>(getLast25intersection);
+                    intersection.retainAll(changeId);
+                    if (intersection.size() > 0) {
+                        changeId = new ArrayList<>(intersection);
+                        break;
+                    }
+                    Set<String> union = new HashSet<>(getLastunion);
+                    union.retainAll(changeId);
+                    if (union.size() > 0) {
+                        changeId = new ArrayList<>(union);
+                        break;
+                    }
+                    percentNumber += 0.01;
                 }
-                Set<String> union = new HashSet<>(getLastunion);
-                union.retainAll(changeId);
-                if (union.size() > 0) {
-                    changeId = new ArrayList<>(union);
-                    break;
-                }
-                percentNumber += 0.01;
             }
             if (changeId.size() > 0) {
                 int randomIndex = random.nextInt(changeId.size());
@@ -1042,7 +1046,7 @@ public class ToPoOptimize {
 
         int completeNumber = 1;
         while (simple.size() < HybridizationLessRandomSamleNumber) {
-            List<List<String>> simpleList = initialOptimize(minLoopNumber, maxLoopNumber, initialScheme, togetherBCList, conformList, normList, onlyNameS, edges, appPositions, eleclection, mutexMap, mutexGroupList, chooseOneList,initialCanchangeBList,sortedMapExcel,sortedMap,circuitInfoList);
+            List<List<String>> simpleList = initialOptimize(minLoopNumber, maxLoopNumber, initialScheme, togetherBCList, conformList, normList, onlyNameS, edges, appPositions, eleclection, mutexMap, mutexGroupList, chooseOneList, initialCanchangeBList, sortedMapExcel, sortedMap, circuitInfoList);
             for (List<String> list : simpleList) {
                 if (!containsList(list, WareHouse) && !containsList(list, simple)) {
                     simple.add(list);
@@ -1305,7 +1309,6 @@ public class ToPoOptimize {
                             needChangeSId.add(s);
                         }
                     }
-
                 }
 
 //               组团变化每一个组根据随机生成的数字惊醒选择B 还是C   0为B  1为C
@@ -1629,6 +1632,7 @@ public class ToPoOptimize {
         return false;
     }
 
+
     /**
      * @Description: 对生成的方案进行一个检查：  1、回路是否导通 2、用电器周围是否至少存在一个分支
      * @input: edges  生成需要检查的分支
@@ -1637,8 +1641,7 @@ public class ToPoOptimize {
      * @input: mutexMap   互斥的情况集合
      * @Return:
      */
-    public Boolean checkFirstOption(List<Map<String, Object>> edges, List<Map<String, String>> appPositions, Map<String, String> eleclection,
-                                    Map<String, Map<String, List<String>>> mutexMap) {
+    public Boolean checkFirstOption(List<Map<String, Object>> edges, List<Map<String, String>> appPositions, Map<String, String> eleclection) {
 
 
         List<String> strPointNameList = new ArrayList<>();
@@ -1688,6 +1691,188 @@ public class ToPoOptimize {
             return true;
         }
         return false;
+    }
+
+    /**
+     * @Description: 获取百分比数据
+     * @input: sortedMapExcel   导线选型的excel中导线价格从高到低排序
+     * @input: sortedMap   最理想案下  分支的打断代价
+     * @input: circuitInfoList  最理想方案下 计算完的回路信息
+     * @input: number 百分比  给我用小数展示 0.5 -》百分之五十
+     * @Return: 返回前百分之多少的交集 并集分支 后百分之多少的交集 并集分支
+     */
+    public Map<String, List<String>> getPercentage(Map<String, Map<String, String>> sortedMapExcel,
+                                                   Map<String, Double> sortedMap,
+                                                   List<Map<String, Object>> circuitInfoList,
+                                                   double number) {
+        Map<String, List<String>> result = new HashMap<>();
+//       后百分之几
+        List<String> getLastKeys = getLast25Keys(sortedMap, 1 - number);
+        List<String> getLastKeysExcel = getLast25KeysExcel(sortedMapExcel, 1 - number);
+        Set<String> getLastedgeId = new HashSet<>();
+        for (Map<String, Object> map : circuitInfoList) {
+            if (getLastKeysExcel.contains(map.get("导线选型").toString())) {
+                List<String> list = (List<String>) map.get("回路所有分支id");
+                for (String s : list) {
+                    if (s.length() > 0) {
+                        getLastedgeId.add(s);
+                    }
+                }
+            }
+        }
+        Set<String> getLastintersection = new HashSet<>(getLastKeys);
+        getLastintersection.retainAll(getLastedgeId);
+        Set<String> getLastunion = new HashSet<>(getLastKeys);
+        getLastunion.addAll(getLastedgeId);
+//        前百分之几
+        List<String> getTopKeys = getTop25Keys(sortedMap, number);
+        List<String> getTopKeysExcel = getTop25KeysExcel(sortedMapExcel, number);
+        Set<String> getTopedgeId = new HashSet<>();
+        for (Map<String, Object> map : circuitInfoList) {
+            if (getTopKeysExcel.contains(map.get("导线选型").toString())) {
+                List<String> list = (List<String>) map.get("回路所有分支id");
+                for (String s : list) {
+                    if (s.length() > 0) {
+                        getTopedgeId.add(s);
+                    }
+                }
+            }
+        }
+        Set<String> getTop25intersection = new HashSet<>(getTopKeys);
+        getTop25intersection.retainAll(getTopedgeId);
+        Set<String> getTopunion = new HashSet<>(getTopKeys);
+        getTopunion.addAll(getTopedgeId);
+        result.put("getLastintersection", new ArrayList<>(getLastintersection));
+        result.put("getLastunion", new ArrayList<>(getLastunion));
+        result.put("getTop25intersection", new ArrayList<>(getTop25intersection));
+        result.put("getTopunion", new ArrayList<>(getTopunion));
+        return result;
+    }
+
+
+    /**
+     * @Description: 获取  最理想案下  分支的打断代价从高到低排序前百分之多少的分支id
+     * @input: sortedMap  最理想案下  分支的打断代价
+     * @input: number 百分比  给我用小数展示 0.5 -》百分之五十
+     * @Return: 返回理想案下  分支的打断代价从高到低排序前百分之多少的分支id
+     */
+    public List<String> getTop25KeysExcel(Map<String, Map<String, String>> sortedMap, Double number) {
+        int size = sortedMap.size();
+        int top25Size = (int) Math.ceil(size * number);
+
+        List<String> keysList = new ArrayList<>(sortedMap.keySet());
+
+        List<String> top25Keys = new ArrayList<>();
+        for (int i = 0; i < top25Size; i++) {
+            top25Keys.add(keysList.get(i));
+        }
+
+        return top25Keys;
+    }
+
+    /**
+     * @Description: 获取 导线选型的excel中导线价格从高到低排序前百分之多少的分支id
+     * @input: sortedMap 导线选型的excel中导线价格从高到低排序
+     * @input: number 百分比  给我用小数展示 0.5 -》百分之五十
+     * @Return: 返回导线选型的excel中导线价格从高到低排序前百分之多少的分支id
+     */
+    public List<String> getTop25Keys(Map<String, Double> sortedMap, Double number) {
+        int size = sortedMap.size();
+        int top25Size = (int) Math.ceil(size * number);
+
+        List<Map.Entry<String, Double>> entryList = new ArrayList<>(sortedMap.entrySet());
+
+        List<String> top25Keys = new ArrayList<>();
+        for (int i = 0; i < top25Size; i++) {
+            Map.Entry<String, Double> entry = entryList.get(i);
+            top25Keys.add(entry.getKey());
+        }
+
+        return top25Keys;
+    }
+
+    /**
+     * @Description: 获取  最理想案下  分支的打断代价从高到低排序后百分之多少的分支id
+     * @input: sortedMap  最理想案下  分支的打断代价
+     * @input: number 百分比  给我用小数展示 0.5 -》百分之五十
+     * @Return: 返回理想案下  分支的打断代价从高到低排序后百分之多少的分支id
+     */
+    public List<String> getLast25KeysExcel(Map<String, Map<String, String>> sortedMap, Double number) {
+        int size = sortedMap.size();
+        int top25Size = (int) Math.ceil(size * number);
+        List<String> keysList = new ArrayList<>(sortedMap.keySet());
+        List<String> top25Keys = new ArrayList<>();
+        for (int i = top25Size; i < size; i++) {
+            top25Keys.add(keysList.get(i));
+        }
+
+        return top25Keys;
+    }
+
+    /**
+     * @Description: 获取 导线选型的excel中导线价格从高到低排序后百分之多少的分支id
+     * @input: sortedMap 导线选型的excel中导线价格从高到低排序
+     * @input: number 百分比  给我用小数展示 0.5 -》百分之五十
+     * @Return: 返回导线选型的excel中导线价格从高到低排序后百分之多少的分支id
+     */
+    public List<String> getLast25Keys(Map<String, Double> sortedMap, Double number) {
+        int size = sortedMap.size();
+        int top25Size = (int) Math.ceil(size * number);
+
+        List<Map.Entry<String, Double>> entryList = new ArrayList<>(sortedMap.entrySet());
+
+        List<String> top25Keys = new ArrayList<>();
+        for (int i = top25Size; i < size; i++) {
+            Map.Entry<String, Double> entry = entryList.get(i);
+            top25Keys.add(entry.getKey());
+        }
+
+        return top25Keys;
+    }
+
+    /**
+     * @Description: 在理想条件下 按照打断代价从高到低排序
+     * @input: originalMap 理想条件下 按照打断代价
+     * @Return: 按照从高到低排序后的map
+     */
+    public Map<String, Double> sortMapByDoubleValue(Map<String, Double> originalMap) {
+        // 将Map的键值对转换为List
+        List<Map.Entry<String, Double>> entryList = new ArrayList<>(originalMap.entrySet());
+
+        // 对List进行排序，按照Double值从小到大排序
+        entryList.sort((entry1, entry2) -> entry2.getValue().compareTo(entry1.getValue()));
+
+        // 将排序后的List转换回Map，并保持插入顺序（使用LinkedHashMap）
+        return entryList.stream()
+                .collect(Collectors.toMap(
+                        Map.Entry::getKey,
+                        Map.Entry::getValue,
+                        (oldValue, newValue) -> oldValue,
+                        LinkedHashMap::new
+                ));
+    }
+
+    /**
+     * @Description: 在理想条件下 按照打断代价从高到低排序
+     * @input: originalMap 理想条件下 按照打断代价
+     * @Return: 按照从高到低排序后的map
+     */
+    public Map<String, Map<String, String>> sortMapByInnerCostValue(Map<String, Map<String, String>> originalMap) {
+        List<Map.Entry<String, Map<String, String>>> entryList = new ArrayList<>(originalMap.entrySet());
+
+        entryList.sort((entry1, entry2) -> {
+            String costValue1 = entry1.getValue().get("导线单位商务价（元/米）");
+            String costValue2 = entry2.getValue().get("导线单位商务价（元/米）");
+            return Double.compare(Double.parseDouble(costValue2), Double.parseDouble(costValue1));
+        });
+
+        return entryList.stream()
+                .collect(Collectors.toMap(
+                        Map.Entry::getKey,
+                        Map.Entry::getValue,
+                        (oldValue, newValue) -> oldValue,
+                        LinkedHashMap::new
+                ));
     }
 
     //   找到所有同电器对应的位置点

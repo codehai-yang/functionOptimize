@@ -27,7 +27,7 @@ public class ChangeTXTByCSV {
 
 
         List<String> contentList = new ArrayList<>();
-        Row contentRow = sheet.getRow(421);
+        Row contentRow = sheet.getRow(361);
         for (int i = 5; i < contentRow.getLastCellNum(); i++) {
             contentList.add(getCellFormatValue(contentRow.getCell(i)).toString());
         }

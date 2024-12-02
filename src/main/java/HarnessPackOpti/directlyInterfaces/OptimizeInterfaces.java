@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
 public class OptimizeInterfaces {
     public static void main(String[] args) throws Exception {
         long l = System.currentTimeMillis();
-        File file = new File("data/DataCoopWithEB/1114.txt");
+        File file = new File("data/DataCoopWithEB/1113.txt");
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
         OptimizeInterfaces optimizeInterfaces = new OptimizeInterfaces();
         optimizeInterfaces.getOptimizeInterfaces(jsonContent);
@@ -33,7 +33,6 @@ public class OptimizeInterfaces {
         List<Map<String, Object>> points = (List<Map<String, Object>>) projectInfo.get("所有端点信息");
         List<Map<String, Object>> loopInfos = (List<Map<String, Object>>) projectInfo.get("回路用电器信息");
         List<Map<String, String>> edges = (List<Map<String, String>>) projectInfo.get("所有分支信息");
-        List<Map<String, String>> appPositions = (List<Map<String, String>>) projectInfo.get("用电器信息");
         Map<String, Object> projectMsg = (Map<String, Object>) projectInfo.get("项目基本信息");
         Boolean whetherToChange = (Boolean) projectMsg.get("直连接口是否发生变化");
 
@@ -141,14 +140,14 @@ public class OptimizeInterfaces {
                     String endApp = objectMap.get("回路终点用电器").toString();
                     String startAppPort = objectMap.get("回路起点用电器接口编号") == null ? "" : objectMap.get("回路起点用电器接口编号").toString();
                     String endAppPort = objectMap.get("回路终点用电器接口编号") == null ? "" : objectMap.get("回路终点用电器接口编号").toString();
-                    if (circuitProjectInfo.containsKey(startApp + startAppPort)) {
-                        List<Map<String, Object>> mapList1 = (List<Map<String, Object>>) circuitProjectInfo.get(startApp + startAppPort);
+                    if (circuitProjectInfo.containsKey(startApp + startAppPort+"-"+endApp + endAppPort)) {
+                        List<Map<String, Object>> mapList1 = (List<Map<String, Object>>) circuitProjectInfo.get(startApp + startAppPort+"-"+endApp + endAppPort);
                         mapList1.add(objectMap);
-                    } else if (circuitProjectInfo.containsKey(endApp + endAppPort)) {
-                        List<Map<String, Object>> mapList1 = (List<Map<String, Object>>) circuitProjectInfo.get(endApp + endAppPort);
+                    } else if (circuitProjectInfo.containsKey(endApp + endAppPort+"-"+startApp + startAppPort)) {
+                        List<Map<String, Object>> mapList1 = (List<Map<String, Object>>) circuitProjectInfo.get(endApp + endAppPort+"-"+startApp + startAppPort);
                         mapList1.add(objectMap);
                     } else {
-                        String key = startApp + startAppPort;
+                        String key = startApp + startAppPort+"-"+endApp + endAppPort;
                         List<Map<String, Object>> mapList1 = new ArrayList<>();
                         mapList1.add(objectMap);
                         circuitProjectInfo.put(key, mapList1);
@@ -170,7 +169,7 @@ public class OptimizeInterfaces {
                 Map<String, String> map1 = elecFixedLocationLibrary.get(loopWireway);
                 degression = degression + Double.parseDouble(map1.get("导线单位商务价（元/米）"));
             }
-            if (degression < 3) {
+            if (degression < 5) {
                 withoutRegardIDList.addAll(idList);
             }
         }
@@ -185,6 +184,7 @@ public class OptimizeInterfaces {
 
 
         for (String s : multiLoopInfosSet) {
+
 //            flag   组团里面是否存在可变的点 存在整个团都扔进去
             Boolean flag = false;
             List<Map<String, Object>> multiLoopInfoDetails = (List<Map<String, Object>>) multiLoopInfos.get(s);
@@ -199,7 +199,7 @@ public class OptimizeInterfaces {
                 for (Map<String, Object> multiLoopInfoDetail : multiLoopInfoDetails) {
                     String loopWireway = multiLoopInfoDetail.get("回路导线选型").toString();
                     Map<String, String> map1 = elecFixedLocationLibrary.get(loopWireway);
-                    if (Double.parseDouble(map1.get("导线单位商务价（元/米）")) > 3) {
+                    if (Double.parseDouble(map1.get("导线单位商务价（元/米）")) > 5) {
                         nonfixedLoops.add(multiLoopInfoDetail);
 
                     } else {
@@ -211,7 +211,6 @@ public class OptimizeInterfaces {
                 fixedLoops.addAll(multiLoopInfoDetails);
             }
         }
-
 
         SplitCircuitByInterDirectConn splitCircuitByInterDirectConn = new SplitCircuitByInterDirectConn();
         Set<String> allElecSet = new HashSet<>();
@@ -589,7 +588,7 @@ public class OptimizeInterfaces {
             Set<String> listSet = (Set<String>) objectMap.get("electricalList");
             Map<String, Object> objectMap1 = circuitInfoIntergation.intergateCircuitInfo(listSet.stream().collect(Collectors.toList()), loopdetails);
             elecRelatedCircuitInfo.put(name, objectMap1);
-////            用电器接口集合
+//            用电器接口集合
             Map<String, Object> interfaceDetailList = (Map<String, Object>) objectMap.get("interfaceMap");
             int size = interfaceDetailList.size();
             if (size > 0) {
@@ -608,8 +607,6 @@ public class OptimizeInterfaces {
             Map<String, Object> objectMap = circuitInfoByEdge(id, loopdetails, (String) edge.get("分支名称"));
             bundeleRelatedCircuitInfo.put(id, objectMap);
         }
-
-
 //        对每一个分支进行成本计算
         Set<String> bundleIdList = bundeleRelatedCircuitInfo.keySet();
         for (String s : bundleIdList) {
@@ -618,7 +615,6 @@ public class OptimizeInterfaces {
             CalculateInlineWet calculateInlineWet = new CalculateInlineWet();
             String wet = "";
 //           判断这条分支的干湿
-
             for (Map<String, String> stringStringMap : edges) {
                 if (s.equals(stringStringMap.get("分支id编号"))) {
                     String startPointName = stringStringMap.get("分支起点名称").toString();
@@ -651,8 +647,6 @@ public class OptimizeInterfaces {
         resultMap.put("bundeleRelatedCircuitInfo", bundeleRelatedCircuitInfo);
         resultMap.put("circuitInfo", circuitInfo);
         resultMap.put("projectCircuitInfo", projectCircuitInfo);
-
-
         ObjectMapper objectMapper = new ObjectMapper();// 创建ObjectMapper实例
         String json = objectMapper.writeValueAsString(resultMap);// 将Map转换为JSON字符串
 //        System.out.println("信息汇总:\n" +json);
