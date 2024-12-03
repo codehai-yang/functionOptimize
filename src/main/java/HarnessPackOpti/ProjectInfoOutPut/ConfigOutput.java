@@ -39,11 +39,31 @@ public class ConfigOutput {
         List<String> powerType = Arrays.asList(resource.getProperty("powerType").split(","));//动力类型
         List<String> wireType = Arrays.asList(resource.getProperty("wireType").split(","));//导线选型
         List<String> circuitProperty = Arrays.asList(resource.getProperty("circuitProperty").split(","));//回路属性
+
+        List<String> B = Arrays.asList(resource.getProperty("B").split(","));//B
+        List<String> C = Arrays.asList(resource.getProperty("C").split(","));//S
+        List<String> S = Arrays.asList(resource.getProperty("S").split(","));//C
+        List<String> changeTogher = Arrays.asList(resource.getProperty("changeTogher").split(","));//组团
+        List<String> mutex = Arrays.asList(resource.getProperty("mutex").split(","));//互斥
+        List<String> groupChoose = Arrays.asList(resource.getProperty("groupChoose").split(","));//多选以
+        List<String> wear = Arrays.asList(resource.getProperty("wear").split(","));//穿腔
+
         configMap.put("drivingType", drivingType);
         configMap.put("bodyStyle", bodyStyle);
         configMap.put("powerType", powerType);
         configMap.put("wireType", wireType);
         configMap.put("circuitProperty", circuitProperty);
+
+
+        configMap.put("B", B);
+        configMap.put("S", S);
+        configMap.put("C", C);
+        configMap.put("changeTogher", changeTogher);
+        configMap.put("mutex", mutex);
+        configMap.put("groupChoose", groupChoose);
+        configMap.put("wear", wear);
+
+
 //        System.out.println("config:" + configMap);
 
         //将configMap转为json文件

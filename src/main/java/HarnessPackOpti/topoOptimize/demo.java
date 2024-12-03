@@ -41,7 +41,7 @@ public class demo {
 
     }
     public  static   void writeExcel( Map<String, String> contentMap) throws Exception {
-        File file = new File("data/DataCoopWithEB/1114.txt");
+        File file = new File("data/DataCoopWithEB/topoOptimize.txt");
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
         JsonToMap jsonToMap = new JsonToMap();
         Map<String, Object> mapFile = jsonToMap.TransJsonToMap(jsonContent);
