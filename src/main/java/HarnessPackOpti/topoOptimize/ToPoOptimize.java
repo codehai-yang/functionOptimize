@@ -554,6 +554,7 @@ public class ToPoOptimize {
         }
         findBest = bestOptionVariation(findBest,  singleBCList, singleSCList, singleBSList, singleBSCList,  normList, jsonMap, eleclection,wearId);
         TopDetail = findBest;
+        writerToCSV.writeToExcel(findBest, Integer.toString(hybridizationNumber));
         List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "normal");
         initializeCaseResultMap.put("finishStatue", "normal");
         mapList.add(initializeCaseResultMap);
@@ -688,6 +689,7 @@ public class ToPoOptimize {
             Map<String, Object> finalResult = new HashMap<>();
             finalResult.put("成本", finalCostDetail);
             finalResult.put("serviceableStatue", statueList);
+            System.out.println(statueList);
             finalResult.put("serviceableEdges", finalEdgesDetail);
             bestOption.add(finalResult);
         }
