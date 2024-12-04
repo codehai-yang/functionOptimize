@@ -105,12 +105,12 @@ public class GenerateTopoGraph extends JFrame {
 
 
 //            //设置小车背景
-//            try {
-//                backgroundImage = ImageIO.read(new File("data/小车图.png"));
-//            } catch (IOException e) {
-//                throw new RuntimeException(e);
-//            }
-//            g4.drawImage(backgroundImage, 50, 0, this);
+            try {
+                backgroundImage = ImageIO.read(new File("data/小车图.png"));
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+            g4.drawImage(backgroundImage, 50, 0, this);
 
 
             //为小车设置前围板分界线
@@ -148,16 +148,16 @@ public class GenerateTopoGraph extends JFrame {
 //            }
 
             //每一个端点都用灰色显示作为背景
-//            for (int i = 0; i < strNodeCoordinateX.size(); i++) {
-//                g4.setColor(Color.LIGHT_GRAY);
-//                //坐标值String转int,坐标转换
-//                int X = strEndNodeCoordinateX.get(i).intValue() * topo_X_scale + topo_X_offset;
-//                int Y = -strEndNodeCoordinateY.get(i).intValue() * topo_Y_scale + topo_Y_offset;
-//
-//                //画端点
-//                int diameter = 3;//设置端点圆的直径
-//                g4.fillArc(X - diameter / 2, Y - diameter / 2, diameter, diameter, 0, 360);
-//            }
+            for (int i = 0; i < strNodeCoordinateX.size(); i++) {
+                g4.setColor(Color.LIGHT_GRAY);
+                //坐标值String转int,坐标转换
+                int X = strEndNodeCoordinateX.get(i).intValue() * topo_X_scale + topo_X_offset;
+                int Y = -strEndNodeCoordinateY.get(i).intValue() * topo_Y_scale + topo_Y_offset;
+
+                //画端点
+                int diameter = 3;//设置端点圆的直径
+                g4.fillArc(X - diameter / 2, Y - diameter / 2, diameter, diameter, 0, 360);
+            }
 
             //设置线宽
             g4.setStroke(new BasicStroke(3));
@@ -175,7 +175,7 @@ public class GenerateTopoGraph extends JFrame {
                 g4.drawLine(strX, strY, endX, endY);
 //                //画端点
 //                int diameter = 10;//设置端点圆的直径
-//                g4.setColor(Color.RED);
+                g4.setColor(Color.RED);
 //                g4.fillArc(strX - diameter / 2, strY - diameter / 2, diameter, diameter, 0, 360);
 //                g4.fillArc(endX - diameter / 2, endY - diameter / 2, diameter, diameter, 0, 360);
             }
@@ -200,25 +200,25 @@ public class GenerateTopoGraph extends JFrame {
 //            }
 
             //显示分支两侧侧点的名字
-//            for (int i = 0; i < strNodeCoordinateX.size(); i++) {
-//                //坐标值String转int,坐标转换
-//                int X = strEndNodeCoordinateX.get(i).intValue() * topo_X_scale + topo_X_offset;
-//                int Y = -strEndNodeCoordinateY.get(i).intValue() * topo_Y_scale + topo_Y_offset;
-//                //创建字体
-//                Font font = new Font("宋体", Font.BOLD, 10 );
-//                g4.setFont(font);
-//                //字体颜色
-////                Random c= new Random();
-////                g4.setColor(new Color(c.nextInt(255), c.nextInt(255), c.nextInt(255)));
-//                g4.setColor(Color.RED);
-//                //绘制文本
-//                Random r = new Random();
-//                int PosNegOne = r.nextInt(2) == 0 ? -1 : 1;//正负1
-//
-//                //随机数
-//                g4.drawString(strEndNode.get(i), X+5*PosNegOne, Y+5*PosNegOne);
-////                g4.drawString(strEndNode.get(i), X, Y);
-//            }
+            for (int i = 0; i < strNodeCoordinateX.size(); i++) {
+                //坐标值String转int,坐标转换
+                int X = strEndNodeCoordinateX.get(i).intValue() * topo_X_scale + topo_X_offset;
+                int Y = -strEndNodeCoordinateY.get(i).intValue() * topo_Y_scale + topo_Y_offset;
+                //创建字体
+                Font font = new Font("宋体", Font.BOLD, 10 );
+                g4.setFont(font);
+                //字体颜色
+//                Random c= new Random();
+//                g4.setColor(new Color(c.nextInt(255), c.nextInt(255), c.nextInt(255)));
+                g4.setColor(Color.RED);
+                //绘制文本
+                Random r = new Random();
+                int PosNegOne = r.nextInt(2) == 0 ? -1 : 1;//正负1
+
+                //随机数
+                g4.drawString(strEndNode.get(i), X+5*PosNegOne, Y+5*PosNegOne);
+//                g4.drawString(strEndNode.get(i), X, Y);
+            }
 
         }
     }

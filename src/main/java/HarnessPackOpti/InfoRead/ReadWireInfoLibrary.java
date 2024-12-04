@@ -63,7 +63,33 @@ public class ReadWireInfoLibrary {
         }
 
     }
+    public  Map<String,Double> getElecBusinessPrice() {
 
+        try {
+            String filePath = "./data/DataCoopWithEB/WireInfo.xlsx";
+
+            FileInputStream inputStream = new FileInputStream(filePath);
+//            URL filePath = ReadWireInfoLibrary.class.getResource("/WireInfo.xlsx");//这里的路径是以斜杠 / 开头的，表示从类路径的根开始查找资源
+//            InputStream inputStream = filePath.openStream();
+            Workbook workbook = WorkbookFactory.create(inputStream);//URL转换为InputStream
+            Sheet sheet = workbook.getSheetAt(1);
+
+            //获取工作表最后一行的行数值，在没有空行的前提下，可视为总行数
+            int totalRowNum = sheet.getLastRowNum();
+            Row row = null;
+            Map<String,Double> map=new HashMap<>();
+            for (int i = 2; i <= totalRowNum; i++) {
+                row = sheet.getRow(i);
+                map.put(getNUmer(row.getCell(0)),Double.parseDouble(getNUmer(row.getCell(1))));
+            }
+            return map;
+        } catch (FileNotFoundException e) {
+            throw new RuntimeException(e);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+
+    }
     public static String  getNUmer(Cell cell){
         String cellvalue = "";
         if (cell != null) {

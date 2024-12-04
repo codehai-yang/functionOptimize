@@ -552,7 +552,7 @@ public class ToPoOptimize {
             }
             hybridizationNumber++;
         }
-        findBest = bestOptionVariation(findBest,  singleBCList, singleSCList, singleBSList, singleBSCList,  normList, jsonMap, eleclection,wearId);
+        findBest = bestOptionVariation(findBest, singleBCList, singleSCList, singleBSList, singleBSCList, normList, jsonMap, eleclection, wearId);
         TopDetail = findBest;
         writerToCSV.writeToExcel(findBest, Integer.toString(hybridizationNumber));
         List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "normal");
@@ -596,7 +596,7 @@ public class ToPoOptimize {
         canChangeToB.addAll(singleBSLis);
         canChangeToB.addAll(singleBSCList);
 //        S可还原为C的集合
-        List<String> restore=new ArrayList<>();
+        List<String> restore = new ArrayList<>();
         restore.addAll(singleSCList);
         restore.addAll(singleBSLis);
         restore.addAll(singleBSCList);
@@ -618,40 +618,40 @@ public class ToPoOptimize {
                 newEdges.set(normList.indexOf(s), "C");
                 List<Map<String, Object>> edgesDetail = createNewEdges(newEdges, edges, normList);
 //                对当前的方案进行一个检查
-                while(true){
+                while (true) {
                     List<List<String>> lists = recognizeLoopNew(edgesDetail);
                     Set<String> loopList = new HashSet<>();
                     for (String s1 : wearId) {
                         for (List<String> list : lists) {
-                            if (list.contains(s1)){
+                            if (list.contains(s1)) {
                                 loopList.addAll(list);
                             }
                         }
                     }
                     loopList.retainAll(canChangeToB);
-                    Map<String, Double> costMap=new HashMap<>();
+                    Map<String, Double> costMap = new HashMap<>();
 //                如果存在闭环
-                    if (loopList.size()==0){
+                    if (loopList.size() == 0) {
                         break;
                     }
-                  if (loopList.size()>0){
-                      for (String s1 : loopList){
-                          List<String> calculateLoop = newEdges.stream().collect(Collectors.toList());
-                          calculateLoop.set(normList.indexOf(s1), "B");
-                          List<Map<String, Object>> calculateEdgesDetail = createNewEdges(calculateLoop, edges, normList);
-                          Boolean sonSate = checkFirstOption(calculateEdgesDetail, appPositions, eleclection);
-                          if (!sonSate){
-                              continue;
-                          }
-                          jsonMap.put("edges", calculateEdgesDetail);
-                          String optimizeInterfacesresult = optimizeInterfaces.getOptimizeInterfaces(objectMapper.writeValueAsString(jsonMap));
-                          Map<String, Object> objectMap = jsonToMap.TransJsonToMap(optimizeInterfacesresult);
-                          Map<String, Object> projectCircuitInfo = (Map<String, Object>) objectMap.get("projectCircuitInfo");
-                          Double currentalCost = (Double) projectCircuitInfo.get("总成本");
-                          costMap.put(s1,currentalCost);
-                      }
-                  }
-                    if (costMap.size()>0){
+                    if (loopList.size() > 0) {
+                        for (String s1 : loopList) {
+                            List<String> calculateLoop = newEdges.stream().collect(Collectors.toList());
+                            calculateLoop.set(normList.indexOf(s1), "B");
+                            List<Map<String, Object>> calculateEdgesDetail = createNewEdges(calculateLoop, edges, normList);
+                            Boolean sonSate = checkFirstOption(calculateEdgesDetail, appPositions, eleclection);
+                            if (!sonSate) {
+                                continue;
+                            }
+                            jsonMap.put("edges", calculateEdgesDetail);
+                            String optimizeInterfacesresult = optimizeInterfaces.getOptimizeInterfaces(objectMapper.writeValueAsString(jsonMap));
+                            Map<String, Object> objectMap = jsonToMap.TransJsonToMap(optimizeInterfacesresult);
+                            Map<String, Object> projectCircuitInfo = (Map<String, Object>) objectMap.get("projectCircuitInfo");
+                            Double currentalCost = (Double) projectCircuitInfo.get("总成本");
+                            costMap.put(s1, currentalCost);
+                        }
+                    }
+                    if (costMap.size() > 0) {
                         String minKey = null;
                         double minValue = Double.MAX_VALUE;
                         for (Map.Entry<String, Double> entry : costMap.entrySet()) {
@@ -661,12 +661,12 @@ public class ToPoOptimize {
                             }
                         }
                         Double aDouble = costMap.get(minKey);
-                        if (aDouble-costTotal<3){
+                        if (aDouble - costTotal < 3) {
                             newEdges.set(normList.indexOf(minKey), "B");
                             edgesDetail = createNewEdges(newEdges, edges, normList);
-                            statueList.set(normList.indexOf(s),"C");
-                            statueList.set(normList.indexOf(minKey),"B");
-                            costTotal=aDouble;
+                            statueList.set(normList.indexOf(s), "C");
+                            statueList.set(normList.indexOf(minKey), "B");
+                            costTotal = aDouble;
                         }
                     }
                 }
@@ -1252,33 +1252,59 @@ public class ToPoOptimize {
                 List<String> needChangeBId = new ArrayList<>();
                 List<String> needChangeSId = new ArrayList<>();
                 Set<String> mutexKey = mutexMap.keySet();
-//                组团互斥的情况
+//                组团互斥的情况  当一组为B的情况下   另一组也可以为B、C、S
                 for (String s : mutexKey) {
                     Map<String, List<String>> mutexDetail = mutexMap.get(s);
-                    int randomNumber = random.nextInt(2);
-                    int cycleNumber = 0;
+//                    int randomNumber = random.nextInt(2);
+//                    int cycleNumber = 0;
                     Set<String> set = mutexDetail.keySet();
-                    for (String key : set) {
-                        if (randomNumber == cycleNumber) {
-                            List<String> list1 = mutexDetail.get(key);
-                            for (String s1 : list1) {
+                    Object[] objects = set.toArray();
+                    String firststatue = null;
+                    for (int j = 0; j < objects.length; j++) {
+                        if (j == 0) {
+//                           根据产生的随机整数 来决定随机选择一个B或者S   0：B  1：C
+                            int randomNumber = random.nextInt(2);
+                            if (randomNumber == 0) {
+                                firststatue = "B";
+                                List<String> list1 = mutexDetail.get((String)objects[j]);
+                                for (String s1 : list1) {
 //                            是否存在存在组团的情况
-                                Boolean flag = false;
-                                for (List<String> strings : mutexGroupList) {
-                                    if (strings.contains(s1)) {
-                                        needChangeBId.addAll(strings);
-                                        flag = true;
+                                    Boolean flag = false;
+                                    for (List<String> strings : mutexGroupList) {
+                                        if (strings.contains(s1)) {
+                                            needChangeBId.addAll(strings);
+                                            flag = true;
+                                        }
                                     }
-                                }
-                                if (!flag) {
-                                    needChangeBId.add(s1);
+                                    if (!flag) {
+                                        needChangeBId.add(s1);
+                                    }
                                 }
                             }
                         }
-                        cycleNumber++;
+                        if (j == 1 && firststatue.equals("B")){
+                            //                           根据产生的随机整数 来决定随机选择一个B或者S   0：B  1：C
+                            int randomNumber = random.nextInt(2);
+                            if (randomNumber == 0) {
+                                firststatue = "B";
+                                List<String> list1 = mutexDetail.get((String)objects[j]);
+                                for (String s1 : list1) {
+//                            是否存在存在组团的情况
+                                    Boolean flag = false;
+                                    for (List<String> strings : mutexGroupList) {
+                                        if (strings.contains(s1)) {
+                                            needChangeBId.addAll(strings);
+                                            flag = true;
+                                        }
+                                    }
+                                    if (!flag) {
+                                        needChangeBId.add(s1);
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
-//                互斥
                 List<Map<String, String>> chooseResultList = new ArrayList<>();
 //                对三选一的情况进行一个生成
                 for (Map<String, List<String>> listMap : chooseOneList) {
@@ -1568,7 +1594,7 @@ public class ToPoOptimize {
                 } else {
                     if (statue.equals("B")) {
                         for (String topologyStatusCode : list) {
-                            if (!(changeList.get(normList.indexOf(topologyStatusCode)).equals("C") || changeList.get(normList.indexOf(topologyStatusCode)).equals("S"))) {
+                            if (!(changeList.get(normList.indexOf(topologyStatusCode)).equals("C") || changeList.get(normList.indexOf(topologyStatusCode)).equals("S")|| changeList.get(normList.indexOf(topologyStatusCode)).equals("B"))) {
                                 return false;
                             }
                         }

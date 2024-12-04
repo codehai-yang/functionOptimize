@@ -334,6 +334,36 @@ public class UpdateExcel {
             Map<String, Double> costDetail = (Map<String, Double>) map.get("成本");
             double costTotal = costDetail.get("总成本");
             List<String> statueList = (List<String>) map.get("serviceableStatue");
+
+//            首先进行一个分支打断代价计算，将当中S的打断代价为0并且在符合分支拓扑约束的条件下 将S改为B
+            List<Map<String, Object>> firstEdgesDetail = createNewEdges(statueList, edges, normList);
+            jsonMap.put("edges", firstEdgesDetail);
+            String  firstoptimizeInterface = optimizeInterfaces.getOptimizeInterfaces(objectMapper.writeValueAsString(jsonMap));
+            Map<String, Object> firstObjectMap = jsonToMap.TransJsonToMap(firstoptimizeInterface);
+//           计算每一个分支的打断代价
+            Map<String, Object> firstbundeleRelatedCircuitInfo = (Map<String, Object>) firstObjectMap.get("bundeleRelatedCircuitInfo");
+            Map<String, Double> firstbreakCostMap = new HashMap<>();
+            for (String s : firstbundeleRelatedCircuitInfo.keySet()) {
+                Map<String, Object> edgeMap = (Map<String, Object>) firstbundeleRelatedCircuitInfo.get(s);
+                Map<String, Object> edgeDetail = (Map<String, Object>) edgeMap.get("circuitInfoIntergation");
+                firstbreakCostMap.put(s, Double.parseDouble(edgeDetail.get("分支打断代价") != null ? edgeDetail.get("分支打断代价").toString() : "0"));
+            }
+//            找出分支为S的id
+            for (int i = 0; i < statueList.size(); i++) {
+                if (statueList.get(i).equals("S")) {
+                    String id= normList.get(i);
+                    if (firstbreakCostMap.get(id) == 0){
+                        List<String> newEdges = statueList.stream().collect(Collectors.toList());
+                        newEdges.set(normList.indexOf(id), "B");
+                        List<Map<String, Object>> edgesDetail = createNewEdges(newEdges, edges, normList);
+                        Boolean flag = checkFirstOption(normList,newEdges,edgesDetail, appPositions, eleclection,mutexMap,chooseOneList,togetherBCList);
+                        if (flag){
+                            statueList.set(normList.indexOf(id),"B");
+                        }
+                    }
+                }
+            }
+
             for (int i = 0; i < statueList.size(); i++) {
                 if (statueList.get(i).equals("S") && restore.contains(normList.get(i))) {
                     canRestoreid.add(normList.get(i));
@@ -363,6 +393,7 @@ public class UpdateExcel {
                     Map<String, Double> costMap = new HashMap<>();
 //                如果存在闭环
                     if (loopList.size() == 0) {
+                        statueList.set(normList.indexOf(s), "C");
                         break;
                     }
                     if (loopList.size() > 0) {
@@ -418,14 +449,15 @@ public class UpdateExcel {
                 Map<String, Object> edgeDetail = (Map<String, Object>) edgeMap.get("circuitInfoIntergation");
                 breakCostMap.put(s, Double.parseDouble(edgeDetail.get("分支打断代价") != null ? edgeDetail.get("分支打断代价").toString() : "0"));
             }
-//            满足条件的
-            List<String> list = new ArrayList<>();
-//            找出当中分支打断代价小于多少的分支
-            breakCostMap.entrySet().stream().filter(entry -> entry.getValue() <= 0).forEach(entry -> {
+            breakCostMap=sortMapByDoubleValue(breakCostMap);
+//            满足条件的分支打断代价等于0的分支id
+            List<String> list0 = new ArrayList<>();
+//            找出当中分支打断代价等于0的分支
+            breakCostMap.entrySet().stream().filter(entry -> entry.getValue() ==0).forEach(entry -> {
                 String key = entry.getKey();
-                list.add(key);
+                list0.add(key);
             });
-            for (String s : list) {
+            for (String s : list0) {
                 List<String> newEdges = statueList.stream().collect(Collectors.toList());
                 newEdges.set(normList.indexOf(s), "B");
                 List<Map<String, Object>> edgesDetail = createNewEdges(newEdges, edges, normList);
@@ -433,23 +465,59 @@ public class UpdateExcel {
                 Boolean flag = checkFirstOption(normList,newEdges,edgesDetail, appPositions, eleclection,mutexMap,chooseOneList,togetherBCList);
                 if (flag) {
                     statueList.set(normList.indexOf(s), "B");
+                }else {
+                    continue;
                 }
             }
 
+
+
+//           将分支打断代价小于三块的改为B 计算总成本，如果新的总成本不超过之前的三块  则就用这个方案
+            List<Map<String, Object>> betweenEdgeresult = createNewEdges(statueList, edges, normList);
+            jsonMap.put("edges", betweenEdgeresult);
+            String betweenoptimizeInterfacesresult = optimizeInterfaces.getOptimizeInterfaces(objectMapper.writeValueAsString(jsonMap));
+            Map<String, Object> betweenobjectMapresult = jsonToMap.TransJsonToMap(betweenoptimizeInterfacesresult);
+            Map<String, Object> betweenprojectCircuitInfo = (Map<String, Object>) betweenobjectMapresult.get("projectCircuitInfo");
+            Double betweencurrentalCost = (Double) betweenprojectCircuitInfo.get("总成本");
+//            找出分支打断代价小于3的id
+            List<String> list3 = new ArrayList<>();
+            breakCostMap.entrySet().stream().filter(entry -> 0< entry.getValue() && entry.getValue()< 3).forEach(entry -> {
+                String key = entry.getKey();
+                list3.add(key);
+            });
+//            list3逐一进行检擦
+            for (String s : list3) {
+                List<String> newEdges = statueList.stream().collect(Collectors.toList());
+                newEdges.set(normList.indexOf(s), "B");
+                List<Map<String, Object>> edgesDetail = createNewEdges(newEdges, edges, normList);
+                Boolean flag = checkFirstOption(normList,newEdges,edgesDetail, appPositions, eleclection,mutexMap,chooseOneList,togetherBCList);
+                if (flag) {
+                    jsonMap.put("edges", edgesDetail);
+                    String betweenoptimizeInterfacesresultSon = optimizeInterfaces.getOptimizeInterfaces(objectMapper.writeValueAsString(jsonMap));
+                    Map<String, Object> betweenobjectMapresultSon = jsonToMap.TransJsonToMap(betweenoptimizeInterfacesresultSon);
+                    Map<String, Object> betweenprojectCircuitInfoSon = (Map<String, Object>) betweenobjectMapresultSon.get("projectCircuitInfo");
+                    Double betweencurrentalCostSon = (Double) betweenprojectCircuitInfoSon.get("总成本");
+
+                    if (betweencurrentalCostSon < betweencurrentalCost || betweencurrentalCostSon-betweencurrentalCost<2) {
+                        statueList.set(normList.indexOf(s), "B");
+                        betweencurrentalCost = betweencurrentalCostSon;
+                    }
+                }else {
+                    continue;
+                }
+            }
+
+
+//            对最终的方案进行一个计算  并且按照格式进行一个返回
             List<Map<String, Object>> finalEdgeresult = createNewEdges(statueList, edges, normList);
             jsonMap.put("edges", finalEdgeresult);
-            Boolean flag = checkFirstOption(normList,statueList,finalEdgeresult, appPositions, eleclection,mutexMap,chooseOneList,togetherBCList);
-
             String optimizeInterfacesresult = optimizeInterfaces.getOptimizeInterfaces(objectMapper.writeValueAsString(jsonMap));
             Map<String, Object> objectMapresult = jsonToMap.TransJsonToMap(optimizeInterfacesresult);
             Map<String, Object> projectCircuitInfo = (Map<String, Object>) objectMapresult.get("projectCircuitInfo");
             Map<String, Double> finalCostDetail = new HashMap<>();
-            finalCostDetail.put("总成本",0.0);
-            finalCostDetail.put("总长度",0.0);
-            finalCostDetail.put("总重量",0.0 );
-//            finalCostDetail.put("总成本", (Double) projectCircuitInfo.get("总成本"));
-//            finalCostDetail.put("总长度", (Double) projectCircuitInfo.get("回路总长度"));
-//            finalCostDetail.put("总重量", (Double) projectCircuitInfo.get("回路总重量"));
+            finalCostDetail.put("总成本", (Double) projectCircuitInfo.get("总成本"));
+            finalCostDetail.put("总长度", (Double) projectCircuitInfo.get("回路总长度"));
+            finalCostDetail.put("总重量", (Double) projectCircuitInfo.get("回路总重量"));
             Map<String, Object> finalResult = new HashMap<>();
             finalResult.put("成本", finalCostDetail);
             finalResult.put("serviceableStatue", statueList);
@@ -525,7 +593,7 @@ public class UpdateExcel {
                 } else {
                     if (statue.equals("B")) {
                         for (String topologyStatusCode : list) {
-                            if (!(changeList.get(normList.indexOf(topologyStatusCode)).equals("C") || changeList.get(normList.indexOf(topologyStatusCode)).equals("S"))) {
+                            if (!(changeList.get(normList.indexOf(topologyStatusCode)).equals("C") || changeList.get(normList.indexOf(topologyStatusCode)).equals("S") || changeList.get(normList.indexOf(topologyStatusCode)).equals("B"))) {
                                 return false;
                             }
                         }
@@ -774,4 +842,20 @@ public class UpdateExcel {
         return false;
     }
 
+    public Map<String, Double> sortMapByDoubleValue(Map<String, Double> originalMap) {
+        // 将Map的键值对转换为List
+        List<Map.Entry<String, Double>> entryList = new ArrayList<>(originalMap.entrySet());
+
+        // 对List进行排序，按照Double值从小到大排序
+        entryList.sort((entry1, entry2) -> entry1.getValue().compareTo(entry2.getValue()));
+
+        // 将排序后的List转换回Map，并保持插入顺序（使用LinkedHashMap）
+        return entryList.stream()
+                .collect(Collectors.toMap(
+                        Map.Entry::getKey,
+                        Map.Entry::getValue,
+                        (oldValue, newValue) -> oldValue,
+                        LinkedHashMap::new
+                ));
+    }
 }
