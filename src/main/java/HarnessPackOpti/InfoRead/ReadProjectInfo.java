@@ -28,6 +28,7 @@ public class ReadProjectInfo {
             projectInfo.put("车辆类型",projectInfoMap.get("bodyStyle"));
             projectInfo.put("动力类型",projectInfoMap.get("powerType"));
             projectInfo.put("直连接口是否发生变化",projectInfoMap.get("whetherToChange"));
+            projectInfo.put("是否开启消除闭环",projectInfoMap.get("whetherOnLoop"));
         }
         if (mapFromProject.containsKey("edges")){
             List<Map<String, Object>> edgesMap = (List<Map<String, Object>>) mapFromProject.get("edges");

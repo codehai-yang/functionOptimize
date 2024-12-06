@@ -427,6 +427,8 @@ public class ToPoOptimize {
             }
             selectNumberB++;
         }
+
+
 //        对当前的平均数做一个排序找到第一个闭合平均值小于6的B的数量
         List<Map.Entry<Integer, Double>> list = new ArrayList<>(averageNumberB.entrySet());
         Collections.sort(list, new Comparator<Map.Entry<Integer, Double>>() {
@@ -552,9 +554,9 @@ public class ToPoOptimize {
             }
             hybridizationNumber++;
         }
-        findBest = bestOptionVariation(findBest, singleBCList, singleSCList, singleBSList, singleBSCList, normList, jsonMap, eleclection, wearId);
+        findBest = bestOptionVariation(findBest, singleBCList, singleSCList, singleBSList, singleBSCList, normList, jsonMap, eleclection, wearId, mutexMap, chooseOneList, togetherBCList);
         TopDetail = findBest;
-        writerToCSV.writeToExcel(findBest, Integer.toString(hybridizationNumber));
+        writerToCSV.writeToExcel(findBest, "最终展示");
         List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "normal");
         initializeCaseResultMap.put("finishStatue", "normal");
         mapList.add(initializeCaseResultMap);
@@ -583,7 +585,10 @@ public class ToPoOptimize {
                                                          List<String> normList,
                                                          Map<String, Object> jsonMap,
                                                          Map<String, String> eleclection,
-                                                         List<String> wearId) throws Exception {
+                                                         List<String> wearId,
+                                                         Map<String, Map<String, List<String>>> mutexMap,
+                                                         List<Map<String, List<String>>> chooseOneList,
+                                                         List<List<String>> togetherBCList) throws Exception {
         OptimizeInterfaces optimizeInterfaces = new OptimizeInterfaces();
         ObjectMapper objectMapper = new ObjectMapper();
         JsonToMap jsonToMap = new JsonToMap();
@@ -600,20 +605,59 @@ public class ToPoOptimize {
         restore.addAll(singleSCList);
         restore.addAll(singleBSLis);
         restore.addAll(singleBSCList);
-
+        int asd = 0;
         for (Map<String, Object> map : findBest) {
-            List<String> canRestoreid = new ArrayList<>();
-            //       找出当中可还原S的集合
+            System.out.println(asd);
+            asd++;
+
             Map<String, Double> costDetail = (Map<String, Double>) map.get("成本");
             double costTotal = costDetail.get("总成本");
             List<String> statueList = (List<String>) map.get("serviceableStatue");
+
+//            首先进行一个分支打断代价计算，将当中S的打断代价为0并且在符合分支拓扑约束的条件下 将S改为B
+            List<Map<String, Object>> firstEdgesDetail = createNewEdges(statueList, edges, normList);
+            jsonMap.put("edges", firstEdgesDetail);
+            String firstoptimizeInterface = optimizeInterfaces.getOptimizeInterfaces(objectMapper.writeValueAsString(jsonMap));
+            Map<String, Object> firstObjectMap = jsonToMap.TransJsonToMap(firstoptimizeInterface);
+//           计算每一个分支的打断代价
+            Map<String, Object> firstbundeleRelatedCircuitInfo = (Map<String, Object>) firstObjectMap.get("bundeleRelatedCircuitInfo");
+            Map<String, Double> firstbreakCostMap = new HashMap<>();
+            for (String s : firstbundeleRelatedCircuitInfo.keySet()) {
+                Map<String, Object> edgeMap = (Map<String, Object>) firstbundeleRelatedCircuitInfo.get(s);
+                Map<String, Object> edgeDetail = (Map<String, Object>) edgeMap.get("circuitInfoIntergation");
+                firstbreakCostMap.put(s, Double.parseDouble(edgeDetail.get("分支打断代价") != null ? edgeDetail.get("分支打断代价").toString() : "0"));
+            }
+//            找出分支为S的id
+            for (int i = 0; i < statueList.size(); i++) {
+                if (statueList.get(i).equals("S")) {
+                    String id = normList.get(i);
+                    if (firstbreakCostMap.get(id) == 0) {
+                        List<String> newEdges = statueList.stream().collect(Collectors.toList());
+                        newEdges.set(normList.indexOf(id), "B");
+                        List<Map<String, Object>> edgesDetail = createNewEdges(newEdges, edges, normList);
+                        Boolean flag = checkFirstOption(normList, newEdges, edgesDetail, appPositions, eleclection, mutexMap, chooseOneList, togetherBCList);
+                        if (flag) {
+                            statueList.set(normList.indexOf(id), "B");
+                        }
+                    }
+                }
+            }
+            //       找出当中可还原S的集合
+            List<String> canRestoreid = new ArrayList<>();
             for (int i = 0; i < statueList.size(); i++) {
                 if (statueList.get(i).equals("S") && restore.contains(normList.get(i))) {
                     canRestoreid.add(normList.get(i));
                 }
             }
 //            对每一个S 还原成C     检查是否存在闭环  如果存在闭环  在闭环里面能够变为B的分支  检查当前的方案是否合理   合理的情况下计算成本   如果成本与原方案相比小于3  则用该方案
+            System.out.println(canRestoreid.size() + "=======");
+            int demo = 0;
             for (String s : canRestoreid) {
+                System.out.println(demo);
+                if (demo == 3) {
+                    int aaa = 1;
+                }
+                demo++;
                 List<String> newEdges = statueList.stream().collect(Collectors.toList());
                 newEdges.set(normList.indexOf(s), "C");
                 List<Map<String, Object>> edgesDetail = createNewEdges(newEdges, edges, normList);
@@ -632,6 +676,7 @@ public class ToPoOptimize {
                     Map<String, Double> costMap = new HashMap<>();
 //                如果存在闭环
                     if (loopList.size() == 0) {
+                        statueList.set(normList.indexOf(s), "C");
                         break;
                     }
                     if (loopList.size() > 0) {
@@ -667,21 +712,93 @@ public class ToPoOptimize {
                             statueList.set(normList.indexOf(s), "C");
                             statueList.set(normList.indexOf(minKey), "B");
                             costTotal = aDouble;
+                        } else {
+                            statueList.set(normList.indexOf(s), "S");
+                            break;
                         }
                     }
                 }
             }
-
-
-            List<Map<String, Object>> finalEdgesDetail = createNewEdges(statueList, edges, normList);
-            Boolean sonSate = checkFirstOption(finalEdgesDetail, appPositions, eleclection);
+            List<Map<String, Object>> EdgesDetail = createNewEdges(statueList, edges, normList);
+            Boolean sonSate = checkFirstOption(EdgesDetail, appPositions, eleclection);
             if (!sonSate) {
                 continue;
             }
-            jsonMap.put("edges", finalEdgesDetail);
+            jsonMap.put("edges", EdgesDetail);
+            String optimizeInterface = optimizeInterfaces.getOptimizeInterfaces(objectMapper.writeValueAsString(jsonMap));
+            Map<String, Object> objectMap = jsonToMap.TransJsonToMap(optimizeInterface);
+//           计算每一个分支的打断代价
+            Map<String, Object> bundeleRelatedCircuitInfo = (Map<String, Object>) objectMap.get("bundeleRelatedCircuitInfo");
+            Map<String, Double> breakCostMap = new HashMap<>();
+            for (String s : bundeleRelatedCircuitInfo.keySet()) {
+                Map<String, Object> edgeMap = (Map<String, Object>) bundeleRelatedCircuitInfo.get(s);
+                Map<String, Object> edgeDetail = (Map<String, Object>) edgeMap.get("circuitInfoIntergation");
+                breakCostMap.put(s, Double.parseDouble(edgeDetail.get("分支打断代价") != null ? edgeDetail.get("分支打断代价").toString() : "0"));
+            }
+            breakCostMap = sortMapByDoubleValue(breakCostMap);
+//            满足条件的分支打断代价等于0的分支id
+            List<String> list0 = new ArrayList<>();
+//            找出当中分支打断代价等于0的分支
+            breakCostMap.entrySet().stream().filter(entry -> entry.getValue() == 0).forEach(entry -> {
+                String key = entry.getKey();
+                list0.add(key);
+            });
+            for (String s : list0) {
+                List<String> newEdges = statueList.stream().collect(Collectors.toList());
+                newEdges.set(normList.indexOf(s), "B");
+                List<Map<String, Object>> edgesDetail = createNewEdges(newEdges, edges, normList);
+//                对当前的方案进行一个检查
+                Boolean flag = checkFirstOption(edgesDetail, appPositions, eleclection);
+                if (flag) {
+                    statueList.set(normList.indexOf(s), "B");
+                } else {
+                    continue;
+                }
+            }
+
+
+//           将分支打断代价小于三块的改为B 计算总成本，如果新的总成本不超过之前的三块  则就用这个方案
+            List<Map<String, Object>> betweenEdgeresult = createNewEdges(statueList, edges, normList);
+            jsonMap.put("edges", betweenEdgeresult);
+            String betweenoptimizeInterfacesresult = optimizeInterfaces.getOptimizeInterfaces(objectMapper.writeValueAsString(jsonMap));
+            Map<String, Object> betweenobjectMapresult = jsonToMap.TransJsonToMap(betweenoptimizeInterfacesresult);
+            Map<String, Object> betweenprojectCircuitInfo = (Map<String, Object>) betweenobjectMapresult.get("projectCircuitInfo");
+            Double betweencurrentalCost = (Double) betweenprojectCircuitInfo.get("总成本");
+//            找出分支打断代价小于3的id
+            List<String> list3 = new ArrayList<>();
+            breakCostMap.entrySet().stream().filter(entry -> 0 < entry.getValue() && entry.getValue() < 3).forEach(entry -> {
+                String key = entry.getKey();
+                list3.add(key);
+            });
+//            list3逐一进行检擦
+            for (String s : list3) {
+                List<String> newEdges = statueList.stream().collect(Collectors.toList());
+                newEdges.set(normList.indexOf(s), "B");
+                List<Map<String, Object>> edgesDetail = createNewEdges(newEdges, edges, normList);
+                Boolean flag = checkFirstOption(edgesDetail, appPositions, eleclection);
+                if (flag) {
+                    jsonMap.put("edges", edgesDetail);
+                    String betweenoptimizeInterfacesresultSon = optimizeInterfaces.getOptimizeInterfaces(objectMapper.writeValueAsString(jsonMap));
+                    Map<String, Object> betweenobjectMapresultSon = jsonToMap.TransJsonToMap(betweenoptimizeInterfacesresultSon);
+                    Map<String, Object> betweenprojectCircuitInfoSon = (Map<String, Object>) betweenobjectMapresultSon.get("projectCircuitInfo");
+                    Double betweencurrentalCostSon = (Double) betweenprojectCircuitInfoSon.get("总成本");
+
+                    if (betweencurrentalCostSon < betweencurrentalCost || betweencurrentalCostSon - betweencurrentalCost < 2) {
+                        statueList.set(normList.indexOf(s), "B");
+                        betweencurrentalCost = betweencurrentalCostSon;
+                    }
+                } else {
+                    continue;
+                }
+            }
+
+
+//            对最终的方案进行一个计算  并且按照格式进行一个返回
+            List<Map<String, Object>> finalEdgeresult = createNewEdges(statueList, edges, normList);
+            jsonMap.put("edges", finalEdgeresult);
             String optimizeInterfacesresult = optimizeInterfaces.getOptimizeInterfaces(objectMapper.writeValueAsString(jsonMap));
-            Map<String, Object> objectMap = jsonToMap.TransJsonToMap(optimizeInterfacesresult);
-            Map<String, Object> projectCircuitInfo = (Map<String, Object>) objectMap.get("projectCircuitInfo");
+            Map<String, Object> objectMapresult = jsonToMap.TransJsonToMap(optimizeInterfacesresult);
+            Map<String, Object> projectCircuitInfo = (Map<String, Object>) objectMapresult.get("projectCircuitInfo");
             Map<String, Double> finalCostDetail = new HashMap<>();
             finalCostDetail.put("总成本", (Double) projectCircuitInfo.get("总成本"));
             finalCostDetail.put("总长度", (Double) projectCircuitInfo.get("回路总长度"));
@@ -690,7 +807,7 @@ public class ToPoOptimize {
             finalResult.put("成本", finalCostDetail);
             finalResult.put("serviceableStatue", statueList);
             System.out.println(statueList);
-            finalResult.put("serviceableEdges", finalEdgesDetail);
+            finalResult.put("serviceableEdges", finalEdgeresult);
             bestOption.add(finalResult);
         }
         return bestOption;
@@ -1104,6 +1221,8 @@ public class ToPoOptimize {
                                                        List<String> canChangeS,
                                                        Map<String, Object> jsonMap,
                                                        List<String> edgeChooseBS) throws Exception {
+        Map<String, Object> projectInfo = (Map<String, Object>) jsonMap.get("projectInfo");
+        Boolean whetherOnLoop = (Boolean) projectInfo.get("whetherOnLoop");
 
         System.out.println("一共需要计算方案：" + simpleList.size());
         JsonToMap jsonToMap = new JsonToMap();
@@ -1113,7 +1232,6 @@ public class ToPoOptimize {
         List<List<String>> serviceableList = new ArrayList<>();
 
 //       检查生成的方案是否存在穿腔如果存在 将对应的闭环中   将打断成本最小的分支情况进行一个替换
-
         System.out.println("每个方案开始加s");
         int addSNum = 0;
 
@@ -1157,7 +1275,7 @@ public class ToPoOptimize {
                 breakCostMap.put(s, Double.parseDouble(edgeDetail.get("分支打断代价") != null ? edgeDetail.get("分支打断代价").toString() : "0"));
             }
 //            对当前的情况进行一个检查   当存在闭环的状况 将当中最打断成本最小的进行打S   直到没有闭环的时候跳出循环
-
+            boolean scrapOrNot = false;
             while (true) {
                 serviceableEdge = createNewEdges(serviceableStatue, edges, normList);
                 List<List<String>> recognizeLoopList = recognizeLoopNew(serviceableEdge);
@@ -1183,13 +1301,44 @@ public class ToPoOptimize {
                             break;
                         }
                     }
-                    int number = normList.indexOf(minCostKey);
-
-                    Double aDouble = breakCostMap.get(minCostKey);
-
+                    if (minCostKey == null) {
+                        scrapOrNot = true;
+                        break;
+                    }
                     costResultData.put("总成本", (Double) costResultData.get("总成本") + breakCostMap.get(minCostKey));
                     serviceableStatue.set(normList.indexOf(minCostKey), "S");
                 } else {
+//                   看是否开启闭环消除
+                    if (whetherOnLoop) {
+                        while (true) {
+                            serviceableEdge = createNewEdges(serviceableStatue, edges, normList);
+                            List<List<String>> recognizeLoopListSon = recognizeLoopNew(serviceableEdge);
+                            if (recognizeLoopListSon.size() == 0) {
+                                break;
+                            } else {
+                                Set<String> son = new HashSet<>();
+                                for (List<String> loop : recognizeLoopListSon) {
+                                    son.addAll(loop);
+                                }
+                                List<String> keyList = findMinCostKey(son.stream().collect(Collectors.toList()), breakCostMap);
+                                String minCostKey = null;
+                                for (String s : keyList) {
+                                    if (canChangeS.contains(s)) {
+                                        minCostKey = s;
+                                        break;
+                                    }
+                                }
+//                                如果当前的方案中没有可以打断的分支，则勾选一个打断代价最小的进行打断
+                                if (minCostKey == null) {
+                                    minCostKey = keyList.get(0);
+                                }
+                                costResultData.put("总成本", (Double) costResultData.get("总成本") + breakCostMap.get(minCostKey));
+                                serviceableStatue.set(normList.indexOf(minCostKey), "S");
+                            }
+                        }
+                    }
+
+
 //                    serviceableList.add(serviceableStatue);
                     map.put("成本", costResultData);
                     map.put("serviceableEdges", serviceableEdge);
@@ -1197,6 +1346,9 @@ public class ToPoOptimize {
                     resultList.add(map);
                     break;
                 }
+            }
+            if (scrapOrNot) {
+                break;
             }
         }
 //        每个方案进行计算
@@ -1255,8 +1407,6 @@ public class ToPoOptimize {
 //                组团互斥的情况  当一组为B的情况下   另一组也可以为B、C、S
                 for (String s : mutexKey) {
                     Map<String, List<String>> mutexDetail = mutexMap.get(s);
-//                    int randomNumber = random.nextInt(2);
-//                    int cycleNumber = 0;
                     Set<String> set = mutexDetail.keySet();
                     Object[] objects = set.toArray();
                     String firststatue = null;
@@ -1266,7 +1416,7 @@ public class ToPoOptimize {
                             int randomNumber = random.nextInt(2);
                             if (randomNumber == 0) {
                                 firststatue = "B";
-                                List<String> list1 = mutexDetail.get((String)objects[j]);
+                                List<String> list1 = mutexDetail.get((String) objects[j]);
                                 for (String s1 : list1) {
 //                            是否存在存在组团的情况
                                     Boolean flag = false;
@@ -1280,14 +1430,31 @@ public class ToPoOptimize {
                                         needChangeBId.add(s1);
                                     }
                                 }
+                            } else {
+                                firststatue = "C";
                             }
                         }
-                        if (j == 1 && firststatue.equals("B")){
-                            //                           根据产生的随机整数 来决定随机选择一个B或者S   0：B  1：C
-                            int randomNumber = random.nextInt(2);
-                            if (randomNumber == 0) {
-                                firststatue = "B";
-                                List<String> list1 = mutexDetail.get((String)objects[j]);
+                        if (j == 1) {
+                            if (firststatue.equals("B")) {
+                                int randomNumber = random.nextInt(2);
+                                if (randomNumber == 0) {
+                                    List<String> list1 = mutexDetail.get((String) objects[j]);
+                                    for (String s1 : list1) {
+//                            是否存在存在组团的情况
+                                        Boolean flag = false;
+                                        for (List<String> strings : mutexGroupList) {
+                                            if (strings.contains(s1)) {
+                                                needChangeBId.addAll(strings);
+                                                flag = true;
+                                            }
+                                        }
+                                        if (!flag) {
+                                            needChangeBId.add(s1);
+                                        }
+                                    }
+                                }
+                            } else if (firststatue.equals("C")) {
+                                List<String> list1 = mutexDetail.get((String) objects[j]);
                                 for (String s1 : list1) {
 //                            是否存在存在组团的情况
                                     Boolean flag = false;
@@ -1302,6 +1469,7 @@ public class ToPoOptimize {
                                     }
                                 }
                             }
+
                         }
                     }
                 }
@@ -1393,7 +1561,7 @@ public class ToPoOptimize {
     }
 
     /**
-     * @Description: List<Stringid 在Map < String, Double> breakCostMap中每一个id作为一个ke对应的 double最小的一个key
+     * @Description: List<Stringid 在Map < String, Double> breakCostMap中每一个id作为一个key对应的 double最小的一个key
      * @input: ids  id集合
      * @input: breakCostMap   所有分支的打断成本状况
      * @inputExample:
@@ -1594,7 +1762,7 @@ public class ToPoOptimize {
                 } else {
                     if (statue.equals("B")) {
                         for (String topologyStatusCode : list) {
-                            if (!(changeList.get(normList.indexOf(topologyStatusCode)).equals("C") || changeList.get(normList.indexOf(topologyStatusCode)).equals("S")|| changeList.get(normList.indexOf(topologyStatusCode)).equals("B"))) {
+                            if (!(changeList.get(normList.indexOf(topologyStatusCode)).equals("C") || changeList.get(normList.indexOf(topologyStatusCode)).equals("S") || changeList.get(normList.indexOf(topologyStatusCode)).equals("B"))) {
                                 return false;
                             }
                         }

@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
 public class OptimizeInterfaces {
     public static void main(String[] args) throws Exception {
         long l = System.currentTimeMillis();
-        File file = new File("data/DataCoopWithEB/1114.txt");
+        File file = new File("data/DataCoopWithEB/topoTxT/1205.txt");
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
         OptimizeInterfaces optimizeInterfaces = new OptimizeInterfaces();
         optimizeInterfaces.getOptimizeInterfaces(jsonContent);
@@ -1048,16 +1048,16 @@ public class OptimizeInterfaces {
                 sinaglePath.put("焊点位置名称", null);
                 sinaglePath.put("焊点位置id", null);
                 sinaglePath.put("回路途径分支点", listname);
+                if (elecBusinessPrice.containsKey(start) || elecBusinessPrice.containsKey(end)){
+                    if (elecBusinessPrice.containsKey(start)){
+                        twoPointMsg.put("回路导线成本", (Double)twoPointMsg.get("回路导线成本")+elecBusinessPrice.get(start));
+                    }else {
+                        twoPointMsg.put("回路导线成本", (Double)twoPointMsg.get("回路导线成本")+elecBusinessPrice.get(end));
+                    }
+                }
                 sinaglePath.put("回路总成本", Double.parseDouble(df.format(Double.parseDouble(sinaglePath.get("湿区两端连接器成本补偿").toString()) + Double.parseDouble(sinaglePath.get("湿区两端防水塞成本补偿").toString())
                         + Double.parseDouble(twoPointMsg.get("inline湿区防水塞成本补偿").toString()) + Double.parseDouble(twoPointMsg.get("inline湿区连接器成本补偿").toString()) + Double.parseDouble(twoPointMsg.get("回路打断成本").toString())
                         + Double.parseDouble(twoPointMsg.get("端子成本").toString()) + Double.parseDouble(twoPointMsg.get("回路导线成本").toString()))));
-                if (elecBusinessPrice.containsKey(start) || elecBusinessPrice.containsKey(end)){
-                    if (elecBusinessPrice.containsKey(start)){
-                        sinaglePath.put("回路总成本", (Double)sinaglePath.get("回路总成本")+elecBusinessPrice.get(start));
-                    }else {
-                        sinaglePath.put("回路总成本", (Double)sinaglePath.get("回路总成本")+elecBusinessPrice.get(end));
-                    }
-                }
 
                 sinaglePath.put("回路湿区成本加成", Double.parseDouble(df.format(Double.parseDouble(sinaglePath.get("湿区两端连接器成本补偿").toString()) + Double.parseDouble(sinaglePath.get("湿区两端防水塞成本补偿").toString())
                         + Double.parseDouble(twoPointMsg.get("inline湿区防水塞成本补偿").toString()) + Double.parseDouble(twoPointMsg.get("inline湿区连接器成本补偿").toString()))));
@@ -1252,16 +1252,16 @@ public class OptimizeInterfaces {
                         sinaglePath.put("焊点位置名称", integer);
                         sinaglePath.put("焊点位置id", startElectricalId);
                         sinaglePath.put("回路途径分支点", listname);
+                        if (elecBusinessPrice.containsKey(start) || elecBusinessPrice.containsKey(end)){
+                            if (elecBusinessPrice.containsKey(start)){
+                                twoPointMsg.put("回路导线成本", (Double)twoPointMsg.get("回路导线成本")+elecBusinessPrice.get(start));
+                            }else {
+                                twoPointMsg.put("回路导线成本", (Double)twoPointMsg.get("回路导线成本")+elecBusinessPrice.get(end));
+                            }
+                        }
                         sinaglePath.put("回路总成本", Double.parseDouble(df.format(Double.parseDouble(sinaglePath.get("湿区两端连接器成本补偿").toString()) + Double.parseDouble(sinaglePath.get("湿区两端防水塞成本补偿").toString())
                                 + Double.parseDouble(twoPointMsg.get("inline湿区防水塞成本补偿").toString()) + Double.parseDouble(twoPointMsg.get("inline湿区连接器成本补偿").toString()) + Double.parseDouble(twoPointMsg.get("回路打断成本").toString())
                                 + Double.parseDouble(twoPointMsg.get("端子成本").toString()) + Double.parseDouble(twoPointMsg.get("回路导线成本").toString()))));
-                        if (elecBusinessPrice.containsKey(start) || elecBusinessPrice.containsKey(end)){
-                            if (elecBusinessPrice.containsKey(start)){
-                                sinaglePath.put("回路总成本", (Double)sinaglePath.get("回路总成本")+elecBusinessPrice.get(start));
-                            }else {
-                                sinaglePath.put("回路总成本", (Double)sinaglePath.get("回路总成本")+elecBusinessPrice.get(end));
-                            }
-                        }
                         sinaglePath.put("回路湿区成本加成", Double.parseDouble(df.format(Double.parseDouble(sinaglePath.get("湿区两端连接器成本补偿").toString()) + Double.parseDouble(sinaglePath.get("湿区两端防水塞成本补偿").toString())
                                 + (Double) twoPointMsg.get("inline湿区防水塞成本补偿") + Double.parseDouble(twoPointMsg.get("inline湿区连接器成本补偿").toString()))));
                         sinaglePath.put("inline湿区连接器成本补偿", Double.parseDouble(df.format(Double.parseDouble(twoPointMsg.get("inline湿区连接器成本补偿").toString()))));
@@ -1364,16 +1364,16 @@ public class OptimizeInterfaces {
                 sinaglePath.put("焊点位置名称", null);
                 sinaglePath.put("焊点位置id", null);
                 sinaglePath.put("回路途径分支点", null);
+                if (elecBusinessPrice.containsKey(start) || elecBusinessPrice.containsKey(end)){
+                    if (elecBusinessPrice.containsKey(start)){
+                        twoPointMsg.put("回路导线成本", (Double)twoPointMsg.get("回路导线成本")+elecBusinessPrice.get(start));
+                    }else {
+                        twoPointMsg.put("回路导线成本", (Double)twoPointMsg.get("回路导线成本")+elecBusinessPrice.get(end));
+                    }
+                }
                 sinaglePath.put("回路总成本", df.format(Double.parseDouble(sinaglePath.get("湿区两端连接器成本补偿").toString()) + Double.parseDouble(sinaglePath.get("湿区两端防水塞成本补偿").toString())
                         + Double.parseDouble(twoPointMsg.get("inline湿区防水塞成本补偿").toString()) + Double.parseDouble(twoPointMsg.get("inline湿区连接器成本补偿").toString()) + Double.parseDouble(twoPointMsg.get("回路打断成本").toString())
                         + Double.parseDouble(twoPointMsg.get("端子成本").toString()) + Double.parseDouble(twoPointMsg.get("回路导线成本").toString())));
-                if (elecBusinessPrice.containsKey(start) || elecBusinessPrice.containsKey(end)){
-                    if (elecBusinessPrice.containsKey(start)){
-                        sinaglePath.put("回路总成本", (Double)sinaglePath.get("回路总成本")+elecBusinessPrice.get(start));
-                    }else {
-                        sinaglePath.put("回路总成本", (Double)sinaglePath.get("回路总成本")+elecBusinessPrice.get(end));
-                    }
-                }
                 sinaglePath.put("回路湿区成本加成", df.format(Double.parseDouble(sinaglePath.get("湿区两端连接器成本补偿").toString()) + Double.parseDouble(sinaglePath.get("湿区两端防水塞成本补偿").toString())
                         + (Double) twoPointMsg.get("inline湿区防水塞成本补偿") + Double.parseDouble(twoPointMsg.get("inline湿区连接器成本补偿").toString())));
                 sinaglePath.put("inline湿区连接器成本补偿", df.format(Double.parseDouble(twoPointMsg.get("inline湿区连接器成本补偿").toString())));

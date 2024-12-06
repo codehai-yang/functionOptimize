@@ -101,13 +101,18 @@ public class GenerateTopoGraph extends JFrame {
             //画一个背景同尺寸的矩形
             g4.setColor(Color.WHITE);
             g4.fillRect(0, 0, 1700, 1000);
-
+            try {
+                backgroundImage = ImageIO.read(new File("data/小车图.png"));
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+            g4.drawImage(backgroundImage, 100, 100, this);
 
             //为小车设置前围板分界线
             g4.setColor(Color.LIGHT_GRAY);
             float[] dashPattern = {10, 5}; // 虚线
             g4.setStroke(new BasicStroke(3, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10, dashPattern, 0));//设置线宽
-            g4.drawLine(500, 160, 500, 750);
+            g4.drawLine(580, 160, 580, 750);
 
 
             //—————————————————————————————————————画拓扑图—————————————————————————————————————
@@ -151,17 +156,6 @@ public class GenerateTopoGraph extends JFrame {
                 }
             }
 
-            //每一个端点都用灰色显示作为背景
-//            for (int i = 0; i < strNodeCoordinateX.size(); i++) {
-//                g4.setColor(Color.LIGHT_GRAY);
-//                //坐标值String转int,坐标转换
-//                int X = strEndNodeCoordinateX.get(i).intValue() * topo_X_scale + topo_X_offset;
-//                int Y = strEndNodeCoordinateY.get(i).intValue() * topo_Y_scale + topo_Y_offset;
-//
-//                //画端点
-//                int diameter = 3;//设置端点圆的直径
-//                g4.fillArc(X - diameter / 2, Y - diameter / 2, diameter, diameter, 0, 360);
-//            }
 
             //设置线宽
             g4.setStroke(new BasicStroke(3));
@@ -176,7 +170,7 @@ public class GenerateTopoGraph extends JFrame {
                 int endX = endNodeCoordinateX.get(i).intValue() * topo_X_scale + topo_X_offset;
                 int endY = endNodeCoordinateY.get(i).intValue() * topo_Y_scale + topo_Y_offset;
                 //画线
-                g4.drawLine(strX, strY, endX, endY);
+                g4.drawLine(strX*8/10+100, strY, endX*8/10+100, endY);
             }
 
             //画打断的分支与端点，覆盖到所有分支上  B
@@ -189,7 +183,7 @@ public class GenerateTopoGraph extends JFrame {
                 int endX = breakTunendNodeCoordX.get(i).intValue() * topo_X_scale + topo_X_offset;
                 int endY = breakTunendNodeCoordY.get(i).intValue() * topo_Y_scale + topo_Y_offset;
                 //画线
-                g4.drawLine(strX, strY, endX, endY);
+                g4.drawLine(strX*8/10+100, strY, endX*8/10+100, endY);
             }
 
 
@@ -203,7 +197,7 @@ public class GenerateTopoGraph extends JFrame {
                 int endX = unBroTunendNodeCoordX.get(i).intValue() * topo_X_scale + topo_X_offset;
                 int endY = unBroTunendNodeCoordY.get(i).intValue() * topo_Y_scale + topo_Y_offset;
                 //画线
-                g4.drawLine(strX, strY, endX, endY);
+                g4.drawLine(strX*8/10+100, strY, endX*8/10+100, endY);
             }
 
 
@@ -214,7 +208,7 @@ public class GenerateTopoGraph extends JFrame {
 
     public static void main(String[] args) throws Exception {
         //读取整个文件内容，并转为到字符串
-        File file = new File("data/DataCoopWithEB/topoOptimize.txt");
+        File file = new File("data/DataCoopWithEB/topoTxT/1205.txt");
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
 
         //读取到的Json格式字符串转换为Map

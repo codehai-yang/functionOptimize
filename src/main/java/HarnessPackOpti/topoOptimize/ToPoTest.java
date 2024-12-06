@@ -6,7 +6,7 @@ import java.nio.file.Files;
 public class ToPoTest {
     public static void main(String[] args) throws Exception {
         Store store = Store.getInstance();
-        File file = new File("data/DataCoopWithEB/1114.txt");
+        File file = new File("data/DataCoopWithEB/topoTxT/1205.txt");
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
         ToPoOptimize topoDemo = new ToPoOptimize();
         topoDemo.topoOptimize(jsonContent);

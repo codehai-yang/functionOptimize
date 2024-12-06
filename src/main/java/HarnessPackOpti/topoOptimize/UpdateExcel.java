@@ -35,7 +35,7 @@ public class UpdateExcel {
         Workbook workbook = WorkbookFactory.create(inputStream);
         Sheet sheet = workbook.getSheetAt(0);
         int lastRowNum = sheet.getLastRowNum();
-        for (int i = 340; i < 341; i++) {
+        for (int i = 14; i < 15; i++) {
             Map<String, Object> resultDetail = new HashMap<>();
             List<String> contentList = new ArrayList<>();
             Map<String, Object> cost = new HashMap<>();
@@ -56,9 +56,6 @@ public class UpdateExcel {
         Map<String, Object> jsonMap = jsonToMap.TransJsonToMap(jsonContent);
         List<Map<String, Object>> edges = (List<Map<String, Object>>) jsonMap.get("edges");
         List<Map<String, String>> appPositions = (List<Map<String, String>>) jsonMap.get("appPositions");
-        Map<String, String> projectInfo = (Map<String, String>) jsonMap.get("projectInfo");
-        Map<String, Object> topoInfoMap = (Map<String, Object>) jsonMap.get("topoInfo");
-        Map<String, Object> projectdetail = (Map<String, Object>) jsonMap.get("projectInfo");
         Map<String, String> eleclection = getEleclection(appPositions);
 
         Map<String, List<String>> completefixedMap = new HashMap<>();
@@ -273,9 +270,9 @@ public class UpdateExcel {
         for (String key : chooseOneMap.keySet()) {
             chooseOneList.add(chooseOneMap.get(key));
         }
-        List<Map<String, Object>> mapList = bestOptionVariation(result, singleBCList, singleSCList, singleBSList, singleBSCList, normList, jsonMap, eleclection, wearId,mutexMap,chooseOneList,togetherBCList);
+        List<Map<String, Object>> mapList = bestOptionVariation(result, singleBCList, singleSCList, singleBSList, singleBSCList, normList, jsonMap, eleclection, wearId, mutexMap, chooseOneList, togetherBCList);
         WriterToCSV writerToCSV = new WriterToCSV();
-        writerToCSV.writeToExcel(mapList, "101");
+        writerToCSV.writeToExcel(mapList, "102");
     }
 
     public Map<String, String> getEleclection(List<Map<String, String>> mapList) {
@@ -329,8 +326,7 @@ public class UpdateExcel {
         for (Map<String, Object> map : findBest) {
             System.out.println(asd);
             asd++;
-            List<String> canRestoreid = new ArrayList<>();
-            //       找出当中可还原S的集合
+
             Map<String, Double> costDetail = (Map<String, Double>) map.get("成本");
             double costTotal = costDetail.get("总成本");
             List<String> statueList = (List<String>) map.get("serviceableStatue");
@@ -338,7 +334,7 @@ public class UpdateExcel {
 //            首先进行一个分支打断代价计算，将当中S的打断代价为0并且在符合分支拓扑约束的条件下 将S改为B
             List<Map<String, Object>> firstEdgesDetail = createNewEdges(statueList, edges, normList);
             jsonMap.put("edges", firstEdgesDetail);
-            String  firstoptimizeInterface = optimizeInterfaces.getOptimizeInterfaces(objectMapper.writeValueAsString(jsonMap));
+            String firstoptimizeInterface = optimizeInterfaces.getOptimizeInterfaces(objectMapper.writeValueAsString(jsonMap));
             Map<String, Object> firstObjectMap = jsonToMap.TransJsonToMap(firstoptimizeInterface);
 //           计算每一个分支的打断代价
             Map<String, Object> firstbundeleRelatedCircuitInfo = (Map<String, Object>) firstObjectMap.get("bundeleRelatedCircuitInfo");
@@ -351,19 +347,20 @@ public class UpdateExcel {
 //            找出分支为S的id
             for (int i = 0; i < statueList.size(); i++) {
                 if (statueList.get(i).equals("S")) {
-                    String id= normList.get(i);
-                    if (firstbreakCostMap.get(id) == 0){
+                    String id = normList.get(i);
+                    if (firstbreakCostMap.get(id) == 0) {
                         List<String> newEdges = statueList.stream().collect(Collectors.toList());
                         newEdges.set(normList.indexOf(id), "B");
                         List<Map<String, Object>> edgesDetail = createNewEdges(newEdges, edges, normList);
-                        Boolean flag = checkFirstOption(normList,newEdges,edgesDetail, appPositions, eleclection,mutexMap,chooseOneList,togetherBCList);
-                        if (flag){
-                            statueList.set(normList.indexOf(id),"B");
+                        Boolean flag = checkFirstOption(normList, newEdges, edgesDetail, appPositions, eleclection, mutexMap, chooseOneList, togetherBCList);
+                        if (flag) {
+                            statueList.set(normList.indexOf(id), "B");
                         }
                     }
                 }
             }
-
+            //       找出当中可还原S的集合
+            List<String> canRestoreid = new ArrayList<>();
             for (int i = 0; i < statueList.size(); i++) {
                 if (statueList.get(i).equals("S") && restore.contains(normList.get(i))) {
                     canRestoreid.add(normList.get(i));
@@ -374,6 +371,9 @@ public class UpdateExcel {
             int demo = 0;
             for (String s : canRestoreid) {
                 System.out.println(demo);
+                if (demo == 4) {
+                    int aaa = 1;
+                }
                 demo++;
                 List<String> newEdges = statueList.stream().collect(Collectors.toList());
                 newEdges.set(normList.indexOf(s), "C");
@@ -424,11 +424,15 @@ public class UpdateExcel {
                         }
                         Double aDouble = costMap.get(minKey);
                         if (aDouble - costTotal < 3) {
+                            int a=normList.indexOf(minKey);
                             newEdges.set(normList.indexOf(minKey), "B");
                             edgesDetail = createNewEdges(newEdges, edges, normList);
                             statueList.set(normList.indexOf(s), "C");
                             statueList.set(normList.indexOf(minKey), "B");
                             costTotal = aDouble;
+                        }else {
+                            statueList.set(normList.indexOf(s), "S");
+                            break;
                         }
                     }
                 }
@@ -449,11 +453,11 @@ public class UpdateExcel {
                 Map<String, Object> edgeDetail = (Map<String, Object>) edgeMap.get("circuitInfoIntergation");
                 breakCostMap.put(s, Double.parseDouble(edgeDetail.get("分支打断代价") != null ? edgeDetail.get("分支打断代价").toString() : "0"));
             }
-            breakCostMap=sortMapByDoubleValue(breakCostMap);
+            breakCostMap = sortMapByDoubleValue(breakCostMap);
 //            满足条件的分支打断代价等于0的分支id
             List<String> list0 = new ArrayList<>();
 //            找出当中分支打断代价等于0的分支
-            breakCostMap.entrySet().stream().filter(entry -> entry.getValue() ==0).forEach(entry -> {
+            breakCostMap.entrySet().stream().filter(entry -> entry.getValue() == 0).forEach(entry -> {
                 String key = entry.getKey();
                 list0.add(key);
             });
@@ -462,16 +466,13 @@ public class UpdateExcel {
                 newEdges.set(normList.indexOf(s), "B");
                 List<Map<String, Object>> edgesDetail = createNewEdges(newEdges, edges, normList);
 //                对当前的方案进行一个检查
-                Boolean flag = checkFirstOption(normList,newEdges,edgesDetail, appPositions, eleclection,mutexMap,chooseOneList,togetherBCList);
+                Boolean flag = checkFirstOption(edgesDetail, appPositions, eleclection);
                 if (flag) {
                     statueList.set(normList.indexOf(s), "B");
-                }else {
+                } else {
                     continue;
                 }
             }
-
-
-
 //           将分支打断代价小于三块的改为B 计算总成本，如果新的总成本不超过之前的三块  则就用这个方案
             List<Map<String, Object>> betweenEdgeresult = createNewEdges(statueList, edges, normList);
             jsonMap.put("edges", betweenEdgeresult);
@@ -481,7 +482,7 @@ public class UpdateExcel {
             Double betweencurrentalCost = (Double) betweenprojectCircuitInfo.get("总成本");
 //            找出分支打断代价小于3的id
             List<String> list3 = new ArrayList<>();
-            breakCostMap.entrySet().stream().filter(entry -> 0< entry.getValue() && entry.getValue()< 3).forEach(entry -> {
+            breakCostMap.entrySet().stream().filter(entry -> 0 < entry.getValue() && entry.getValue() < 3).forEach(entry -> {
                 String key = entry.getKey();
                 list3.add(key);
             });
@@ -490,7 +491,7 @@ public class UpdateExcel {
                 List<String> newEdges = statueList.stream().collect(Collectors.toList());
                 newEdges.set(normList.indexOf(s), "B");
                 List<Map<String, Object>> edgesDetail = createNewEdges(newEdges, edges, normList);
-                Boolean flag = checkFirstOption(normList,newEdges,edgesDetail, appPositions, eleclection,mutexMap,chooseOneList,togetherBCList);
+                Boolean flag = checkFirstOption(edgesDetail, appPositions, eleclection);
                 if (flag) {
                     jsonMap.put("edges", edgesDetail);
                     String betweenoptimizeInterfacesresultSon = optimizeInterfaces.getOptimizeInterfaces(objectMapper.writeValueAsString(jsonMap));
@@ -498,11 +499,11 @@ public class UpdateExcel {
                     Map<String, Object> betweenprojectCircuitInfoSon = (Map<String, Object>) betweenobjectMapresultSon.get("projectCircuitInfo");
                     Double betweencurrentalCostSon = (Double) betweenprojectCircuitInfoSon.get("总成本");
 
-                    if (betweencurrentalCostSon < betweencurrentalCost || betweencurrentalCostSon-betweencurrentalCost<2) {
+                    if (betweencurrentalCostSon < betweencurrentalCost || betweencurrentalCostSon - betweencurrentalCost < 2) {
                         statueList.set(normList.indexOf(s), "B");
                         betweencurrentalCost = betweencurrentalCostSon;
                     }
-                }else {
+                } else {
                     continue;
                 }
             }

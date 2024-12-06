@@ -53,22 +53,6 @@ public class SplitCircuitByInterDirectConn {
 
             familyList.add(group);
         }
-        List<List<Map<String, Object>>> demo = new ArrayList<>();
-        for (List<Map<String, Object>> mapList : familyList) {
-            List<Map<String, Object>> asd = new ArrayList<>();
-            for (Map<String, Object> objectMap : mapList) {
-                Map<String, Object> map = new HashMap<>();
-                map.put("回路起点用电器", objectMap.get("回路起点用电器"));
-                map.put("回路终点用电器", objectMap.get("回路终点用电器"));
-                map.put("回路起点用电器接口编号", objectMap.get("回路起点用电器接口编号"));
-                map.put("回路终点用电器接口编号", objectMap.get("回路终点用电器接口编号"));
-                asd.add(map);
-            }
-            demo.add(asd);
-        }
-        ObjectMapper objectMapper = new ObjectMapper();// 创建ObjectMapper实例
-        String json = objectMapper.writeValueAsString(demo);// 将Map转换
-
         return familyList;
     }
 
