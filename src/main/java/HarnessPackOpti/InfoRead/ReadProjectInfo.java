@@ -12,6 +12,16 @@ public class ReadProjectInfo {
         Map<String, Object>  projectInfo = new HashMap<>();
         List<Map<String, Object>> appPositions = new ArrayList<>();
         List<Map<String,Object>> loopInfos=new LinkedList<>();
+        Map<String, Object>  caseInfo = new HashMap<>();
+
+
+        if (mapFromProject.containsKey("caseInfo")){
+            HashMap<String, Object> caseInfoMap= (HashMap<String, Object>) mapFromProject.get("caseInfo");
+            caseInfo.put("直连接口是否发生变化",caseInfoMap.get("connect"));
+            caseInfo.put("是否开启消除闭环",caseInfoMap.get("loopcreate"));
+        }
+
+
 
         if (mapFromProject.containsKey("topoInfo")){
             HashMap<String, Object> topoInfoMap = (HashMap<String, Object>) mapFromProject.get("topoInfo");
@@ -19,7 +29,6 @@ public class ReadProjectInfo {
             topoInfo.put("拓扑名称",topoInfoMap.get("topologyName"));
             topoInfo.put("拓扑类型",topoInfoMap.get("topologyType"));
             topoInfo.put("版本",topoInfoMap.get("version"));
-
         }
 
         if (mapFromProject.containsKey("projectInfo")){
@@ -107,6 +116,7 @@ public class ReadProjectInfo {
         AllInfo.put("项目基本信息",projectInfo);
         AllInfo.put("用电器信息",appPositions);
         AllInfo.put("回路用电器信息",loopInfos);
+        AllInfo.put("方案信息",caseInfo);
         return AllInfo;
     }
 }

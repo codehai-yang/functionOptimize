@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 // 根据 拓扑图优化excel提供的组团、互斥、穿腔等信息   将txt文件信息进行一个修改
 public class ChangeWriter {
@@ -39,13 +40,13 @@ public class ChangeWriter {
             Object wearName = getCellFormatValue(row.getCell(7));
             Object chooseName = getCellFormatValue(row.getCell(8));
             Map<String, Object> content = new HashMap<>();
-            content.put("B", nameB.toString().length() > 0 ? true : false);
-            content.put("S", nameS.toString().length() > 0 ? true : false);
-            content.put("C", nameC.toString().length() > 0 ? true : false);
-            content.put("group", groupName.toString().length() > 0 ? groupName : null);
-            content.put("mutexName", mutexName.toString().length() > 0 ? mutexName : null);
-            content.put("wearName", wearName.toString().length() > 0 ? true : false);
-            content.put("chooseName", chooseName.toString().length() > 0 ? chooseName : null);
+            content.put("statusB", nameB.toString().length() > 0 ? "B" : "");
+            content.put("statusS", nameS.toString().length() > 0 ? "S" : "");
+            content.put("statusC", nameC.toString().length() > 0 ? "C" : "");
+            content.put("changeTogether", groupName.toString().length() > 0 ? groupName : "");
+            content.put("mutualExclusion", mutexName.toString().length() > 0 ? mutexName : "");
+            content.put("closedLoop", wearName.toString().length() > 0 ? wearName : null);
+            content.put("oneC", wearName.toString().length() > 0 ? chooseName : "");
             contentMap.put(startName.toString()+"-"+ endName.toString(), content);
         }
         inputStream.close();
@@ -54,7 +55,7 @@ public class ChangeWriter {
 
     }
         public static  void writeExcel( Map<String, Map<String, Object>> contentMap) throws Exception {
-            File file = new File("data/DataCoopWithEB/topoTxT/1205.txt");
+            File file = new File("data/DataCoopWithEB/topoTxT/拓扑优化.txt");
             String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
             JsonToMap jsonToMap = new JsonToMap();
             Map<String, Object> mapFile = jsonToMap.TransJsonToMap(jsonContent);
@@ -65,7 +66,10 @@ public class ChangeWriter {
                     System.out.println(edgeName);
                 }
                 Map<String, Object> objectMap = contentMap.get(edgeName);
-                edge.put("optimize", objectMap);
+                Set<String> set = objectMap.keySet();
+                for (String s : set) {
+                    edge.put(s, objectMap.get(s));
+                }
             }
             ObjectMapper objectMapper = new ObjectMapper();// 创建ObjectMapper实例
             String json = objectMapper.writeValueAsString(mapFile);// 将Map转换为JSON字符串
