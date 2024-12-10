@@ -45,8 +45,8 @@ public class ChangeWriter {
             content.put("statusC", nameC.toString().length() > 0 ? "C" : "");
             content.put("changeTogether", groupName.toString().length() > 0 ? groupName : "");
             content.put("mutualExclusion", mutexName.toString().length() > 0 ? mutexName : "");
-            content.put("closedLoop", wearName.toString().length() > 0 ? wearName : null);
-            content.put("oneC", wearName.toString().length() > 0 ? chooseName : "");
+            content.put("closedLoop", wearName.toString().length() > 0 ? wearName : "");
+            content.put("oneC", chooseName.toString().length() > 0 ? chooseName : null);
             contentMap.put(startName.toString()+"-"+ endName.toString(), content);
         }
         inputStream.close();

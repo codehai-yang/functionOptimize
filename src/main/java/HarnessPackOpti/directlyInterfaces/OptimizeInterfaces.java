@@ -20,7 +20,7 @@ import java.util.stream.Collectors;
 public class OptimizeInterfaces {
     public static void main(String[] args) throws Exception {
         long l = System.currentTimeMillis();
-        File file = new File("data/DataCoopWithEB/topoTxT/1205.txt");
+        File file = new File("data/DataCoopWithEB/topoTxT/拓扑优化.txt");
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
         OptimizeInterfaces optimizeInterfaces = new OptimizeInterfaces();
         optimizeInterfaces.getOptimizeInterfaces(jsonContent);
@@ -37,7 +37,7 @@ public class OptimizeInterfaces {
         List<Map<String, String>> edges = (List<Map<String, String>>) projectInfo.get("所有分支信息");
         Map<String, Object> projectMsg = (Map<String, Object>) projectInfo.get("项目基本信息");
         Map<String, Object> caseInfo = (Map<String, Object>) projectInfo.get("方案信息");
-        Boolean whetherToChange = caseInfo.get("直连接口是否发生变化")!= null? true : false;
+        Boolean whetherToChange = caseInfo.get("直连接口是否发生变化").toString().equals("true")? true : false;
 
 
         List<String> strPointName = new ArrayList<>();
@@ -122,9 +122,9 @@ public class OptimizeInterfaces {
         ClassifyCircuit classifyCircuit = new ClassifyCircuit();
         Map<String, Object> group = group(projectInfo, electricalSet, elecFixedLocationLibrary, functionPointSet);
 
-        List<Map<String, Object>> fixedLoops=(List<Map<String, Object>>)group.get("fixedLoops");
-        List<List<Map<String, Object>>> grouplists=( List<List<Map<String, Object>>>)group.get("groupLoops");
-        List<Map<String, Object>> nonfixedNotGroupLoops = (List<Map<String, Object>>)group.get("nonfixedNotGroupLoops");
+        List<Map<String, Object>> fixedLoops = (List<Map<String, Object>>) group.get("fixedLoops");
+        List<List<Map<String, Object>>> grouplists = (List<List<Map<String, Object>>>) group.get("groupLoops");
+        List<Map<String, Object>> nonfixedNotGroupLoops = (List<Map<String, Object>>) group.get("nonfixedNotGroupLoops");
 
 //       接下来就是对所有的回路进行一个计算并且返回回路的最终计算结果
         Map<String, Object> loopdetails = new HashMap<>();
@@ -297,7 +297,7 @@ public class OptimizeInterfaces {
                 Map<String, Object> bestPossibility = findBestPossibility(allpossibilityLoopInfoList);
                 List<Map<String, Object>> mapList1 = (List<Map<String, Object>>) bestPossibility.get("回路信息");
                 finallyBestLoop.add(bestPossibility);
-            } else {
+            } else if (allpossibilityLoopInfoList.size() == 1) {
                 Map<String, Object> bestPossibility = allpossibilityLoopInfoList.get(0);
                 List<Map<String, Object>> mapList1 = (List<Map<String, Object>>) bestPossibility.get("回路信息");
                 finallyBestLoop.addAll(mapList1);
@@ -578,7 +578,7 @@ public class OptimizeInterfaces {
     public Map<String, Object> group(Map<String, Object> projectInfo, List<String> electricalSet, Map<String,
             Map<String, String>> elecFixedLocationLibrary, Set<String> functionPointSet) throws JsonProcessingException {
 
-        Map<String,Object> resultMap =new HashMap<>();
+        Map<String, Object> resultMap = new HashMap<>();
         //        对集合里面的回路进行一个分类 一类是可变的  一类是不可变的
         ClassifyCircuit classifyCircuit = new ClassifyCircuit();
         Map<String, Object> projectMap = classifyCircuit.classifyCircuit(projectInfo);
@@ -670,7 +670,6 @@ public class OptimizeInterfaces {
                         nonfixedNotGroupLoops.add(multiLoopInfoDetail);
                     }
                 }
-
             } else {
                 fixedLoops.addAll(multiLoopInfoDetails);
             }
@@ -989,18 +988,18 @@ public class OptimizeInterfaces {
             if (electricalSet.contains(start)) {
                 if (twoMap.get("回路起点用电器接口编号") != null) {
                     String startAppPort = twoMap.get("回路起点用电器接口编号").toString();
-                    if (objectMap.containsKey(start)){
+                    if (objectMap.containsKey(start)) {
                         Map<String, String> map = (Map<String, String>) objectMap.get(start);
                         startName = map.get(startAppPort);
-                    }else {
+                    } else {
                         startName = findNode(start, appPositions);
                     }
 
                 } else {
-                    if (objectMap.containsKey(start)){
+                    if (objectMap.containsKey(start)) {
                         Map<String, String> map = (Map<String, String>) objectMap.get(start);
-                        startName = map.get(null);
-                    }else {
+                        startName = map.get("null");
+                    } else {
                         startName = findNode(start, appPositions);
                     }
                 }
@@ -1010,23 +1009,19 @@ public class OptimizeInterfaces {
             if (electricalSet.contains(end)) {
                 if (twoMap.get("回路终点用电器接口编号") != null) {
                     String endAppPort = twoMap.get("回路终点用电器接口编号").toString();
-
-                    if (objectMap.containsKey(end)){
+                    if (objectMap.containsKey(end)) {
                         Map<String, String> map = (Map<String, String>) objectMap.get(end);
                         endName = map.get(endAppPort);
-                    }else {
-
-                        if (objectMap.containsKey(end)){
-                            Map<String, String> map = (Map<String, String>) objectMap.get(end);
-                            endName = map.get(null);
-                        }else {
-                            endName = findNode(end, appPositions);
-                        }
+                    } else {
                         endName = findNode(end, appPositions);
                     }
                 } else {
-                    Map<String, String> map = (Map<String, String>) objectMap.get(end);
-                    endName = map.get("null");
+                    if (objectMap.containsKey(end)) {
+                        Map<String, String> map = (Map<String, String>) objectMap.get(end);
+                        endName = map.get("null");
+                    } else {
+                        endName = findNode(end, appPositions);
+                    }
                 }
             } else {
                 endName = findNode(end, appPositions);
@@ -1035,9 +1030,14 @@ public class OptimizeInterfaces {
 
         List<Map<String, Object>> pathList = new ArrayList<>();
         FindShortestPath shortestPathSearch = new FindShortestPath();
-        if (adjacencyMatrixGraph.getAllPoint().indexOf(startName) == -1 || adjacencyMatrixGraph.getAllPoint().indexOf(endName) == -1) {
+        if (adjacencyMatrixGraph.getAllPoint().
+
+                indexOf(startName) == -1 || adjacencyMatrixGraph.getAllPoint().
+
+                indexOf(endName) == -1) {
             return null;
         }
+
         List<Integer> shortestPath = shortestPathSearch.findShortestPathBetweenTwoPoint(adjacencyMatrixGraph.getAdj(), adjacencyMatrixGraph.getAllPoint().indexOf(startName), adjacencyMatrixGraph.getAllPoint().indexOf(endName));
 //            获取回路的所有路径
 //       成本计算
@@ -1120,7 +1120,8 @@ public class OptimizeInterfaces {
         } else {
             return null;
         }
-//        对当前的路径取最优的一种情况
+
+        //        对当前的路径取最优的一种情况
         Map<String, Object> bestMap = pathSelectBetweenPoint(pathList);
         return bestMap;
     }
