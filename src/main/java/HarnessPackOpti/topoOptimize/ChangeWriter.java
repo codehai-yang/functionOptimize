@@ -55,7 +55,7 @@ public class ChangeWriter {
 
     }
         public static  void writeExcel( Map<String, Map<String, Object>> contentMap) throws Exception {
-            File file = new File("data/DataCoopWithEB/topoTxT/拓扑优化.txt");
+            File file = new File("data/DataCoopWithEB/拓扑检查问题.txt");
             String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
             JsonToMap jsonToMap = new JsonToMap();
             Map<String, Object> mapFile = jsonToMap.TransJsonToMap(jsonContent);

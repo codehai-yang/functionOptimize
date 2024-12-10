@@ -3,8 +3,8 @@ package HarnessPackOpti.topoCheck;
 
 import HarnessPackOpti.Algorithm.FindTopoBreak;
 import HarnessPackOpti.Algorithm.GenerateTopoMatrix;
-import HarnessPackOpti.InfoRead.ReadProjectInfo;
 import HarnessPackOpti.JsonToMap;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -25,10 +25,7 @@ public class TopoOptimizeOutput {
     }
 
 
-
-
-
-    public  Map<String, Object> topoOptimizeOutput(String jsonContent) throws Exception {
+    public Map<String, Object> topoOptimizeOutput(String jsonContent) throws Exception {
 //        首先对txt文件进行解析
         JsonToMap jsonToMap = new JsonToMap();
         Map<String, Object> map = jsonToMap.TransJsonToMap(jsonContent);
@@ -41,7 +38,7 @@ public class TopoOptimizeOutput {
         errorOutput.put("分支未选择通断变种-error", edgeWhereChooseStatus);
         Map<String, Object> topoMeaningfulresult = topoMeaningful(map);
         //    用电器所在点未连接分支
-        errorOutput.put("用电器所在点未连接分支：点两侧分支不能同时只选B-error", topoMeaningfulresult.get("elecRoundExistEdges"));
+        errorOutput.put("用电器所在点未连接分支:点两侧分支不能同时只选B-error", topoMeaningfulresult.get("elecRoundExistEdges"));
         //    整车分支不连通
         List<List<String>> breakRec = (List<List<String>>) topoMeaningfulresult.get("breakRec");
         errorOutput.put("整车分支不连通-error", breakRec.size() > 1 ? breakRec : new ArrayList<>());
@@ -50,17 +47,19 @@ public class TopoOptimizeOutput {
         errorOutput.put("组内分支一起变:分支未同时选B&C-error", list);
         //    团与团变种互斥：分支未包含B
         Map<String, List<String>> listMap = mutexGroup(edges);
-        errorOutput.put(" 组与组变种互斥：分支未包含B-error", listMap.get("NotChooseB"));
+        errorOutput.put(" 组与组变种互斥:分支未包含B-error", listMap.get("NotChooseB"));
         //    团与团变种互斥：分支不能只选B
-        errorOutput.put(" 组与组变种互斥：分支不能只选B-error", listMap.get("onlyOneB"));
+        errorOutput.put(" 组与组变种互斥:分支不能只选B-error", listMap.get("onlyOneB"));
         //    团内只保留一个C：分支未包含C
         Map<String, Object> chooseOneCMap = chooseOneC(edges);
-        errorOutput.put(" 组内只保留一个C：分支未包含C-error", chooseOneCMap.get("inexistenceCList"));
+        errorOutput.put(" 组内只保留一个C:分支未包含C-error", chooseOneCMap.get("inexistenceCList"));
         //    团内只保留一个C：分支不参与“团内分支一起变”
-        errorOutput.put(" 组内只保留一个C：分支不参与“团内分支一起变”-error", chooseOneCMap.get("clashGroupList"));
+        errorOutput.put(" 组内只保留一个C:分支不参与“团内分支一起变”-error", chooseOneCMap.get("clashGroupList"));
         //    闭环不发生在制定分支：分支不能只选S
         List<String> list1 = wearOnlyS(edges);
-        errorOutput.put("闭环不发生在制定分支：分支不能只选S", list1);
+        errorOutput.put("闭环不发生在制定分支:分支不能只选S", list1);
+        ObjectMapper objectMapper = new ObjectMapper();
+        String jsonString = objectMapper.writeValueAsString(errorOutput);
         return errorOutput;
     }
 
@@ -68,9 +67,8 @@ public class TopoOptimizeOutput {
     public List<String> wearOnlyS(List<Map<String, Object>> edges) {
         List<String> resultList = new ArrayList<>();
         for (Map<String, Object> edge : edges) {
-            Map<String, Object> map = (Map<String, Object>) edge.get("optimize");
-            if (map.get("chooseName") != null && (Boolean) map.get("B")) {
-                if (!((Boolean) map.get("C") || (Boolean) map.get("B"))) {
+            if (edge.get("closedLoop").toString().equals("O") && !edge.get("statusS").toString().isEmpty()) {
+                if (edge.get("statusC").toString().isEmpty()  &&  edge.get("statusB").toString().isEmpty()) {
                     resultList.add(edge.get("id").toString());
                 }
             }
@@ -82,25 +80,22 @@ public class TopoOptimizeOutput {
     public Map<String, Object> chooseOneC(List<Map<String, Object>> edges) {
         Map<String, Object> resultMap = new HashMap<>();
         List<String> clashGroupList = new ArrayList<>();
-
-
         Map<String, Map<String, List<String>>> chooseOneMap = new HashMap<>();
         for (Map<String, Object> edge : edges) {
-            Map<String, Object> map = (Map<String, Object>) edge.get("optimize");
-            if (map.get("chooseName") != null) {
-                if (map.get("chooseName") != null) {
+            if (edge.get("oneC") != null) {
+                if (! edge.get("changeTogether").toString().isEmpty()) {
                     clashGroupList.add(edge.get("id").toString());
                     continue;
                 }
-                String chooseName = map.get("chooseName").toString();
+                String chooseName = edge.get("oneC").toString();
                 List<String> chooselist = new ArrayList<>();
-                if ((Boolean) map.get("B")) {
+                if (!edge.get("statusB").toString().isEmpty()) {
                     chooselist.add("B");
                 }
-                if ((Boolean) map.get("S")) {
+                if (!edge.get("statusS").toString().isEmpty()) {
                     chooselist.add("S");
                 }
-                if ((Boolean) map.get("C")) {
+                if (!edge.get("statusC").toString().isEmpty()) {
                     chooselist.add("C");
                 }
 
@@ -125,7 +120,7 @@ public class TopoOptimizeOutput {
                 }
             }
             if (flag) {
-                inexistenceCList.add(chooseOneMap.keySet().stream().collect(Collectors.toList()));
+                inexistenceCList.add(listMap.keySet().stream().collect(Collectors.toList()));
             }
         }
 
@@ -142,14 +137,15 @@ public class TopoOptimizeOutput {
         List<String> onlyOneB = new ArrayList<>();
         List<String> NotChooseB = new ArrayList<>();
         for (Map<String, Object> edge : edges) {
-            Map<String, Object> map = (Map<String, Object>) edge.get("optimize");
-            if ((Boolean) map.get("B")) {
-                if (!((Boolean) map.get("C") || (Boolean) map.get("S"))) {
-                    onlyOneB.add(edge.get("id").toString());
-                }
-            } else {
-                NotChooseB.add(edge.get("id").toString());
-            }
+           if (!edge.get("mutualExclusion").toString().isEmpty()){
+               if (!edge.get("statusB").toString().isEmpty()) {
+                   if (!(!edge.get("statusC").toString().isEmpty() || !edge.get("statusS").toString().isEmpty())) {
+                       onlyOneB.add(edge.get("id").toString());
+                   }
+               } else {
+                   NotChooseB.add(edge.get("id").toString());
+               }
+           }
         }
         Map<String, List<String>> reultMap = new HashMap<>();
         reultMap.put("onlyOneB", onlyOneB);
@@ -158,20 +154,22 @@ public class TopoOptimizeOutput {
 
     }
 
-//    检查：团内分支一起变 分支未同时选B&C
+    //    检查：团内分支一起变 分支未同时选B&C
     public List<String> groupCheck(Map<String, Object> jsonMap) throws Exception {
         List<String> questionList = new ArrayList<>();
         List<Map<String, Object>> edges = (List<Map<String, Object>>) jsonMap.get("edges");
         for (Map<String, Object> edge : edges) {
-            Map<String, Object> map = (Map<String, Object>) edge.get("optimize");
-            if (map.get("group") != null && (Boolean) map.get("S") && (Boolean) map.get("S")) {
-                questionList.add(edge.get("id").toString());
+            if (!edge.get("changeTogether").toString().isEmpty() ) {
+                if ( edge.get("statusB").toString().isEmpty() || edge.get("statusC").toString().isEmpty()){
+                    questionList.add(edge.get("id").toString());
+                }
+
             }
         }
         return questionList;
     }
 
-//    检查：分支未选择通断变种    用电器所在点未连接分支
+    //    检查：分支未选择通断变种    用电器所在点未连接分支
     public Map<String, Object> topoMeaningful(Map<String, Object> jsonMap) {
         Map<String, Object> result = new HashMap<>();
         List<Map<String, Object>> edges = (List<Map<String, Object>>) jsonMap.get("edges");
@@ -201,14 +199,13 @@ public class TopoOptimizeOutput {
             normList.add(edge.get("id").toString());
             primeList.add(edge.get("topologyStatusCode").toString());
 //            勾选的情况为 sc的时候 当作c扔到 fixedList中去
-            Map<String, Object> map = (Map<String, Object>) edge.get("optimize");
 //            将穿腔的id添加到wearId中去
-            if ((Boolean) map.get("wearName")) {
+            if (!edge.get("closedLoop").toString().isEmpty()) {
                 wearId.add(edge.get("id").toString());
             }
 //            存在互斥的情况 将id添加到mutexMap中去
-            if (map.get("mutexName") != null) {
-                String mutexName = map.get("mutexName").toString();
+            if (!edge.get("mutualExclusion").toString().isEmpty()) {
+                String mutexName = edge.get("mutualExclusion").toString();
                 String[] split = mutexName.split("-");
                 if (mutexMap.containsKey(split[0])) {
                     Map<String, List<String>> map1 = mutexMap.get(split[0]);
@@ -227,13 +224,13 @@ public class TopoOptimizeOutput {
                     mutexMap.put(split[0], sonMap);
                 }
 //                考虑互斥是否存在组团的情况如果存在   记录下来
-                if (map.get("group") != null) {
-                    if (mutexGroupMap.containsKey(map.get("group").toString())) {
-                        mutexGroupMap.get(map.get("group").toString()).add(edge.get("id").toString());
+                if (!edge.get("changeTogether").toString().isEmpty()) {
+                    if (mutexGroupMap.containsKey(edge.get("changeTogether").toString())) {
+                        mutexGroupMap.get(edge.get("changeTogether").toString()).add(edge.get("id").toString());
                     } else {
                         List<String> list = new ArrayList<>();
                         list.add(edge.get("id").toString());
-                        mutexGroupMap.put(map.get("group").toString(), list);
+                        mutexGroupMap.put(edge.get("changeTogether").toString(), list);
                     }
                 }
                 continue;
@@ -241,16 +238,16 @@ public class TopoOptimizeOutput {
 
 
 //            对多选的一个情况进行一个记录
-            if (map.get("chooseName") != null) {
-                String chooseName = map.get("chooseName").toString();
+            if (edge.get("oneC") != null) {
+                String chooseName = edge.get("oneC").toString();
                 List<String> chooselist = new ArrayList<>();
-                if ((Boolean) map.get("B")) {
+                if (edge.get("statusB").toString().equals("B")) {
                     chooselist.add("B");
                 }
-                if ((Boolean) map.get("S")) {
+                if (edge.get("statusS").toString().equals("S")) {
                     chooselist.add("S");
                 }
-                if ((Boolean) map.get("C")) {
+                if (edge.get("statusC").toString().equals("C")) {
                     chooselist.add("C");
                 }
 
@@ -267,17 +264,17 @@ public class TopoOptimizeOutput {
 
 //            当只有一个勾选的的情况 将该分支加入对应的框里面
             int trueCount = 0;
-            if ((Boolean) map.get("B")) {
+            if (edge.get("statusB").toString().equals("B")) {
                 trueCount++;
             }
-            if ((Boolean) map.get("S")) {
+            if (edge.get("statusS").toString().equals("S")) {
                 trueCount++;
             }
-            if ((Boolean) map.get("C")) {
+            if (edge.get("statusC").toString().equals("C")) {
                 trueCount++;
             }
             if (trueCount == 1) {
-                if ((Boolean) map.get("B")) {
+                if (edge.get("statusB").toString().equals("B")) {
                     if (completefixedMap.containsKey("B")) {
                         completefixedMap.get("B").add(edge.get("id").toString());
                     } else {
@@ -287,7 +284,7 @@ public class TopoOptimizeOutput {
                     }
                 }
 
-                if ((Boolean) map.get("C")) {
+                if (edge.get("statusC").toString().equals("C")) {
                     if (completefixedMap.containsKey("C")) {
                         completefixedMap.get("C").add(edge.get("id").toString());
                     } else {
@@ -296,7 +293,7 @@ public class TopoOptimizeOutput {
                         completefixedMap.put("C", list);
                     }
                 }
-                if ((Boolean) map.get("S")) {
+                if (edge.get("statusS").toString().equals("S")) {
                     if (completefixedMap.containsKey("S")) {
                         completefixedMap.get("S").add(edge.get("id").toString());
                     } else {
@@ -309,44 +306,45 @@ public class TopoOptimizeOutput {
             }
 
 //            是否为cs这种情况   分别放入到对应的集合中去
-            if ((Boolean) map.get("B") == false && (Boolean) map.get("S") == true && (Boolean) map.get("C") == true) {
-                if (map.get("group") == null) {
+            if (edge.get("statusB").toString().isEmpty() && edge.get("statusS").toString().equals("S") && edge.get("statusC").toString().equals("C")) {
+                if (edge.get("changeTogether").toString().isEmpty()) {
                     singleSCList.add(edge.get("id").toString());
+                    continue;
                 }
-                continue;
             }
 
 //            当前为bs的的
-            if ((Boolean) map.get("B") == true && (Boolean) map.get("S") == true && (Boolean) map.get("C") == false) {
-                if (map.get("group") == null) {
+            if (edge.get("statusB").toString().equals("B") && edge.get("statusS").toString().equals("S") && edge.get("statusC").toString().isEmpty()) {
+                if (edge.get("changeTogether").toString().isEmpty()) {
                     singleBSList.add(edge.get("id").toString());
+                    continue;
                 }
-                continue;
             }
 //            当前为bsc的的
-            if ((Boolean) map.get("B") == true && (Boolean) map.get("S") == true && (Boolean) map.get("C") == true) {
-                if (map.get("group") == null) {
+            if (edge.get("statusB").toString().equals("B") && edge.get("statusS").toString().equals("S") && edge.get("statusC").toString().equals("C")) {
+                if (edge.get("changeTogether").toString().isEmpty()) {
                     singleBSCList.add(edge.get("id").toString());
+                    continue;
                 }
-                continue;
             }
 //            当前为bc的的
-            if ((Boolean) map.get("B") == true && (Boolean) map.get("S") == false && (Boolean) map.get("C") == true) {
-                if (map.get("group") == null) {
+            if (edge.get("statusB").toString().equals("B") && edge.get("statusS").toString().isEmpty() && edge.get("statusC").toString().equals("C")) {
+                if (edge.get("changeTogether").toString().isEmpty()) {
                     singleBCList.add(edge.get("id").toString());
+                    continue;
                 }
-                continue;
+
             }
 //            剩下的都是在BC中进行一个挑选
-            if (map.get("group") == null) {
+            if (edge.get("changeTogether").toString().isEmpty()) {
                 singleBCList.add(edge.get("id").toString());
             } else {
-                if (togetherBCMap.containsKey(map.get("group").toString())) {
-                    togetherBCMap.get(map.get("group").toString()).add(edge.get("id").toString());
+                if (togetherBCMap.containsKey(edge.get("changeTogether").toString())) {
+                    togetherBCMap.get(edge.get("changeTogether").toString()).add(edge.get("id").toString());
                 } else {
                     List<String> list = new ArrayList<>();
                     list.add(edge.get("id").toString());
-                    togetherBCMap.put(map.get("group").toString(), list);
+                    togetherBCMap.put(edge.get("changeTogether").toString(), list);
                 }
             }
 
@@ -401,27 +399,25 @@ public class TopoOptimizeOutput {
         canChangeS.addAll(singleBSList);
         canChangeS.addAll(singleBSCList);
 //   initialScheme  当前方案下的分支打断情况
-        List<String> initialScheme = new ArrayList<>();
         List<Map<String, Object>> coppyedges = edges.stream().collect(Collectors.toList());
         for (Map<String, Object> coppyedge : coppyedges) {
             String id = (String) coppyedge.get("id");
             if (!onlyNameB.contains(id)) {
                 coppyedge.put("topologyStatusCode", "C");
-                initialScheme.add("C");
             } else {
-                initialScheme.add("B");
+                coppyedge.put("topologyStatusCode", "B");
             }
         }
 
 
         List<String> strPointNameList = new ArrayList<>();
         List<String> endPointNameList = new ArrayList<>();
-        for (Map<String, Object> k : edges) {
+        for (Map<String, Object> k : coppyedges) {
             strPointNameList.add(k.get("startPointName").toString());
             endPointNameList.add(k.get("endPointName").toString());
         }
         List<List<String>> branchBreakList = new ArrayList<>();
-        for (Map<String, Object> edge : edges) {
+        for (Map<String, Object> edge : coppyedges) {
             if (edge.get("topologyStatusCode").equals("B")) {
                 List<String> interruptedEdgelist = new ArrayList<>();
                 interruptedEdgelist.add(edge.get("startPointName").toString());
@@ -437,17 +433,45 @@ public class TopoOptimizeOutput {
         FindTopoBreak breakRecognize = new FindTopoBreak();
         List<List<String>> breakRec = breakRecognize.recognizeBreak(adjacencyMatrixGraph.getAdj(),
                 adjacencyMatrixGraph.getAllPoint());
-
-
-        List<String> elecRoundExistEdges=new ArrayList<>();
-        for (Map<String, String> appPosition : appPositions) {
-            String pointName = eleclection.get(appPosition.get("appName"));
-            if (!checkElecEdge(pointName, edges)) {
-                String idByName = findIdByName(pointName, points);
-                elecRoundExistEdges.add(idByName);
+        List<List<String>> strToEndFamily = new ArrayList<>();
+        Map<String,List<String>> breakRecIdList = new HashMap<>();
+        for (Map<String, Object> edge : edges) {
+            String start = edge.get("startPointName").toString();
+            String end = edge.get("endPointName").toString();
+            for (int i = 0; i < breakRec.size(); i++) {
+                List<String> list = breakRec.get(i);
+                if (list.contains(start) && list.contains(end)) {
+                    if (breakRecIdList.containsKey(Integer.toString(i))){
+                        breakRecIdList.get(Integer.toString(i)).add(edge.get("id").toString());
+                    }else {
+                        List<String> list1 = new ArrayList<>();
+                        list1.add(edge.get("id").toString());
+                        breakRecIdList.put(Integer.toString(i),list1);
+                    }
+                }
             }
+
         }
-        result.put("breakRec", breakRec);
+        Set<String> stringSet = breakRecIdList.keySet();
+        for (String key : stringSet) {
+            strToEndFamily.add(breakRecIdList.get(key));
+        }
+
+
+
+
+        Set<String> elecRoundExistEdges = new HashSet<>();
+        for (Map<String, String> appPosition : appPositions) {
+            if (!appPosition.get("appName").startsWith("[")) {
+                String pointName = eleclection.get(appPosition.get("appName"));
+                if (!checkElecEdge(pointName, edges)) {
+                    String idByName = findIdByName(pointName, points);
+                    elecRoundExistEdges.add(idByName);
+                }
+            }
+
+        }
+        result.put("breakRec", strToEndFamily);
         result.put("elecRoundExistEdges", elecRoundExistEdges);
         return result;
 
@@ -495,15 +519,15 @@ public class TopoOptimizeOutput {
     public List<String> edgeWhereChooseStatus(List<Map<String, Object>> edges) {
         List<String> result = new ArrayList<>();
         for (Map<String, Object> edge : edges) {
-            Map<String, Object> optimize = (Map<String, Object>) edge.get("optimize");
+
             int selectNumber = 0;
-            if ((Boolean) optimize.get("B")) {
+            if (!edge.get("statusB").toString().isEmpty()) {
                 selectNumber++;
             }
-            if ((Boolean) optimize.get("S")) {
+            if (!edge.get("statusS").toString().isEmpty()) {
                 selectNumber++;
             }
-            if ((Boolean) optimize.get("C")) {
+            if (!edge.get("statusC").toString().isEmpty()) {
                 selectNumber++;
             }
             if (selectNumber == 0) {
@@ -514,6 +538,7 @@ public class TopoOptimizeOutput {
 
         return result;
     }
+
     /**
      * @Description 根据位置点名称查找位置点id
      * @input appName 位置点名称
@@ -526,8 +551,8 @@ public class TopoOptimizeOutput {
     public String findIdByName(String appName, List<Map<String, String>> pointList) {
         String node = "";
         for (Map<String, String> stringMap : pointList) {
-            if (stringMap.get("端点名称").equals(appName)) {
-                node = stringMap.get("端点id编号");
+            if (stringMap.get("pointName").equals(appName)) {
+                node = stringMap.get("id");
                 return node;
             }
         }
