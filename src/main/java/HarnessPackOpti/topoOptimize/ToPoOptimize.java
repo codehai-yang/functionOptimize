@@ -63,8 +63,15 @@ public class ToPoOptimize {
         Map<String, Object> initializeCaseResultMap = jsonToMap.TransJsonToMap(initializeCaseResult);
         initializeCaseResultMap.put("topoId", topoInfoMap.get("id").toString());
         initializeCaseResultMap.put("caseId", caseInfo.get("id").toString());
-        initializeCaseResultMap.put("topoOptimizeResult", null);
-
+        List<Map<String, String>> topoOptimizeResult = new ArrayList<>();
+        for (Map<String, Object> map : edges) {
+            Map<String, String> result = new HashMap<>();
+            result.put("edgeId", map.get("id").toString());
+            result.put("statue", map.get("topologyStatusCode").toString());
+            topoOptimizeResult.add(result);
+        }
+        initializeCaseResultMap.put("topoOptimizeResult", topoOptimizeResult);
+        initializeCaseResultMap.put("initializationScheme",true);
 
         Map<String, String> eleclection = getEleclection(appPositions);
 //        首先对所有的分支进行一个分类    固定的，非固定的
@@ -344,105 +351,105 @@ public class ToPoOptimize {
         System.out.println("开始计算不同B闭环的平均值");
         Map<Integer, Double> averageNumberB = new HashMap<>();
 
-//        while (true) {
-//            if (store.get(CaseId) == false) {
-//                initializeCaseResultMap.put("finishStatue", "abnormal");
-//                List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal");
-//                mapList.add(initializeCaseResultMap);
-//                System.out.println(objectMapper.writeValueAsString(mapList));
-//                return objectMapper.writeValueAsString(mapList);
-//            }
-////            是否结束当前循环
-//            Boolean breakLoop = false;
-////            闭环总数
-//            Double loopTotal = 0.0;
-////            累计样本成功数量
-//            Double simpleSuccess = 0.0;
-////            累计样本失败数量
-//            int simpleFail = 0;
-//            while (true) {
-////                 在符合要求的范围内选定量的数量
-//                List<String> list = selectId(conformList, selectNumberB);
-////                needCahngeId  选取的点当中可能存在组团的情况，
-//                List<String> needCahngeId = new ArrayList<>();
-//                for (String s : list) {
-//                    List<String> changeId = new ArrayList<>();
-//                    changeId.add(s);
-//                    for (List<String> strings : togetherBCList) {
-//                        if (strings.contains(s)) {
-//                            changeId = strings;
-//                        }
-//                    }
-//                    needCahngeId.addAll(changeId);
-//                }
-////                检查是否符合用电器周围是否存在分支  以及所有回路是否导通的要求
-//                List<String> changeList = initialScheme.stream().collect(Collectors.toList());
-//                List<Map<String, Object>> coppysonedges = edges.stream().collect(Collectors.toList());
-//                for (String s : needCahngeId) {
-//                    int i = normList.indexOf(s);
-//                    changeList.set(i, "B");
-//                }
-//                for (String s : onlyNameS) {
-//                    int i = normList.indexOf(s);
-//                    changeList.set(i, "S");
-//                }
-//
-//                for (Map<String, Object> coppyedge : coppysonedges) {
-//                    String id = (String) coppyedge.get("id");
-//                    int number = normList.indexOf(id);
-//                    String s = changeList.get(number);
-//                    coppyedge.put("topologyStatusCode", s);
-//                }
-//                Boolean sonSate = checkFirstOption(coppysonedges, appPositions, eleclection);
-////                计算当前方案的分支闭合数量  对应的数量进行一个添加
-//                if (sonSate) {
-//                    List<List<String>> lists = recognizeLoopNew(coppysonedges);
-//                    simpleSuccess++;
-//                    loopTotal = loopTotal + lists.size();
-//                } else {
-//                    simpleFail++;
-//                }
-//                if (simpleSuccess > (conformList.size() / 2 + 1) || simpleFail > 10000) {
-//                    if (simpleSuccess != 0.0) {
-//                        double v = loopTotal / simpleSuccess;
-//                        if (v < 1) {
-//                            breakLoop = true;
-//                            break;
-//                        } else {
-//                            averageNumberB.put(selectNumberB, v);
-//                            break;
-//                        }
-//                    } else {
-//                        breakLoop = true;
-//                        break;
-//                    }
-//                }
-//            }
-//            if (breakLoop) {
-//                break;
-//            }
-//            selectNumberB++;
-//        }
+        while (true) {
+            if (store.get(CaseId) == false) {
+                initializeCaseResultMap.put("finishStatue", "abnormal");
+                List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal");
+                mapList.add(initializeCaseResultMap);
+                System.out.println(objectMapper.writeValueAsString(mapList));
+                return objectMapper.writeValueAsString(mapList);
+            }
+//            是否结束当前循环
+            Boolean breakLoop = false;
+//            闭环总数
+            Double loopTotal = 0.0;
+//            累计样本成功数量
+            Double simpleSuccess = 0.0;
+//            累计样本失败数量
+            int simpleFail = 0;
+            while (true) {
+//                 在符合要求的范围内选定量的数量
+                List<String> list = selectId(conformList, selectNumberB);
+//                needCahngeId  选取的点当中可能存在组团的情况，
+                List<String> needCahngeId = new ArrayList<>();
+                for (String s : list) {
+                    List<String> changeId = new ArrayList<>();
+                    changeId.add(s);
+                    for (List<String> strings : togetherBCList) {
+                        if (strings.contains(s)) {
+                            changeId = strings;
+                        }
+                    }
+                    needCahngeId.addAll(changeId);
+                }
+//                检查是否符合用电器周围是否存在分支  以及所有回路是否导通的要求
+                List<String> changeList = initialScheme.stream().collect(Collectors.toList());
+                List<Map<String, Object>> coppysonedges = edges.stream().collect(Collectors.toList());
+                for (String s : needCahngeId) {
+                    int i = normList.indexOf(s);
+                    changeList.set(i, "B");
+                }
+                for (String s : onlyNameS) {
+                    int i = normList.indexOf(s);
+                    changeList.set(i, "S");
+                }
+
+                for (Map<String, Object> coppyedge : coppysonedges) {
+                    String id = (String) coppyedge.get("id");
+                    int number = normList.indexOf(id);
+                    String s = changeList.get(number);
+                    coppyedge.put("topologyStatusCode", s);
+                }
+                Boolean sonSate = checkFirstOption(coppysonedges, appPositions, eleclection);
+//                计算当前方案的分支闭合数量  对应的数量进行一个添加
+                if (sonSate) {
+                    List<List<String>> lists = recognizeLoopNew(coppysonedges);
+                    simpleSuccess++;
+                    loopTotal = loopTotal + lists.size();
+                } else {
+                    simpleFail++;
+                }
+                if (simpleSuccess > (conformList.size() / 2 + 1) || simpleFail > 10000) {
+                    if (simpleSuccess != 0.0) {
+                        double v = loopTotal / simpleSuccess;
+                        if (v < 1) {
+                            breakLoop = true;
+                            break;
+                        } else {
+                            averageNumberB.put(selectNumberB, v);
+                            break;
+                        }
+                    } else {
+                        breakLoop = true;
+                        break;
+                    }
+                }
+            }
+            if (breakLoop) {
+                break;
+            }
+            selectNumberB++;
+        }
 
 
 //        对当前的平均数做一个排序找到第一个闭合平均值小于6的B的数量
-//        List<Map.Entry<Integer, Double>> list = new ArrayList<>(averageNumberB.entrySet());
-//        Collections.sort(list, new Comparator<Map.Entry<Integer, Double>>() {
-//            @Override
-//            public int compare(Map.Entry<Integer, Double> o1, Map.Entry<Integer, Double> o2) {
-//                return o2.getValue().compareTo(o1.getValue());
-//            }
-//        });
-        Integer minLoopNumber = 19;
-        Integer maxLoopNumber = 22;
-//        for (Map.Entry<Integer, Double> entry : list) {
-//            if (entry.getValue() < 10 && minLoopNumber == null) {
-//                minLoopNumber = entry.getKey();
-//            }
-//        }
-//        if (list.size() > 0) {
-//            maxLoopNumber = list.get(list.size() - 1).getKey();
-//        }
+        List<Map.Entry<Integer, Double>> list = new ArrayList<>(averageNumberB.entrySet());
+        Collections.sort(list, new Comparator<Map.Entry<Integer, Double>>() {
+            @Override
+            public int compare(Map.Entry<Integer, Double> o1, Map.Entry<Integer, Double> o2) {
+                return o2.getValue().compareTo(o1.getValue());
+            }
+        });
+        Integer minLoopNumber = null;
+        Integer maxLoopNumber = null;
+        for (Map.Entry<Integer, Double> entry : list) {
+            if (entry.getValue() < 10 && minLoopNumber == null) {
+                minLoopNumber = entry.getKey();
+            }
+        }
+        if (list.size() > 0) {
+            maxLoopNumber = list.get(list.size() - 1).getKey();
+        }
         System.out.println("结束计算不同B闭环的平均值，所用时间：" + (System.currentTimeMillis() - l));
         l = System.currentTimeMillis();
         System.out.println("开始生成初代样本");
@@ -487,69 +494,69 @@ public class ToPoOptimize {
         System.out.println("开始进行迭代");
 
 //        将初始化方案也放入到迭代中去
-//        Map<String, Object> addtoMap = new HashMap<>();
-//        addtoMap.put("serviceableStatue", primeList);
-//        findBest.add(addtoMap);
+        Map<String, Object> addtoMap = new HashMap<>();
+        addtoMap.put("serviceableStatue", primeList);
+        findBest.add(addtoMap);
 
 
-//        while (true) {
-//            if (store.get(CaseId) == false) {
-//                if (TopDetail != null && TopDetail.size() > 4) {
-//                    TopDetail.subList(4, TopDetail.size()).clear();
-//                }
-//                initializeCaseResultMap.put("finishStatue", "abnormal");
-//                List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal");
-//                mapList.add(initializeCaseResultMap);
-//                System.out.println(objectMapper.writeValueAsString(mapList));
-//                return objectMapper.writeValueAsString(mapList);
-//            }
-//            System.out.println(hybridizationNumber + "代迭代开始");
-//            long startTime = System.currentTimeMillis();
-////            只有当迭代的结果top1都是同一个值的时候    才结束迭代
-//            findBest = hybridization(findBest, onlyNameS, normList, conformList, togetherBCList, canChangeS, edges, appPositions, eleclection,
-//                    mutexMap, minLoopNumber, maxLoopNumber, initialScheme, wearId, jsonMap, edgeChooseBS, chooseOneList, mutexGroupList,
-//                    initialCanchangeBList, sortedMapExcel, sortedMap, circuitInfoList);
-//            TopDetail = findBest;
-//            if (store.get(CaseId) == false) {
-//                if (TopDetail != null && TopDetail.size() > 4) {
-//                    TopDetail.subList(4, TopDetail.size()).clear();
-//                }
-//                initializeCaseResultMap.put("finishStatue", "abnormal");
-//                List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal");
-//                mapList.add(initializeCaseResultMap);
-//                System.out.println(objectMapper.writeValueAsString(mapList));
-//                return objectMapper.writeValueAsString(mapList);
-//            }
-//            writerToCSV.writeToExcel(findBest, Integer.toString(hybridizationNumber));
-//            System.out.println("第" + hybridizationNumber + "代迭代结束，耗时：" + (System.currentTimeMillis() - startTime));
-//            if (hybridizationNumber == 1) {
-//                double costTotal = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总成本").toString());
-//                double costLenth = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总长度").toString());
-//                double costWeight = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总重量").toString());
-//                BestCost.put("总成本", costTotal);
-//                BestCost.put("总长度", costLenth);
-//                BestCost.put("总重量", costWeight);
-//            } else {
-//                double costTotal = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总成本").toString());
-//                double costLenth = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总长度").toString());
-//                double costWeight = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总重量").toString());
-////            当前最优解中的长度判断当前的成本、长度、重量是都一样
-//                if (Math.abs(BestCost.get("总成本") - costTotal) < 0.000001
-//                        && Math.abs(BestCost.get("总长度") - costLenth) < 0.000001
-//                        && Math.abs(BestCost.get("总重量") - costWeight) < 0.000001) {
-//                    BestRepetitionNumber = BestRepetitionNumber + 1;
-//                } else {
-//                    BestRepetitionNumber = 0;
-//                    BestCost.put("总成本", costTotal);
-//                    BestCost.put("总长度", costLenth);
-//                    BestCost.put("总重量", costWeight);
-//                }
-//            }
-//            if (BestRepetitionNumber == IterationRestrictNumber) {
-//                break;
-//            }
-//            hybridizationNumber++;
-//        }
+        while (true) {
+            if (store.get(CaseId) == false) {
+                if (TopDetail != null && TopDetail.size() > 4) {
+                    TopDetail.subList(4, TopDetail.size()).clear();
+                }
+                initializeCaseResultMap.put("finishStatue", "abnormal");
+                List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal");
+                mapList.add(initializeCaseResultMap);
+                System.out.println(objectMapper.writeValueAsString(mapList));
+                return objectMapper.writeValueAsString(mapList);
+            }
+            System.out.println(hybridizationNumber + "代迭代开始");
+            long startTime = System.currentTimeMillis();
+//            只有当迭代的结果top1都是同一个值的时候    才结束迭代
+            findBest = hybridization(findBest, onlyNameS, normList, conformList, togetherBCList, canChangeS, edges, appPositions, eleclection,
+                    mutexMap, minLoopNumber, maxLoopNumber, initialScheme, wearId, jsonMap, edgeChooseBS, chooseOneList, mutexGroupList,
+                    initialCanchangeBList, sortedMapExcel, sortedMap, circuitInfoList);
+            TopDetail = findBest;
+            if (store.get(CaseId) == false) {
+                if (TopDetail != null && TopDetail.size() > 4) {
+                    TopDetail.subList(4, TopDetail.size()).clear();
+                }
+                initializeCaseResultMap.put("finishStatue", "abnormal");
+                List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal");
+                mapList.add(initializeCaseResultMap);
+                System.out.println(objectMapper.writeValueAsString(mapList));
+                return objectMapper.writeValueAsString(mapList);
+            }
+            writerToCSV.writeToExcel(findBest, Integer.toString(hybridizationNumber));
+            System.out.println("第" + hybridizationNumber + "代迭代结束，耗时：" + (System.currentTimeMillis() - startTime));
+            if (hybridizationNumber == 1) {
+                double costTotal = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总成本").toString());
+                double costLenth = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总长度").toString());
+                double costWeight = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总重量").toString());
+                BestCost.put("总成本", costTotal);
+                BestCost.put("总长度", costLenth);
+                BestCost.put("总重量", costWeight);
+            } else {
+                double costTotal = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总成本").toString());
+                double costLenth = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总长度").toString());
+                double costWeight = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总重量").toString());
+//            当前最优解中的长度判断当前的成本、长度、重量是都一样
+                if (Math.abs(BestCost.get("总成本") - costTotal) < 0.000001
+                        && Math.abs(BestCost.get("总长度") - costLenth) < 0.000001
+                        && Math.abs(BestCost.get("总重量") - costWeight) < 0.000001) {
+                    BestRepetitionNumber = BestRepetitionNumber + 1;
+                } else {
+                    BestRepetitionNumber = 0;
+                    BestCost.put("总成本", costTotal);
+                    BestCost.put("总长度", costLenth);
+                    BestCost.put("总重量", costWeight);
+                }
+            }
+            if (BestRepetitionNumber == IterationRestrictNumber) {
+                break;
+            }
+            hybridizationNumber++;
+        }
         findBest = bestOptionVariation(findBest, singleBCList, singleSCList, singleBSList, singleBSCList, normList, jsonMap, eleclection, wearId, mutexMap, chooseOneList, togetherBCList);
         TopDetail = findBest;
         writerToCSV.writeToExcel(findBest, "最终展示");
@@ -841,6 +848,7 @@ public class ToPoOptimize {
                 map.put("caseId", projectInfo.get("caseId").toString());
                 map.put("topoOptimizeResult", topoOptimizeResult);
                 map.put("finishStatue", finishStatue);
+                map.put("initializationScheme",false);
                 resultList.add(map);
             }
         }
