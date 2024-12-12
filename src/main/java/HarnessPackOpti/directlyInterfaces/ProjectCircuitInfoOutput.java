@@ -6,28 +6,28 @@ import HarnessPackOpti.CircuitInfoCalculate.CalculateInlineWet;
 import HarnessPackOpti.InfoRead.ReadProjectInfo;
 import HarnessPackOpti.InfoRead.ReadWireInfoLibrary;
 import HarnessPackOpti.JsonToMap;
+import HarnessPackOpti.elecPosition.ElecPositionVariantCalculation;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.commons.collections4.map.LinkedMap;
 
-import java.awt.image.ImageProducer;
 import java.io.File;
 import java.nio.file.Files;
 import java.text.DecimalFormat;
 import java.util.*;
 import java.util.stream.Collectors;
 
-public class OptimizeInterfaces {
+public class ProjectCircuitInfoOutput {
+
     public static void main(String[] args) throws Exception {
-        long l = System.currentTimeMillis();
-        File file = new File("data/DataCoopWithEB/topoTxT/拓扑优化.txt");
+        File file = new File("data/DataCoopWithEB/1022.txt");
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
-        OptimizeInterfaces optimizeInterfaces = new OptimizeInterfaces();
-        optimizeInterfaces.getOptimizeInterfaces(jsonContent);
-        System.out.println(System.currentTimeMillis() - l);
+       ProjectCircuitInfoOutput projectCircuitInfoOutput = new ProjectCircuitInfoOutput();
+       projectCircuitInfoOutput.projectCircuitInfoOutput(jsonContent);
     }
 
-    public String getOptimizeInterfaces(String fileStringFormat) throws Exception {
+
+    public String projectCircuitInfoOutput(String fileStringFormat) throws Exception {
         JsonToMap jsonToMap = new JsonToMap();
         Map<String, Object> mapFile = jsonToMap.TransJsonToMap(fileStringFormat);
         ReadProjectInfo readProjectInfo = new ReadProjectInfo();
@@ -139,7 +139,11 @@ public class OptimizeInterfaces {
 //        进行计算  并且将最终的结果添加到 loopdetails里面
 //        对固定两点的进行计算
         for (Map<String, String> list : fixTwoPoints) {
+
             Map<String, Object> twoPointInfo = findTwoPointInfo(list, projectInfo, adjacencyMatrixGraph, elecFixedLocationLibrary, true, null, electricalSet, elecBusinessPrice);
+            if (twoPointInfo.get("回路id").toString().equals("03f6541a-3eca-41ae-9288-7aa4d4397e3c")){
+                int a=1;
+            }
             loopdetails.put(twoPointInfo.get("回路id").toString(), twoPointInfo);
         }
 //        对焊点的进行计算
@@ -994,6 +998,9 @@ public class OptimizeInterfaces {
                     } else {
                         startName = findNode(start, appPositions);
                     }
+                    if (startName==null){
+                        startName = findNode(start, appPositions);
+                    }
 
                 } else {
                     if (objectMap.containsKey(start)) {
@@ -1015,6 +1022,9 @@ public class OptimizeInterfaces {
                     } else {
                         endName = findNode(end, appPositions);
                     }
+                    if (endName==null){
+                        endName = findNode(end, appPositions);
+                    }
                 } else {
                     if (objectMap.containsKey(end)) {
                         Map<String, String> map = (Map<String, String>) objectMap.get(end);
@@ -1030,11 +1040,7 @@ public class OptimizeInterfaces {
 
         List<Map<String, Object>> pathList = new ArrayList<>();
         FindShortestPath shortestPathSearch = new FindShortestPath();
-        if (adjacencyMatrixGraph.getAllPoint().
-
-                indexOf(startName) == -1 || adjacencyMatrixGraph.getAllPoint().
-
-                indexOf(endName) == -1) {
+        if (adjacencyMatrixGraph.getAllPoint().indexOf(startName) == -1 || adjacencyMatrixGraph.getAllPoint().indexOf(endName) == -1) {
             return null;
         }
 

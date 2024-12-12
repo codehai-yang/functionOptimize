@@ -4,7 +4,6 @@ import HarnessPackOpti.Algorithm.GenerateTopoMatrix;
 import HarnessPackOpti.InfoRead.ReadProjectInfo;
 import HarnessPackOpti.InfoRead.ReadWireInfoLibrary;
 import HarnessPackOpti.JsonToMap;
-import HarnessPackOpti.ProjectInfoOutPut.CircuitinfoOutPut;
 import org.apache.commons.collections4.map.LinkedMap;
 
 import java.text.DecimalFormat;

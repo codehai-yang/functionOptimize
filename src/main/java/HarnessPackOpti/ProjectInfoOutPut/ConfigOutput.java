@@ -40,6 +40,31 @@ public class ConfigOutput {
         List<String> wireType = Arrays.asList(resource.getProperty("wireType").split(","));//导线选型
         List<String> circuitProperty = Arrays.asList(resource.getProperty("circuitProperty").split(","));//回路属性
 
+        configMap.put("drivingType", drivingType);
+        configMap.put("bodyStyle", bodyStyle);
+        configMap.put("powerType", powerType);
+        configMap.put("wireType", wireType);
+        configMap.put("circuitProperty", circuitProperty);
+
+        //将configMap转为json文件
+        ObjectMapper objectMapper = new ObjectMapper();// 创建ObjectMapper实例
+        String json = objectMapper.writeValueAsString(configMap);// 将Map转换为JSON字符串
+
+        System.out.println("配置信息：" + json);
+        return json;
+
+
+        /*
+        新增回路相关配置输出
+         */
+
+    }
+
+
+    public String getTopoConfig() throws JsonProcessingException {
+
+        Map<String, Object> configMap = new HashMap<>();
+
         List<String> B = Arrays.asList(resource.getProperty("B").split(","));//B
         List<String> C = Arrays.asList(resource.getProperty("C").split(","));//S
         List<String> S = Arrays.asList(resource.getProperty("S").split(","));//C
@@ -48,23 +73,14 @@ public class ConfigOutput {
         List<String> groupChoose = Arrays.asList(resource.getProperty("groupChoose").split(","));//多选以
         List<String> wear = Arrays.asList(resource.getProperty("wear").split(","));//穿腔
 
-        configMap.put("drivingType", drivingType);
-        configMap.put("bodyStyle", bodyStyle);
-        configMap.put("powerType", powerType);
-        configMap.put("wireType", wireType);
-        configMap.put("circuitProperty", circuitProperty);
 
-
-        configMap.put("B", B);
-        configMap.put("S", S);
-        configMap.put("C", C);
+        configMap.put("statusB", B);
+        configMap.put("statusS", S);
+        configMap.put("statusC", C);
         configMap.put("changeTogher", changeTogher);
-        configMap.put("mutex", mutex);
-        configMap.put("groupChoose", groupChoose);
-        configMap.put("wear", wear);
-
-
-//        System.out.println("config:" + configMap);
+        configMap.put("mutualExclusion", mutex);
+        configMap.put("oneC", groupChoose);
+        configMap.put("closedLoop", wear);
 
         //将configMap转为json文件
         ObjectMapper objectMapper = new ObjectMapper();// 创建ObjectMapper实例

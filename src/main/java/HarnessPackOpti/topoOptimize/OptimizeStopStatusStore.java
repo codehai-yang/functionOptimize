@@ -2,19 +2,19 @@ package HarnessPackOpti.topoOptimize;
 
 import java.util.concurrent.ConcurrentHashMap;
 
-public class Store {
-    private static Store instance;
+public class OptimizeStopStatusStore {
+    private static OptimizeStopStatusStore instance;
     private final ConcurrentHashMap<String, Boolean> store = new ConcurrentHashMap<>();
 
     // 私有构造方法，防止外部直接创建实例
-    private Store() {}
+    private OptimizeStopStatusStore() {}
 
     // 公共静态方法，获取唯一的Store实例
-    public static Store getInstance() {
+    public static OptimizeStopStatusStore getInstance() {
         if (instance == null) {
-            synchronized (Store.class) {
+            synchronized (OptimizeStopStatusStore.class) {
                 if (instance == null) {
-                    instance = new Store();
+                    instance = new OptimizeStopStatusStore();
                 }
             }
         }

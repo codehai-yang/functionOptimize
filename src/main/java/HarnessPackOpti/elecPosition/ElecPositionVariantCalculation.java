@@ -1,10 +1,12 @@
 package HarnessPackOpti.elecPosition;
 
 import HarnessPackOpti.Algorithm.ClassifyCircuit;
+import HarnessPackOpti.Algorithm.GenerateTopoMatrix;
 import HarnessPackOpti.Algorithm.SplitCircuitByInterDirectConn;
 import HarnessPackOpti.InfoRead.ReadProjectInfo;
 import HarnessPackOpti.InfoRead.ReadWireInfoLibrary;
 import HarnessPackOpti.JsonToMap;
+import HarnessPackOpti.directlyInterfaces.ProjectCircuitInfoOutput;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -14,6 +16,9 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 public class ElecPositionVariantCalculation {
+    public static Integer TopNumber = 20;
+    public static Integer LessRandomSamleNumber = 100;
+
     public static void main(String[] args) throws Exception {
         File file = new File("data/DataCoopWithEB/elec/1206.txt");
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
@@ -22,12 +27,19 @@ public class ElecPositionVariantCalculation {
     }
 
     public void ElecPositionVariantCalculation(String jsonContent) throws Exception {
+        ObjectMapper objectMapper = new ObjectMapper();
         JsonToMap jsonToMap = new JsonToMap();
         Map<String, Object> mapFile = jsonToMap.TransJsonToMap(jsonContent);
         ReadProjectInfo readProjectInfo = new ReadProjectInfo();
         Map<String, Object> projectInfo = readProjectInfo.getProjectInfo(mapFile);
         List<Map<String, Object>> appPositions = (List<Map<String, Object>>) mapFile.get("appPositions");
         List<Map<String, Object>> loopInfos = (List<Map<String, Object>>) projectInfo.get("回路用电器信息");
+
+        ReadWireInfoLibrary readWireInfoLibrary = new ReadWireInfoLibrary();
+        Map<String, Map<String, String>> elecFixedLocationLibrary = readWireInfoLibrary.getElecFixedLocationLibrary();
+        Map<String, Double> elecBusinessPrice = readWireInfoLibrary.getElecBusinessPrice();
+
+
 //        首先找出当中位置不固定的用电器
         Map<String, List<String>> elecChangeablePosition = new HashMap<>();
         Set<String> functionPointSet = new HashSet<>();
@@ -42,128 +54,437 @@ public class ElecPositionVariantCalculation {
             }
         }
         Set<String> elecChangeablePositionSet = new HashSet<>(elecChangeablePosition.keySet());
-
-//        筛选出可变用电器的回路
-        List<Map<String, Object>> changeableLoop = new ArrayList<>();
-        ReadWireInfoLibrary readWireInfoLibrary = new ReadWireInfoLibrary();
-        Map<String, Map<String, String>> elecFixedLocationLibrary = readWireInfoLibrary.getElecFixedLocationLibrary();
-//        for (Map<String, Object> loopInfo : loopInfos) {
-//            String startApp = loopInfo.get("回路起点用电器").toString();
-//            String endApp = loopInfo.get("回路终点用电器").toString();
-//            if (elecChangeablePositionSet.contains(startApp) || elecChangeablePositionSet.contains(endApp)) {
-//                changeableLoop.add(loopInfo);
-//            }
-//        }
-//       只根据用电器进行一个分类型
-        Map<String, List<Map<String, Object>>> elecGroup = new HashMap<>();
+//        筛选出可变的回路
+        List<Map<String, Object>> unfixedLoopInfoList = new ArrayList<>();
         for (Map<String, Object> loopInfo : loopInfos) {
             String startApp = loopInfo.get("回路起点用电器").toString();
             String endApp = loopInfo.get("回路终点用电器").toString();
             if (elecChangeablePositionSet.contains(startApp) || elecChangeablePositionSet.contains(endApp)) {
-                if (elecChangeablePosition.containsKey(startApp)) {
-                    if (elecGroup.containsKey(startApp)) {
-                        elecGroup.get(startApp).add(loopInfo);
-                    } else {
-                        List<Map<String, Object>> list = new ArrayList<>();
-                        list.add(loopInfo);
-                        elecGroup.put(startApp, list);
+                unfixedLoopInfoList.add(loopInfo);
+            }
+        }
+        List<String> elecChangeablePositionList = elecChangeablePositionSet.stream().collect(Collectors.toList());
+        List<List<String>> correlationElec = new ArrayList<>();
+
+//      可变用电器一一比对   将符合要求的放到一个组里面
+        for (int i = 0; i < elecChangeablePositionList.size() - 1; i++) {
+            for (int j = i + 1; j < elecChangeablePositionList.size(); j++) {
+                String elec1 = elecChangeablePositionList.get(i);
+                String elec2 = elecChangeablePositionList.get(j);
+
+
+                List<Map<String, Object>> group = new ArrayList<>();
+                for (Map<String, Object> map : unfixedLoopInfoList) {
+                    if ((map.get("回路起点用电器").equals(elec1) && map.get("回路终点用电器").equals(elec2))
+                            || (map.get("回路起点用电器").equals(elec2) && map.get("回路终点用电器").equals(elec1))) {
+                        group.add(map);
                     }
                 }
-                if (elecChangeablePosition.containsKey(endApp)) {
-                    if (elecGroup.containsKey(endApp)) {
-                        elecGroup.get(endApp).add(loopInfo);
-                    } else {
-                        List<Map<String, Object>> list = new ArrayList<>();
-                        list.add(loopInfo);
-                        elecGroup.put(endApp, list);
-                    }
+//                计算当前是否达到一个阈值
+                double costNumber = 0.0;
+                for (Map<String, Object> map : group) {
+                    String loopWireway = map.get("回路导线选型").toString();
+                    Map<String, String> map1 = elecFixedLocationLibrary.get(loopWireway);
+                    costNumber += Double.parseDouble(map1.get("导线单位商务价（元/米）"));
+                }
+                if (costNumber > 2) {
+                    List<String> elec = new ArrayList<>();
+                    elec.add(elecChangeablePositionList.get(i));
+                    elec.add(elecChangeablePositionList.get(j));
+                    correlationElec.add(elec);
                 }
             }
         }
-//        判断组与里面是否可以合并    当这个组里面回路起点终点 都是到相同用电器的回路 看对应的用电器是包含还是被包含的关系
-        for (String setName : elecGroup.keySet()) {
-            List<Map<String, Object>> objects = elecGroup.get(setName);
-//            首个用电器
-            String firstElec = null;
-            Map<String, Object> loopDetail = (Map<String, Object>) objects.get(0);
-            if (loopDetail.get("回路起点用电器").toString().equals(setName)) {
-                firstElec = loopDetail.get("回路终点用电器").toString();
+//        对当前的用电器进行一个分组
+        List<List<String>> lists = elecGroup(elecChangeablePositionSet.stream().collect(Collectors.toList()), correlationElec);
+//        按照当前的分组计算
+        int possibilityNumber = 0;
+        for (List<String> group : lists) {
+            int currentPossibility = 1;
+            for (String s : group) {
+                currentPossibility *= elecChangeablePosition.get(s).size();
+            }
+            possibilityNumber += currentPossibility;
+        }
+
+//        针对不同的阈值进行一个计算
+        for (List<String> list : lists) {
+//            对分组的进行一个计算   当这个组厘米那只有一个点的时候 直接计算     当数量达到一个量级进行一个迭代计算
+            if (list.size() == 1) {
+                TopNumber=10;
+                List<Map<String, Object>> best = findBestOneGroup(mapFile, list.get(0), elecChangeablePosition);
             } else {
-                firstElec = loopDetail.get("回路起点用电器").toString();
+                optimizeIteration(mapFile, elecChangeablePosition, list);
             }
+        }
 
-//            当前的组里面是否只有一个用电器
-            Boolean flag = true; //当前的回路是否只存在两个用电器
-            for (Map<String, Object> object : objects) {
-                String startApp = object.get("回路起点用电器").toString();
-                String endApp = object.get("回路终点用电器").toString();
-                if ((startApp.equals(setName) && !endApp.equals(firstElec)) || (endApp.equals(setName) && !startApp.equals(firstElec))) {
-                    flag = false;
+
+    }
+
+    //    当数量大到一定程度 进行优化
+    public List<Map<String, Object>> optimizeIteration(Map<String, Object> mapFile, Map<String, List<String>> elecChangeablePosition, List<String> electricalList) throws Exception {
+
+        List<Map<String, Object>> loopInfos = (List<Map<String, Object>>) mapFile.get("loopInfos");
+        List<Map<String, Object>> appPositions = (List<Map<String, Object>>) mapFile.get("appPositions");
+        List<Map<String, Object>> result = new ArrayList<>();
+
+//       首先对里面的每一个用电器的位置进行一个处理机 当用电器的可变数量在10以内最多取前五   用电器的位置在10-20之间取前10 用电器的位置在20-30之间取前15  用电器的位置在30以上取前百分之四十
+        Map<String, List<String>> newElecChangeablePosition = new HashMap<>();
+//        重新划定用电器可变的位置点
+        for (String s : electricalList) {
+            System.out.println(s);
+            List<String> list = elecChangeablePosition.get(s);
+            if (list.size() < 5) {
+                newElecChangeablePosition.put(s, list);
+            } else if (list.size() >= 5 && list.size() <= 10) {
+                TopNumber = 5;
+                List<Map<String, Object>> bestOneGroup = findBestOneGroup(mapFile, s, elecChangeablePosition);
+                List<String> address = new ArrayList<>();
+                for (Map<String, Object> map : bestOneGroup) {
+                    Map<String, String> map1 = (Map<String, String>) map.get("address");
+                    address.add(map1.get("s"));
                 }
+                newElecChangeablePosition.put(s, address);
+            } else if (list.size() > 10 && list.size() <= 20) {
+                TopNumber = 10;
+                List<Map<String, Object>> bestOneGroup = findBestOneGroup(mapFile, s, elecChangeablePosition);
+                List<String> address = new ArrayList<>();
+                for (Map<String, Object> map : bestOneGroup) {
+                    Map<String, String> map1 = (Map<String, String>) map.get("address");
+                    address.add(map1.get("s"));
+                }
+                newElecChangeablePosition.put(s, address);
+            } else if (list.size() > 20 && list.size() <= 30) {
+                TopNumber = 15;
+                List<Map<String, Object>> bestOneGroup = findBestOneGroup(mapFile, s, elecChangeablePosition);
+                List<String> address = new ArrayList<>();
+                for (Map<String, Object> map : bestOneGroup) {
+                    Map<String, String> map1 = (Map<String, String>) map.get("address");
+                    address.add(map1.get("s"));
+                }
+                newElecChangeablePosition.put(s, address);
+            } else {
+                TopNumber = list.size() * 4 / 100;
+                List<Map<String, Object>> bestOneGroup = findBestOneGroup(mapFile, s, elecChangeablePosition);
+                List<String> address = new ArrayList<>();
+                for (Map<String, Object> map : bestOneGroup) {
+                    Map<String, String> map1 = (Map<String, String>) map.get("address");
+                    address.add(map1.get("s"));
+                }
+                newElecChangeablePosition.put(s, address);
+            }
+        }
+//        按照新的位置点随机生成一批样本
+        List<List<String>> possibilityLists = initialOptimize(newElecChangeablePosition, electricalList);
+//        找出这些可变用电器的相关回路
+        List<Map<String, Object>> correlationLoopInfos=new ArrayList<>();
+        for (Map<String, Object> loopInfo : loopInfos) {
+            String startApp = loopInfo.get("startApp").toString();
+            String endApp = loopInfo.get("endApp").toString();
+            if ( !(startApp.startsWith("[") || endApp.startsWith("[")) && ( newElecChangeablePosition.containsKey(startApp) || newElecChangeablePosition.containsKey(endApp)) ){
+                correlationLoopInfos.add(loopInfo);
+            }
+        }
+//        计算在当前的方案下面筛选出来的回路成本:直接将要的回路放在里面   替换位置点的信息
+        List<Map<String, Object>> compute = compute(possibilityLists, mapFile, electricalList);
+//        开始进行一个迭代
 
-                if (flag) {
-                    if (elecGroup.containsKey(firstElec)) {
-                        List<Map<String, Object>> mapList = elecGroup.get(firstElec);
-                        if (objects.size() > mapList.size()) {
-                            elecGroup.remove(firstElec);
-                        }
+
+
+        return result;
+    }
+
+//    迭代的方案
+    public List<Map<String,Object>> hybridization(List<Map<String, Object>> compute,Map<String, Object> mapFile,List<String> electricalList) throws Exception {
+        List<Map<String,Object>> result=new ArrayList<>();
+//        首先提取出中每一个用电器对应的位置
+
+        List<List<String>> electricalAddressList=new ArrayList<>();
+        for (Map<String, Object> map : compute) {
+            List<String> electricalAddress=new ArrayList<>();
+            Map<String, String> address = (Map<String, String>) map.get("address");
+            for (String s : electricalList) {
+                electricalAddress.add(address.get(s));
+            }
+            electricalAddressList.add(electricalAddress);
+        }
+
+        return result;
+
+
+
+    }
+
+
+
+
+
+//    根据给定的位置进行计算 取前面最优的几个
+    public  List<Map<String, Object>> compute( List<List<String>> lists, Map<String, Object> mapFile, List<String> electricalList) throws Exception {
+        List<Map<String, Object>> result = new ArrayList<>();
+        List<Map<String, Object>> appPositions = (List<Map<String, Object>>) mapFile.get("appPositions");
+        ProjectCircuitInfoOutput projectCircuitInfoOutput = new ProjectCircuitInfoOutput();
+        ObjectMapper objectMapper = new ObjectMapper();
+        JsonToMap jsonToMap = new JsonToMap();
+        for (List<String> list : lists) {
+            Map<String, Object> map = new HashMap<>();
+            List<Map<String, Object>> copyAppPositions = appPositions.stream().collect(Collectors.toList());
+            for (String s : electricalList) {
+                for (Map<String, Object> copyAppPosition : copyAppPositions) {
+                    if (copyAppPosition.get("appName").toString().equals(s)) {
+                        copyAppPosition.put("unregularPointName",list.get(electricalList.indexOf(s)));
+                        continue;
                     }
                 }
             }
-        }
-
-//        分组完成，计算每一组的所有可能性
-        int totalNumberOption = 0;
-        for (String setName : elecGroup.keySet()) {
-            List<Map<String, Object>> objects = elecGroup.get(setName);
-//            当前组里面存在的可变用电器
-            Set<String> changeElec = new HashSet<>();
-            for (Map<String, Object> object : objects) {
-                if (elecChangeablePosition.containsKey(object.get("回路起点用电器").toString())) {
-                    changeElec.add(object.get("回路起点用电器").toString());
-                }
-                if (elecChangeablePosition.containsKey(object.get("回路终点用电器").toString())) {
-                    changeElec.add(object.get("回路终点用电器").toString());
-                }
+            mapFile.put("appPositions", copyAppPositions);
+            String json = projectCircuitInfoOutput.projectCircuitInfoOutput(objectMapper.writeValueAsString(mapFile));
+            Map<String, Object> calculatemap = jsonToMap.TransJsonToMap(json);
+            Map<String, Double> cost = new HashMap<>();
+            Map<String, Object> projectCircuitInfo = (Map<String, Object>) calculatemap.get("projectCircuitInfo");
+            cost.put("总成本", (Double) projectCircuitInfo.get("总成本"));
+            cost.put("总重量", (Double) projectCircuitInfo.get("回路总重量"));
+            cost.put("总长度", (Double) projectCircuitInfo.get("回路总长度"));
+            map.put("成本", cost);
+            Map<String, String> address = new HashMap<>();
+            for (String s : electricalList) {
+                address.put(s, list.get(electricalList.indexOf(s)));
             }
-            int currentOptionNumber = 1;
-            for (String elec : changeElec) {
-                List<String> changePosition = elecChangeablePosition.get(elec);
-                currentOptionNumber = currentOptionNumber * changePosition.size();
-            }
-            totalNumberOption = totalNumberOption + currentOptionNumber;
+            map.put("address", address);
+            result.add(map);
         }
-
-
-//        根据阈值进行分情况讨论
-        if (totalNumberOption <= 100){
-
-        }else if (totalNumberOption  >100000){
-            return ;
-        }else {
-//
-        }
-
-
-        int a = 1;
-//        Map<String, Object> group = group(projectInfo, elecChangeablePositionSet.stream().collect(Collectors.toList()), elecFixedLocationLibrary, functionPointSet);
-//        List<List<Map<String, Object>>> grouplists = (List<List<Map<String, Object>>>) group.get("groupLoops");
-
-
-//        首先计算一共回产生多少的方案
-//        int totalNumberOption=0;
-//        for (List<Map<String, Object>> grouplist : grouplists) {
-//
-////            首先找出这个组里面存在可变用电器的种类   接着找出这些可变的位置进行相乘  算出可能性
-//            Set<String> changeElec=new HashSet<>();
-//            for (List<Map<String, Object>> mapList : grouplists) {
-////                if ()
-//            }
-//        }
-//        int a=1;
+        return findTopTenMinDoubleMaps(result, "成本");
     }
-    public  void ElecPositionOptimize(){
 
+
+    public  List<List<String>> initialOptimize(Map<String, List<String>> newElecChangeablePosition,List<String> electricalList){
+        Random random = new Random();
+        List<List<String> > result = new ArrayList<>();
+        while (result.size()<LessRandomSamleNumber){
+            List<String> caseList = new ArrayList<>();
+            for (String s:electricalList){
+                List<String> list = newElecChangeablePosition.get(s);
+               caseList.add(list.get(random.nextInt(list.size())));
+            }
+            if (!containsList(caseList,result)){
+                result.add(caseList);
+            }
+        }
+        return result;
+    }
+
+    //    当组里面不止一个同电器，但是可变
+    public List<Map<String, Object>> findMoreGroup(Map<String, Object> mapFile, Map<String, List<String>> elecChangeablePosition, List<String> electricalList) throws Exception {
+        ProjectCircuitInfoOutput projectCircuitInfoOutput = new ProjectCircuitInfoOutput();
+        ObjectMapper objectMapper = new ObjectMapper();
+        JsonToMap jsonToMap = new JsonToMap();
+        List<Map<String, Object>> result = new ArrayList<>();
+        // 找出所有用电器存在的位置并进行排列
+        List<List<String>> allArrangements = new ArrayList<>();
+        // 用于存储当前排列
+        List<String> currentArrangement = new ArrayList<>();
+        // 递归生成所有排列
+        arrange(electricalList, elecChangeablePosition, 0, currentArrangement, allArrangements);
+//        计算每个方案的结果
+        List<Map<String, Object>> appPositions = (List<Map<String, Object>>) mapFile.get("appPositions");
+
+        for (List<String> allArrangement : allArrangements) {
+            Map<String, Object> map = new HashMap<>();
+            List<Map<String, Object>> copyAppPositions = appPositions.stream().collect(Collectors.toList());
+            for (String s : electricalList) {
+                for (Map<String, Object> copyAppPosition : copyAppPositions) {
+                    if (copyAppPosition.get("appName").toString().equals(s)) {
+                        copyAppPosition.put("unregularPointName", allArrangement.get(electricalList.indexOf(s)));
+                        continue;
+                    }
+                }
+            }
+            mapFile.put("appPositions", copyAppPositions);
+            String json = projectCircuitInfoOutput.projectCircuitInfoOutput(objectMapper.writeValueAsString(mapFile));
+            Map<String, Object> calculatemap = jsonToMap.TransJsonToMap(json);
+            Map<String, Double> cost = new HashMap<>();
+            Map<String, Object> projectCircuitInfo = (Map<String, Object>) calculatemap.get("projectCircuitInfo");
+            cost.put("总成本", (Double) projectCircuitInfo.get("总成本"));
+            cost.put("总重量", (Double) projectCircuitInfo.get("回路总重量"));
+            cost.put("总长度", (Double) projectCircuitInfo.get("回路总长度"));
+            map.put("成本", cost);
+            Map<String, String> address = new HashMap<>();
+            for (String s : electricalList) {
+                address.put(s, allArrangement.get(electricalList.indexOf(s)));
+            }
+            map.put("address", address);
+            result.add(map);
+        }
+        List<Map<String, Object>> cost = findBest(result, "成本");
+        return cost;
+    }
+
+    //    当组里面只有一个用电器的时候
+    public List<Map<String, Object>> findBestOneGroup(Map<String, Object> mapFile, String name, Map<String, List<String>> elecChangeablePosition) throws Exception {
+        List<String> list = elecChangeablePosition.get(name);
+        List<Map<String, Object>> appPositions = (List<Map<String, Object>>) mapFile.get("appPositions");
+        List<Map<String, Object>> edges = (List<Map<String, Object>>) mapFile.get("edges");
+
+        List<String> strPointNameList = new ArrayList<>();
+        List<String> endPointNameList = new ArrayList<>();
+        for (Map<String, Object> k : edges) {
+            strPointNameList.add(k.get("startPointName").toString());
+            endPointNameList.add(k.get("endPointName").toString());
+        }
+        List<List<String>> branchBreakList = new ArrayList<>();
+        for (Map<String, Object> edge : edges) {
+            if (edge.get("topologyStatusCode").equals("B")) {
+                List<String> interruptedEdgelist = new ArrayList<>();
+                interruptedEdgelist.add(edge.get("startPointName").toString());
+                interruptedEdgelist.add(edge.get("endPointName").toString());
+                branchBreakList.add(interruptedEdgelist);
+            }
+        }
+        GenerateTopoMatrix adjacencyMatrixGraph = new GenerateTopoMatrix(strPointNameList, endPointNameList, branchBreakList);//获取邻接矩阵基本信息
+        adjacencyMatrixGraph.adjacencyMatrix();//构建邻接矩阵列表及数组
+        adjacencyMatrixGraph.addEdge();//为邻接矩阵添加”边“元素
+        adjacencyMatrixGraph.getAdj();
+        List<String> allPoint = adjacencyMatrixGraph.getAllPoint();
+
+
+        ProjectCircuitInfoOutput projectCircuitInfoOutput = new ProjectCircuitInfoOutput();
+        ObjectMapper objectMapper = new ObjectMapper();
+        JsonToMap jsonToMap = new JsonToMap();
+        List<Map<String, Object>> recordsList = new ArrayList<>();
+        for (String s : list) {
+            if (!allPoint.contains(s)){
+                continue;
+            }
+            System.out.println(s);
+            Map<String, Object> map = new HashMap<>();
+            for (Map<String, Object> appPosition : appPositions) {
+                if (appPosition.get("appName").toString().equals(name)) {
+                    appPosition.put("unregularPointName", s);
+                }
+            }
+            String json = projectCircuitInfoOutput.projectCircuitInfoOutput(objectMapper.writeValueAsString(mapFile));
+            Map<String, Object> calculatemap = jsonToMap.TransJsonToMap(json);
+            Map<String, Double> cost = new HashMap<>();
+            Map<String, Object> projectCircuitInfo = (Map<String, Object>) calculatemap.get("projectCircuitInfo");
+            cost.put("总成本", (Double) projectCircuitInfo.get("总成本"));
+            cost.put("总重量", (Double) projectCircuitInfo.get("回路总重量"));
+            cost.put("总长度", (Double) projectCircuitInfo.get("回路总长度"));
+            map.put("成本", cost);
+            Map<String, String> address = new HashMap<>();
+            address.put(name, s);
+            map.put("address", address);
+            recordsList.add(map);
+        }
+        List<Map<String, Object>> cost = findBest(recordsList, "成本");
+        return cost;
+    }
+
+
+    public List<Map<String, Object>> findBest(List<Map<String, Object>> radomList, String name) {
+//       找出当中的最大值最小值
+        double minCost = Double.parseDouble(((Map<String, Object>) radomList.get(0).get(name)).get("总成本").toString());
+        double maxCost = Double.parseDouble(((Map<String, Object>) radomList.get(0).get(name)).get("总成本").toString());
+        double minWeight = Double.parseDouble(((Map<String, Object>) radomList.get(0).get(name)).get("总重量").toString());
+        double maxWeight = Double.parseDouble(((Map<String, Object>) radomList.get(0).get(name)).get("总重量").toString());
+        double minLength = Double.parseDouble(((Map<String, Object>) radomList.get(0).get(name)).get("总长度").toString());
+        double maxLength = Double.parseDouble(((Map<String, Object>) radomList.get(0).get(name)).get("总长度").toString());
+//        首先最大最小值
+        for (Map<String, Object> map : radomList) {
+            if (minCost > Double.parseDouble(((Map<String, Object>) map.get(name)).get("总成本").toString())) {
+                minCost = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总成本").toString());
+            }
+            if (maxCost < Double.parseDouble(((Map<String, Object>) map.get(name)).get("总成本").toString())) {
+                maxCost = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总成本").toString());
+            }
+            if (minWeight > Double.parseDouble(((Map<String, Object>) map.get(name)).get("总重量").toString())) {
+                minWeight = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总重量").toString());
+            }
+            if (maxWeight < Double.parseDouble(((Map<String, Object>) map.get(name)).get("总重量").toString())) {
+                maxWeight = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总重量").toString());
+            }
+
+            if (minLength > Double.parseDouble(((Map<String, Object>) map.get(name)).get("总长度").toString())) {
+                minLength = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总长度").toString());
+            }
+            if (maxLength < Double.parseDouble(((Map<String, Object>) map.get(name)).get("总长度").toString())) {
+                maxLength = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总长度").toString());
+            }
+        }
+//        对每一个list 添加一个评分
+        for (Map<String, Object> map : radomList) {
+            double allCost = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总成本").toString());
+            double weight = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总重量").toString());
+            double length = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总长度").toString());
+            double score = (allCost - minCost) / ((maxCost - minCost) + 0.0001) * 0.8 + (weight - minWeight) / ((maxWeight - minWeight) + 0.0001) * 0.5 + (length - minLength) / ((maxLength - minLength) + 0.0001) * 0.15;
+            map.put("score", score);
+        }
+        List<Map<String, Object>> score = findTopTenMinDoubleMaps(radomList, "score");
+        for (Map<String, Object> objectMap : score) {
+            objectMap.remove("score");
+        }
+        return score;
+    }
+
+    public List<Map<String, Object>> findTopTenMinDoubleMaps(List<Map<String, Object>> maps, String key) {
+        return maps.stream()
+                .sorted((m1, m2) -> {
+                    Double value1 = getDoubleValue(m1, key);
+                    Double value2 = getDoubleValue(m2, key);
+                    return value1.compareTo(value2);
+                })
+                .limit(TopNumber)
+                .collect(Collectors.toList());
+    }
+
+    private Double getDoubleValue(Map<String, Object> map, String key) {
+        Object value = map.get(key);
+        if (value instanceof Double) {
+            return (Double) value;
+        } else {
+            return Double.MAX_VALUE;
+        }
+    }
+
+
+    //    对用电器进行一个分组
+    public List<List<String>> elecGroup(List<String> elecName, List<List<String>> correlationElec) {
+        Map<String, List<String>> graph = new HashMap<>();
+        for (List<String> relation : correlationElec) {
+            String node1 = relation.get(0);
+            String node2 = relation.get(1);
+            graph.computeIfAbsent(node1, k -> new ArrayList<>()).add(node2);
+            graph.computeIfAbsent(node2, k -> new ArrayList<>()).add(node1);
+        }
+
+        // 记录节点是否已被访问过，避免重复访问
+        Map<String, Boolean> visited = new HashMap<>();
+        for (String elec : elecName) {
+            visited.put(elec, false);
+        }
+
+        List<List<String>> groups = new ArrayList<>();
+        for (String elec : elecName) {
+            if (!visited.get(elec)) {
+                List<String> group = new ArrayList<>();
+                dfs(elec, graph, visited, group);
+                groups.add(group);
+            }
+        }
+
+        return groups;
+    }
+
+    private static void dfs(String node, Map<String, List<String>> graph, Map<String, Boolean> visited, List<String> group) {
+        visited.put(node, true);
+        group.add(node);
+        if (graph.containsKey(node)) {
+            List<String> neighbors = graph.get(node);
+            for (String neighbor : neighbors) {
+                if (!visited.get(neighbor)) {
+                    dfs(neighbor, graph, visited, group);
+                }
+            }
+        }
     }
 
     public Map<String, Object> group(Map<String, Object> projectInfo, List<String> electricalSet, Map<String,
@@ -276,5 +597,26 @@ public class ElecPositionVariantCalculation {
         return resultMap;
     }
 
-
+    public boolean containsList(List<String> targetList, List<List<String>> listOfLists) {
+        for (List<String> list : listOfLists) {
+            if (list.equals(targetList)) {
+                return true;
+            }
+        }
+        return false;
+    }
+    // 递归方法进行排列
+    private static void arrange(List<String> electricalList, Map<String, List<String>> elecChangeablePosition, int index, List<String> currentArrangement, List<List<String>> allArrangements) {
+        if (index == electricalList.size()) {
+            allArrangements.add(new ArrayList<>(currentArrangement));
+            return;
+        }
+        // 获取当前电器可能的位置列表
+        List<String> positions = elecChangeablePosition.get(electricalList.get(index));
+        for (String position : positions) {
+            currentArrangement.add(position);
+            arrange(electricalList, elecChangeablePosition, index + 1, currentArrangement, allArrangements);
+            currentArrangement.remove(currentArrangement.size() - 1);
+        }
+    }
 }

@@ -1,12 +1,6 @@
 package HarnessPackOpti;
 
-import HarnessPackOpti.ErrorOutput.BunLenErrorOuput;
-import HarnessPackOpti.ErrorOutput.CircuitErrorOutput;
-import HarnessPackOpti.ErrorOutput.ElecLocationErrorOutput;
-import HarnessPackOpti.ErrorOutput.TopoErrorOutput;
-import HarnessPackOpti.ProjectInfoOutPut.ElecFixedLocationOutput;
-import HarnessPackOpti.ProjectInfoOutPut.MultiProjectCircuitInfoOutput;
-import HarnessPackOpti.ProjectInfoOutPut.ProjectCircuitInfoOutput;
+import HarnessPackOpti.directlyInterfaces.ProjectCircuitInfoOutput;
 
 import java.nio.file.Files;
 import java.io.File;

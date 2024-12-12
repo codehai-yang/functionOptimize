@@ -4,7 +4,7 @@ import HarnessPackOpti.Algorithm.FindShortestPath;
 import HarnessPackOpti.Algorithm.FindTopoBreak;
 import HarnessPackOpti.Algorithm.GenerateTopoMatrix;
 import HarnessPackOpti.JsonToMap;
-import HarnessPackOpti.directlyInterfaces.OptimizeInterfaces;
+import HarnessPackOpti.directlyInterfaces.ProjectCircuitInfoOutput;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.poi.ss.usermodel.*;
 
@@ -306,7 +306,7 @@ public class UpdateExcel {
                                                          Map<String, Map<String, List<String>>> mutexMap,
                                                          List<Map<String, List<String>>> chooseOneList,
                                                          List<List<String>> togetherBCList) throws Exception {
-        OptimizeInterfaces optimizeInterfaces = new OptimizeInterfaces();
+        ProjectCircuitInfoOutput projectCircuitInfoOutput = new ProjectCircuitInfoOutput();
         ObjectMapper objectMapper = new ObjectMapper();
         JsonToMap jsonToMap = new JsonToMap();
         List<Map<String, Object>> bestOption = new ArrayList<>();
@@ -334,7 +334,7 @@ public class UpdateExcel {
 //            首先进行一个分支打断代价计算，将当中S的打断代价为0并且在符合分支拓扑约束的条件下 将S改为B
             List<Map<String, Object>> firstEdgesDetail = createNewEdges(statueList, edges, normList);
             jsonMap.put("edges", firstEdgesDetail);
-            String firstoptimizeInterface = optimizeInterfaces.getOptimizeInterfaces(objectMapper.writeValueAsString(jsonMap));
+            String firstoptimizeInterface = projectCircuitInfoOutput.projectCircuitInfoOutput(objectMapper.writeValueAsString(jsonMap));
             Map<String, Object> firstObjectMap = jsonToMap.TransJsonToMap(firstoptimizeInterface);
 //           计算每一个分支的打断代价
             Map<String, Object> firstbundeleRelatedCircuitInfo = (Map<String, Object>) firstObjectMap.get("bundeleRelatedCircuitInfo");
@@ -406,7 +406,7 @@ public class UpdateExcel {
                                 continue;
                             }
                             jsonMap.put("edges", calculateEdgesDetail);
-                            String optimizeInterfacesresult = optimizeInterfaces.getOptimizeInterfaces(objectMapper.writeValueAsString(jsonMap));
+                            String optimizeInterfacesresult = projectCircuitInfoOutput.projectCircuitInfoOutput(objectMapper.writeValueAsString(jsonMap));
                             Map<String, Object> objectMap = jsonToMap.TransJsonToMap(optimizeInterfacesresult);
                             Map<String, Object> projectCircuitInfo = (Map<String, Object>) objectMap.get("projectCircuitInfo");
                             Double currentalCost = (Double) projectCircuitInfo.get("总成本");
@@ -443,7 +443,7 @@ public class UpdateExcel {
                 continue;
             }
             jsonMap.put("edges", EdgesDetail);
-            String optimizeInterface = optimizeInterfaces.getOptimizeInterfaces(objectMapper.writeValueAsString(jsonMap));
+            String optimizeInterface = projectCircuitInfoOutput.projectCircuitInfoOutput(objectMapper.writeValueAsString(jsonMap));
             Map<String, Object> objectMap = jsonToMap.TransJsonToMap(optimizeInterface);
 //           计算每一个分支的打断代价
             Map<String, Object> bundeleRelatedCircuitInfo = (Map<String, Object>) objectMap.get("bundeleRelatedCircuitInfo");
@@ -476,7 +476,7 @@ public class UpdateExcel {
 //           将分支打断代价小于三块的改为B 计算总成本，如果新的总成本不超过之前的三块  则就用这个方案
             List<Map<String, Object>> betweenEdgeresult = createNewEdges(statueList, edges, normList);
             jsonMap.put("edges", betweenEdgeresult);
-            String betweenoptimizeInterfacesresult = optimizeInterfaces.getOptimizeInterfaces(objectMapper.writeValueAsString(jsonMap));
+            String betweenoptimizeInterfacesresult = projectCircuitInfoOutput.projectCircuitInfoOutput(objectMapper.writeValueAsString(jsonMap));
             Map<String, Object> betweenobjectMapresult = jsonToMap.TransJsonToMap(betweenoptimizeInterfacesresult);
             Map<String, Object> betweenprojectCircuitInfo = (Map<String, Object>) betweenobjectMapresult.get("projectCircuitInfo");
             Double betweencurrentalCost = (Double) betweenprojectCircuitInfo.get("总成本");
@@ -494,7 +494,7 @@ public class UpdateExcel {
                 Boolean flag = checkFirstOption(edgesDetail, appPositions, eleclection);
                 if (flag) {
                     jsonMap.put("edges", edgesDetail);
-                    String betweenoptimizeInterfacesresultSon = optimizeInterfaces.getOptimizeInterfaces(objectMapper.writeValueAsString(jsonMap));
+                    String betweenoptimizeInterfacesresultSon = projectCircuitInfoOutput.projectCircuitInfoOutput(objectMapper.writeValueAsString(jsonMap));
                     Map<String, Object> betweenobjectMapresultSon = jsonToMap.TransJsonToMap(betweenoptimizeInterfacesresultSon);
                     Map<String, Object> betweenprojectCircuitInfoSon = (Map<String, Object>) betweenobjectMapresultSon.get("projectCircuitInfo");
                     Double betweencurrentalCostSon = (Double) betweenprojectCircuitInfoSon.get("总成本");
@@ -512,7 +512,7 @@ public class UpdateExcel {
 //            对最终的方案进行一个计算  并且按照格式进行一个返回
             List<Map<String, Object>> finalEdgeresult = createNewEdges(statueList, edges, normList);
             jsonMap.put("edges", finalEdgeresult);
-            String optimizeInterfacesresult = optimizeInterfaces.getOptimizeInterfaces(objectMapper.writeValueAsString(jsonMap));
+            String optimizeInterfacesresult = projectCircuitInfoOutput.projectCircuitInfoOutput(objectMapper.writeValueAsString(jsonMap));
             Map<String, Object> objectMapresult = jsonToMap.TransJsonToMap(optimizeInterfacesresult);
             Map<String, Object> projectCircuitInfo = (Map<String, Object>) objectMapresult.get("projectCircuitInfo");
             Map<String, Double> finalCostDetail = new HashMap<>();
