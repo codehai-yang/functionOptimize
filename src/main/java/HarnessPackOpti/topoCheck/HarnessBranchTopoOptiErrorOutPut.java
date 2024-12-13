@@ -57,7 +57,7 @@ public class HarnessBranchTopoOptiErrorOutPut {
         errorOutput.put(" 组内只保留一个C:分支不参与“团内分支一起变”-error", chooseOneCMap.get("clashGroupList"));
         //    闭环不发生在制定分支：分支不能只选S
         List<String> list1 = wearOnlyS(edges);
-        errorOutput.put("闭环不发生在制定分支:分支不能只选S", list1);
+        errorOutput.put("闭环不发生在制定分支:分支不能只选S-error", list1);
         ObjectMapper objectMapper = new ObjectMapper();
         String jsonString = objectMapper.writeValueAsString(errorOutput);
         return errorOutput;
@@ -67,8 +67,8 @@ public class HarnessBranchTopoOptiErrorOutPut {
     public List<String> wearOnlyS(List<Map<String, Object>> edges) {
         List<String> resultList = new ArrayList<>();
         for (Map<String, Object> edge : edges) {
-            if (edge.get("closedLoop").toString().equals("O") && !edge.get("statusS").toString().isEmpty()) {
-                if (edge.get("statusC").toString().isEmpty()  &&  edge.get("statusB").toString().isEmpty()) {
+            if (edge.get("closedLoop") != null && edge.get("closedLoop").toString().equals("O") && !edge.get("statusS").toString().isEmpty()) {
+                if (edge.get("statusC").toString().isEmpty() && edge.get("statusB").toString().isEmpty()) {
                     resultList.add(edge.get("id").toString());
                 }
             }
@@ -83,7 +83,7 @@ public class HarnessBranchTopoOptiErrorOutPut {
         Map<String, Map<String, List<String>>> chooseOneMap = new HashMap<>();
         for (Map<String, Object> edge : edges) {
             if (edge.get("oneC") != null) {
-                if (! edge.get("changeTogether").toString().isEmpty()) {
+                if (!edge.get("changeTogether").toString().isEmpty()) {
                     clashGroupList.add(edge.get("id").toString());
                     continue;
                 }
@@ -137,15 +137,15 @@ public class HarnessBranchTopoOptiErrorOutPut {
         List<String> onlyOneB = new ArrayList<>();
         List<String> NotChooseB = new ArrayList<>();
         for (Map<String, Object> edge : edges) {
-           if (!edge.get("mutualExclusion").toString().isEmpty()){
-               if (!edge.get("statusB").toString().isEmpty()) {
-                   if (!(!edge.get("statusC").toString().isEmpty() || !edge.get("statusS").toString().isEmpty())) {
-                       onlyOneB.add(edge.get("id").toString());
-                   }
-               } else {
-                   NotChooseB.add(edge.get("id").toString());
-               }
-           }
+            if (edge.get("mutualExclusion") != null && !edge.get("mutualExclusion").toString().isEmpty()) {
+                if (!edge.get("statusB").toString().isEmpty()) {
+                    if (!(!edge.get("statusC").toString().isEmpty() || !edge.get("statusS").toString().isEmpty())) {
+                        onlyOneB.add(edge.get("id").toString());
+                    }
+                } else {
+                    NotChooseB.add(edge.get("id").toString());
+                }
+            }
         }
         Map<String, List<String>> reultMap = new HashMap<>();
         reultMap.put("onlyOneB", onlyOneB);
@@ -159,8 +159,8 @@ public class HarnessBranchTopoOptiErrorOutPut {
         List<String> questionList = new ArrayList<>();
         List<Map<String, Object>> edges = (List<Map<String, Object>>) jsonMap.get("edges");
         for (Map<String, Object> edge : edges) {
-            if (!edge.get("changeTogether").toString().isEmpty() ) {
-                if ( edge.get("statusB").toString().isEmpty() || edge.get("statusC").toString().isEmpty()){
+            if (edge.get("changeTogether") != null && !edge.get("changeTogether").toString().isEmpty()) {
+                if (edge.get("statusB").toString().isEmpty() || edge.get("statusC").toString().isEmpty()) {
                     questionList.add(edge.get("id").toString());
                 }
 
@@ -200,11 +200,11 @@ public class HarnessBranchTopoOptiErrorOutPut {
             primeList.add(edge.get("topologyStatusCode").toString());
 //            勾选的情况为 sc的时候 当作c扔到 fixedList中去
 //            将穿腔的id添加到wearId中去
-            if (!edge.get("closedLoop").toString().isEmpty()) {
+            if (edge.get("closedLoop") != null && !edge.get("closedLoop").toString().isEmpty()) {
                 wearId.add(edge.get("id").toString());
             }
 //            存在互斥的情况 将id添加到mutexMap中去
-            if (!edge.get("mutualExclusion").toString().isEmpty()) {
+            if (edge.get("mutualExclusion") != null && !edge.get("mutualExclusion").toString().isEmpty()) {
                 String mutexName = edge.get("mutualExclusion").toString();
                 String[] split = mutexName.split("-");
                 if (mutexMap.containsKey(split[0])) {
@@ -336,7 +336,7 @@ public class HarnessBranchTopoOptiErrorOutPut {
 
             }
 //            剩下的都是在BC中进行一个挑选
-            if (edge.get("changeTogether").toString().isEmpty()) {
+            if (edge.get("changeTogether")==null || edge.get("changeTogether").toString().isEmpty()) {
                 singleBCList.add(edge.get("id").toString());
             } else {
                 if (togetherBCMap.containsKey(edge.get("changeTogether").toString())) {
@@ -434,19 +434,19 @@ public class HarnessBranchTopoOptiErrorOutPut {
         List<List<String>> breakRec = breakRecognize.recognizeBreak(adjacencyMatrixGraph.getAdj(),
                 adjacencyMatrixGraph.getAllPoint());
         List<List<String>> strToEndFamily = new ArrayList<>();
-        Map<String,List<String>> breakRecIdList = new HashMap<>();
+        Map<String, List<String>> breakRecIdList = new HashMap<>();
         for (Map<String, Object> edge : edges) {
             String start = edge.get("startPointName").toString();
             String end = edge.get("endPointName").toString();
             for (int i = 0; i < breakRec.size(); i++) {
                 List<String> list = breakRec.get(i);
                 if (list.contains(start) && list.contains(end)) {
-                    if (breakRecIdList.containsKey(Integer.toString(i))){
+                    if (breakRecIdList.containsKey(Integer.toString(i))) {
                         breakRecIdList.get(Integer.toString(i)).add(edge.get("id").toString());
-                    }else {
+                    } else {
                         List<String> list1 = new ArrayList<>();
                         list1.add(edge.get("id").toString());
-                        breakRecIdList.put(Integer.toString(i),list1);
+                        breakRecIdList.put(Integer.toString(i), list1);
                     }
                 }
             }
@@ -456,8 +456,6 @@ public class HarnessBranchTopoOptiErrorOutPut {
         for (String key : stringSet) {
             strToEndFamily.add(breakRecIdList.get(key));
         }
-
-
 
 
         Set<String> elecRoundExistEdges = new HashSet<>();

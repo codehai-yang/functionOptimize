@@ -139,11 +139,7 @@ public class ProjectCircuitInfoOutput {
 //        进行计算  并且将最终的结果添加到 loopdetails里面
 //        对固定两点的进行计算
         for (Map<String, String> list : fixTwoPoints) {
-
             Map<String, Object> twoPointInfo = findTwoPointInfo(list, projectInfo, adjacencyMatrixGraph, elecFixedLocationLibrary, true, null, electricalSet, elecBusinessPrice);
-            if (twoPointInfo.get("回路id").toString().equals("03f6541a-3eca-41ae-9288-7aa4d4397e3c")){
-                int a=1;
-            }
             loopdetails.put(twoPointInfo.get("回路id").toString(), twoPointInfo);
         }
 //        对焊点的进行计算
@@ -579,8 +575,9 @@ public class ProjectCircuitInfoOutput {
         return json;
     }
 
-    public Map<String, Object> group(Map<String, Object> projectInfo, List<String> electricalSet, Map<String,
-            Map<String, String>> elecFixedLocationLibrary, Set<String> functionPointSet) throws JsonProcessingException {
+    public Map<String, Object> group(Map<String, Object> projectInfo, List<String> electricalSet,
+                                     Map<String, Map<String, String>> elecFixedLocationLibrary,
+                                     Set<String> functionPointSet) throws JsonProcessingException {
 
         Map<String, Object> resultMap = new HashMap<>();
         //        对集合里面的回路进行一个分类 一类是可变的  一类是不可变的

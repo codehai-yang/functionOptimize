@@ -65,16 +65,22 @@ public class ReadExcelTotxt {
         }
 
         for (Map<String, Object> appPosition : appPositions){
+            Boolean flag = false;
             String appName = appPosition.get("appName").toString();
             List<String> changePosition=new ArrayList<>();
             if (contentMap.containsKey(appName)){
                 List<String> list = contentMap.get(appName);
                 if (list.size()==1 && list.get(0).equals("all")){
                     changePosition=allPoints;
+                    flag=true;
                 }else{
+                    if (list.size()>0){
+                        flag=true;
+                    }
                     changePosition=list;
                 }
             }
+            appPosition.put("changeAddressStatus",flag);
             appPosition.put("changeAddress",changePosition);
         }
         mapFile.put("appPositions",appPositions);

@@ -44,10 +44,36 @@ public class ElecPositionVariantCalculation {
         ReadProjectInfo readProjectInfo = new ReadProjectInfo();
         Map<String, Object> projectInfo = readProjectInfo.getProjectInfo(mapFile);
         List<Map<String, Object>> appPositions = (List<Map<String, Object>>) mapFile.get("appPositions");
+        List<Map<String, Object>> edges = (List<Map<String, Object>>) mapFile.get("edges");
         List<Map<String, Object>> loopInfos = (List<Map<String, Object>>) projectInfo.get("回路用电器信息");
 
         ReadWireInfoLibrary readWireInfoLibrary = new ReadWireInfoLibrary();
         Map<String, Map<String, String>> elecFixedLocationLibrary = readWireInfoLibrary.getElecFixedLocationLibrary();
+
+
+
+
+        List<String> strPointNameList = new ArrayList<>();
+        List<String> endPointNameList = new ArrayList<>();
+        for (Map<String, Object> k : edges) {
+            strPointNameList.add(k.get("startPointName").toString());
+            endPointNameList.add(k.get("endPointName").toString());
+        }
+        List<List<String>> branchBreakList = new ArrayList<>();
+        for (Map<String, Object> edge : edges) {
+            if (edge.get("topologyStatusCode").equals("B")) {
+                List<String> interruptedEdgelist = new ArrayList<>();
+                interruptedEdgelist.add(edge.get("startPointName").toString());
+                interruptedEdgelist.add(edge.get("endPointName").toString());
+                branchBreakList.add(interruptedEdgelist);
+            }
+        }
+        GenerateTopoMatrix adjacencyMatrixGraph = new GenerateTopoMatrix(strPointNameList, endPointNameList, branchBreakList);//获取邻接矩阵基本信息
+        adjacencyMatrixGraph.adjacencyMatrix();//构建邻接矩阵列表及数组
+        adjacencyMatrixGraph.addEdge();//为邻接矩阵添加”边“元素
+        adjacencyMatrixGraph.getAdj();
+        List<String> allPoint = adjacencyMatrixGraph.getAllPoint();
+
 
 
 //        首先找出当中位置不固定的用电器
@@ -60,7 +86,9 @@ public class ElecPositionVariantCalculation {
                 functionPointSet.add(appName);
             }
             if (changePosition.size() > 1) {
-                elecChangeablePosition.put(appName, changePosition);
+                elecChangeablePosition.put(appName, changePosition.stream()
+                        .filter(allPoint::contains)
+                        .collect(Collectors.toList()));
             }
         }
         Set<String> elecChangeablePositionSet = new HashSet<>(elecChangeablePosition.keySet());
@@ -143,7 +171,6 @@ public class ElecPositionVariantCalculation {
             BestCost = new HashMap<>();
             BestRepetitionNumber=0;
         }
-
         int bestRepetitionNumber = 0;
     }
 
@@ -441,26 +468,6 @@ public class ElecPositionVariantCalculation {
         List<Map<String, Object>> appPositions = (List<Map<String, Object>>) mapFile.get("appPositions");
         List<Map<String, Object>> edges = (List<Map<String, Object>>) mapFile.get("edges");
 
-        List<String> strPointNameList = new ArrayList<>();
-        List<String> endPointNameList = new ArrayList<>();
-        for (Map<String, Object> k : edges) {
-            strPointNameList.add(k.get("startPointName").toString());
-            endPointNameList.add(k.get("endPointName").toString());
-        }
-        List<List<String>> branchBreakList = new ArrayList<>();
-        for (Map<String, Object> edge : edges) {
-            if (edge.get("topologyStatusCode").equals("B")) {
-                List<String> interruptedEdgelist = new ArrayList<>();
-                interruptedEdgelist.add(edge.get("startPointName").toString());
-                interruptedEdgelist.add(edge.get("endPointName").toString());
-                branchBreakList.add(interruptedEdgelist);
-            }
-        }
-        GenerateTopoMatrix adjacencyMatrixGraph = new GenerateTopoMatrix(strPointNameList, endPointNameList, branchBreakList);//获取邻接矩阵基本信息
-        adjacencyMatrixGraph.adjacencyMatrix();//构建邻接矩阵列表及数组
-        adjacencyMatrixGraph.addEdge();//为邻接矩阵添加”边“元素
-        adjacencyMatrixGraph.getAdj();
-        List<String> allPoint = adjacencyMatrixGraph.getAllPoint();
 
 
         ProjectCircuitInfoOutput projectCircuitInfoOutput = new ProjectCircuitInfoOutput();
@@ -468,9 +475,6 @@ public class ElecPositionVariantCalculation {
         JsonToMap jsonToMap = new JsonToMap();
         List<Map<String, Object>> recordsList = new ArrayList<>();
         for (String s : list) {
-            if (!allPoint.contains(s)) {
-                continue;
-            }
             System.out.println(s);
             Map<String, Object> map = new HashMap<>();
             for (Map<String, Object> appPosition : appPositions) {
