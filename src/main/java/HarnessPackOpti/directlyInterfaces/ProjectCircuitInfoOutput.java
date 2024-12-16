@@ -19,13 +19,6 @@ import java.util.stream.Collectors;
 
 public class ProjectCircuitInfoOutput {
 
-    public static void main(String[] args) throws Exception {
-        File file = new File("data/DataCoopWithEB/1022.txt");
-        String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
-       ProjectCircuitInfoOutput projectCircuitInfoOutput = new ProjectCircuitInfoOutput();
-       projectCircuitInfoOutput.projectCircuitInfoOutput(jsonContent);
-    }
-
 
     public String projectCircuitInfoOutput(String fileStringFormat) throws Exception {
         JsonToMap jsonToMap = new JsonToMap();
@@ -140,6 +133,10 @@ public class ProjectCircuitInfoOutput {
 //        对固定两点的进行计算
         for (Map<String, String> list : fixTwoPoints) {
             Map<String, Object> twoPointInfo = findTwoPointInfo(list, projectInfo, adjacencyMatrixGraph, elecFixedLocationLibrary, true, null, electricalSet, elecBusinessPrice);
+//           if (twoPointInfo.get("回路id").toString().equals("03f6541a-3eca-41ae-9288-7aa4d4397e3c")){
+//               int demo=1;
+//           }
+//            System.out.println(twoPointInfo.get("回路id").toString());
             loopdetails.put(twoPointInfo.get("回路id").toString(), twoPointInfo);
         }
 //        对焊点的进行计算

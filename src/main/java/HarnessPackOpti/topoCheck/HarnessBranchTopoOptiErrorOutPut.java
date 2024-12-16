@@ -14,14 +14,11 @@ import java.util.stream.Collectors;
 //在进行分支拓扑优化前，对给定的格式进行检查，查看是否符合要求
 public class HarnessBranchTopoOptiErrorOutPut {
 
-
     public static void main(String[] args) throws Exception {
-
         File file = new File("data/DataCoopWithEB/拓扑检查问题.txt");
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
-        HarnessBranchTopoOptiErrorOutPut topoOptimizeOutput = new HarnessBranchTopoOptiErrorOutPut();
-        topoOptimizeOutput.topoOptimizeOutput(jsonContent);
-
+        HarnessBranchTopoOptiErrorOutPut harnessBranchTopoOptiErrorOutPut = new HarnessBranchTopoOptiErrorOutPut();
+        harnessBranchTopoOptiErrorOutPut.topoOptimizeOutput(jsonContent);
     }
 
 
