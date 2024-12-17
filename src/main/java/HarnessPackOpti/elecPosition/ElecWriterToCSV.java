@@ -20,11 +20,9 @@ import java.util.Map;
  * @Date 2024/11/06/14:37
  */
 public class ElecWriterToCSV {
-
-
     //   将每次迭代 最优的方案记录到excel表格中
-    public void writeToExcel(List<Map<String, Object>> bestList, String number, String name) throws Exception {
-// 如果number是0就是初始样本 或者 不需要迭代的样本 此时是需要写入标题
+    public void writeToExcel(List<Map<String, Object>> bestList, String number, String name) {
+        // 如果number是0就是初始样本 或者 不需要迭代的样本 此时是需要写入标题
         String filePath = "./data/DataCoopWithEB/elec/elec.xlsx";
         try (Workbook workbook = new XSSFWorkbook(new File(filePath));
              FileOutputStream fileOut = new FileOutputStream(filePath)) {
