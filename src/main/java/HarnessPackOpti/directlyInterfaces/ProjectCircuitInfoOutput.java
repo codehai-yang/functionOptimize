@@ -1440,9 +1440,7 @@ public class ProjectCircuitInfoOutput {
             return groupMap;
         }
 //      返回中心点最优的那一条信息
-        return
-
-                splicePositionSelect(groupMap);
+        return splicePositionSelect(groupMap);
 
     }
 
