@@ -8,7 +8,7 @@ public class ToPoTest {
         File file = new File("data/DataCoopWithEB/topoTxT/拓扑优化.txt");
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
         HarnessBranchTopoOptimize topoDemo = new HarnessBranchTopoOptimize();
-//        topoDemo.topoOptimize(jsonContent);
+        topoDemo.topoOptimize(jsonContent);
         OptimizeStopInput optimizeStopInput = new OptimizeStopInput();
 
         Thread logicThread2 = new Thread(() -> {
@@ -21,7 +21,7 @@ public class ToPoTest {
         logicThread2.start();
 
         try {
-            Thread.sleep(300000); // 等待5秒
+            Thread.sleep(30000); // 等待5秒
             optimizeStopInput.stopTopoOptimize("f8867789-63e1-4342-b791-bf3fedc1cac7");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

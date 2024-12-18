@@ -1964,7 +1964,6 @@ public class HarnessBranchTopoOptimize {
         for (int i = 0; i < top25Size; i++) {
             top25Keys.add(keysList.get(i));
         }
-
         return top25Keys;
     }
 

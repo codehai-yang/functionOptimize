@@ -18,6 +18,12 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 public class ProjectCircuitInfoOutput {
+    public static void main(String[] args) throws Exception {
+        File file = new File("data/DataCoopWithEB/1022.txt");
+        String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
+        ProjectCircuitInfoOutput projectCircuitInfoOutput = new ProjectCircuitInfoOutput();
+        projectCircuitInfoOutput.projectCircuitInfoOutput(jsonContent);
+    }
 
 
     public String projectCircuitInfoOutput(String fileStringFormat) throws Exception {

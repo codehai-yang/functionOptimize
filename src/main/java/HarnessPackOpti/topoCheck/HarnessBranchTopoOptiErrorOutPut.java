@@ -25,14 +25,41 @@ public class HarnessBranchTopoOptiErrorOutPut {
     public Map<String, Object> topoOptimizeOutput(String jsonContent) throws Exception {
 //        首先对txt文件进行解析
         JsonToMap jsonToMap = new JsonToMap();
+        ObjectMapper objectMapper = new ObjectMapper();
+
         Map<String, Object> map = jsonToMap.TransJsonToMap(jsonContent);
         List<Map<String, Object>> edges = (List<Map<String, Object>>) map.get("edges");
+//      以防万一    将勾选的BSC  NULL   全部替换为”“
+        for (Map<String, Object> edge : edges) {
+            if (edge.get("statusB") == null) {
+                edge.put("statusB", "");
+            }
+            if (edge.get("statusC") == null) {
+                edge.put("statusC", "");
+            }
+            if (edge.get("statusS") == null) {
+                edge.put("statusS", "");
+            }
+        }
+
 
         Map<String, Object> errorOutput = new HashMap<>();
 
         //    分支未选择通断变种
         List<String> edgeWhereChooseStatus = edgeWhereChooseStatus(edges);
         errorOutput.put("分支未选择通断变种-error", edgeWhereChooseStatus);
+
+        if (edgeWhereChooseStatus.size() > 0) {
+            errorOutput.put("用电器所在点未连接分支:点两侧分支不能同时只选B-error", new ArrayList<>());
+            errorOutput.put("整车分支不连通-error", new ArrayList<>());
+            errorOutput.put("组内分支一起变:分支未同时选B&C-error", new ArrayList<>());
+            errorOutput.put(" 组与组变种互斥:分支未包含B-error", new ArrayList<>());
+            errorOutput.put(" 组与组变种互斥:分支不能只选B-error", new ArrayList<>());
+            errorOutput.put(" 组内只保留一个C:分支未包含C-error", new ArrayList<>());
+            errorOutput.put(" 组内只保留一个C:分支不参与“团内分支一起变”-error", new ArrayList<>());
+            errorOutput.put("闭环不发生在制定分支:分支不能只选S-error", new ArrayList<>());
+            return errorOutput;
+        }
         Map<String, Object> topoMeaningfulresult = topoMeaningful(map);
         //    用电器所在点未连接分支
         errorOutput.put("用电器所在点未连接分支:点两侧分支不能同时只选B-error", topoMeaningfulresult.get("elecRoundExistEdges"));
@@ -55,7 +82,6 @@ public class HarnessBranchTopoOptiErrorOutPut {
         //    闭环不发生在制定分支：分支不能只选S
         List<String> list1 = wearOnlyS(edges);
         errorOutput.put("闭环不发生在制定分支:分支不能只选S-error", list1);
-        ObjectMapper objectMapper = new ObjectMapper();
         String jsonString = objectMapper.writeValueAsString(errorOutput);
         return errorOutput;
     }
@@ -333,7 +359,7 @@ public class HarnessBranchTopoOptiErrorOutPut {
 
             }
 //            剩下的都是在BC中进行一个挑选
-            if (edge.get("changeTogether")==null || edge.get("changeTogether").toString().isEmpty()) {
+            if (edge.get("changeTogether") == null || edge.get("changeTogether").toString().isEmpty()) {
                 singleBCList.add(edge.get("id").toString());
             } else {
                 if (togetherBCMap.containsKey(edge.get("changeTogether").toString())) {
@@ -467,7 +493,7 @@ public class HarnessBranchTopoOptiErrorOutPut {
 
         }
         result.put("breakRec", strToEndFamily);
-        result.put("elecRoundExistEdges", elecRoundExistEdges);
+        result.put("elecRoundExistEdges", elecRoundExistEdges.stream().collect(Collectors.toList()));
         return result;
 
     }
@@ -516,13 +542,13 @@ public class HarnessBranchTopoOptiErrorOutPut {
         for (Map<String, Object> edge : edges) {
 
             int selectNumber = 0;
-            if (!edge.get("statusB").toString().isEmpty()) {
+            if (edge.get("statusB") != null && !edge.get("statusB").toString().isEmpty()) {
                 selectNumber++;
             }
-            if (!edge.get("statusS").toString().isEmpty()) {
+            if (edge.get("statusS") != null && !edge.get("statusS").toString().isEmpty()) {
                 selectNumber++;
             }
-            if (!edge.get("statusC").toString().isEmpty()) {
+            if (edge.get("statusC") != null && !edge.get("statusC").toString().isEmpty()) {
                 selectNumber++;
             }
             if (selectNumber == 0) {
