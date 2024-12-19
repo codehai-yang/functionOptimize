@@ -34,9 +34,8 @@ public class ProjectCircuitInfoOutput {
         List<Map<String, Object>> points = (List<Map<String, Object>>) projectInfo.get("所有端点信息");
         List<Map<String, Object>> loopInfos = (List<Map<String, Object>>) projectInfo.get("回路用电器信息");
         List<Map<String, String>> edges = (List<Map<String, String>>) projectInfo.get("所有分支信息");
-        Map<String, Object> projectMsg = (Map<String, Object>) projectInfo.get("项目基本信息");
         Map<String, Object> caseInfo = (Map<String, Object>) projectInfo.get("方案信息");
-        Boolean whetherToChange = caseInfo.get("直连接口是否发生变化").toString().equals("true")? true : false;
+        Boolean whetherToChange = caseInfo.get("直连接口是否发生变化")==null || caseInfo.get("直连接口是否发生变化").toString().equals("false")? false : true;
 
 
         List<String> strPointName = new ArrayList<>();
