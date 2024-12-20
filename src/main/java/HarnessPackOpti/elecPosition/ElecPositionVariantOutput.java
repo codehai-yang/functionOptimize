@@ -20,15 +20,14 @@ public class ElecPositionVariantOutput {
 
     public void ElecPositionVariantOutput(String jsonContent) throws Exception {
         JsonToMap jsonToMap = new JsonToMap();
-        Map<String, Object> mapFile = jsonToMap.TransJsonToMap(jsonContent);
+        Map<String, Object> initmapFile = jsonToMap.TransJsonToMap(jsonContent);
         ReadProjectInfo readProjectInfo = new ReadProjectInfo();
-        Map<String, Object> projectInfo = readProjectInfo.getProjectInfo(mapFile);
-        List<Map<String, Object>> appPositions = (List<Map<String, Object>>) mapFile.get("appPositions");
-        List<Map<String, Object>> edges = (List<Map<String, Object>>) mapFile.get("edges");
+        Map<String, Object> projectInfo = readProjectInfo.getProjectInfo(initmapFile);
+        List<Map<String, Object>> appPositions = (List<Map<String, Object>>) initmapFile.get("appPositions");
+        List<Map<String, Object>> edges = (List<Map<String, Object>>) initmapFile.get("edges");
         List<Map<String, Object>> loopInfos = (List<Map<String, Object>>) projectInfo.get("loopInfos");
 
-        ReadWireInfoLibrary readWireInfoLibrary = new ReadWireInfoLibrary();
-        Map<String, Map<String, String>> elecFixedLocationLibrary = readWireInfoLibrary.getElecFixedLocationLibrary();
+
         List<String> strPointNameList = new ArrayList<>();
         List<String> endPointNameList = new ArrayList<>();
         for (Map<String, Object> k : edges) {
@@ -50,25 +49,65 @@ public class ElecPositionVariantOutput {
         adjacencyMatrixGraph.getAdj();
         List<String> allPoint = adjacencyMatrixGraph.getAllPoint();
 
-//        当前用电说了位置可变，没有勾选可变的位置点
+
+        ReadWireInfoLibrary readWireInfoLibrary = new ReadWireInfoLibrary();
+        Map<String, Map<String, String>> elecFixedLocationLibrary = readWireInfoLibrary.getElecFixedLocationLibrary();
 
 
+//        检查用电器是否设置位置变种
+//        用电器选择了 在指定不过点上变更 却没有选点
 
-//        选的点两端分支都为B
-//        数量太大了 error
+//        用电器选择了 在指定点上变更 选的点不在分支上
 
+        List<String> changeAddressStatusIsNull = new ArrayList<>();
+        List<String> lackAddress = new ArrayList<>();
+        Map<String, List<String>> addressError = new HashMap<>();
+        for (Map<String, Object> appPosition : appPositions) {
+            String appName = appPosition.get("appName").toString();
+            if (appPosition.get("changeAddressStatus") == null) {
+                changeAddressStatusIsNull.add(appName);
+                continue;
+            }
+            if (appPosition.get("changeAddressStatus").toString().equals("1")) {
+                List<String> list = (List<String>) appPosition.get("changeAddress");
+                if (list.size() == 0) {
+                    lackAddress.add(appName);
+                    continue;
+                }
+            }
+
+            if (appPosition.get("changeAddressStatus").toString().equals("1")) {
+                List<String> list = (List<String>) appPosition.get("changeAddress");
+                List<String> error = new ArrayList<>();
+                for (String s : list) {
+                    if (!allPoint.contains(s)) {
+                        error.add(s);
+                    }
+                }
+                if (error.size() > 0) {
+                    addressError.put(appName, error);
+                }
+            }
+        }
+
+//        用电器的位置变种过多
 
         //        首先找出当中位置不固定的用电器
         Map<String, List<String>> elecChangeablePosition = new HashMap<>();
-        Set<String> functionPointSet = new HashSet<>();
         for (Map<String, Object> appPosition : appPositions) {
-            String appName = appPosition.get("appName").toString();
-            List<String> changePosition = (List<String>) appPosition.get("changeAddress");
-            if (appName.startsWith("[")) {
-                functionPointSet.add(appName);
+            if (appPosition.get("changeAddressStatus").toString().equals("1")) {
+                String appName = appPosition.get("appName").toString();
+                List<String> list = (List<String>) appPosition.get("changeAddress");
+                list.retainAll(allPoint);
+                elecChangeablePosition.put(appName, list);
+            } else if (appPosition.get("changeAddressStatus").toString().equals("2")) {
+                String appName = appPosition.get("appName").toString();
+                elecChangeablePosition.put(appName, allPoint);
             }
         }
         Set<String> elecChangeablePositionSet = new HashSet<>(elecChangeablePosition.keySet());
+
+
 //        筛选出可变的回路
         List<Map<String, Object>> unfixedLoopInfoList = new ArrayList<>();
         for (Map<String, Object> loopInfo : loopInfos) {
@@ -86,8 +125,6 @@ public class ElecPositionVariantOutput {
             for (int j = i + 1; j < elecChangeablePositionList.size(); j++) {
                 String elec1 = elecChangeablePositionList.get(i);
                 String elec2 = elecChangeablePositionList.get(j);
-
-
                 List<Map<String, Object>> group = new ArrayList<>();
                 for (Map<String, Object> map : unfixedLoopInfoList) {
                     if ((map.get("startApp").equals(elec1) && map.get("endApp").equals(elec2))
@@ -113,16 +150,38 @@ public class ElecPositionVariantOutput {
 //        对当前的用电器进行一个分组
         List<List<String>> lists = elecGroup(elecChangeablePositionSet.stream().collect(Collectors.toList()), correlationElec);
 //        按照当前的分组计算
-        int possibilityNumber = 0;
+
+        Map<String, Long> costNumberMap=new HashMap<>();
         for (List<String> group : lists) {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < group.size(); i++) {
+                sb.append(group.get(i));
+                if (i < group.size() - 1) {
+                    sb.append("&");
+                }
+            }
+            String resultElectrical = sb.toString();
             int currentPossibility = 1;
             for (String s : group) {
                 currentPossibility *= elecChangeablePosition.get(s).size();
             }
-            possibilityNumber += currentPossibility;
+            costNumberMap.put(resultElectrical, (long) currentPossibility);
+        }
+//        计算出所有的
+        long allPossibilityNumber = 0;
+        for (Long value : costNumberMap.values()) {
+            allPossibilityNumber += value;
+        }
+        if (allPossibilityNumber>1000){
+
+        }else {
+
         }
 
+
     }
+
+
     public List<List<String>> elecGroup(List<String> elecName, List<List<String>> correlationElec) {
         Map<String, List<String>> graph = new HashMap<>();
         for (List<String> relation : correlationElec) {
@@ -149,6 +208,7 @@ public class ElecPositionVariantOutput {
 
         return groups;
     }
+
     private static void dfs(String node, Map<String, List<String>> graph, Map<String, Boolean> visited, List<String> group) {
         visited.put(node, true);
         group.add(node);
@@ -161,4 +221,6 @@ public class ElecPositionVariantOutput {
             }
         }
     }
+
+
 }

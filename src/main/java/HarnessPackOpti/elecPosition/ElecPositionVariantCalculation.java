@@ -8,10 +8,7 @@ import HarnessPackOpti.JsonToMap;
 import HarnessPackOpti.directlyInterfaces.ProjectCircuitInfoOutput;
 import HarnessPackOpti.topoOptimize.OptimizeStopStatusStore;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
 import java.io.*;
-import java.lang.reflect.Type;
 import java.nio.file.Files;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -21,7 +18,7 @@ public class ElecPositionVariantCalculation {
     public static Integer TopNumber = 0;
     public static Integer PointNumber = 0;
     //    初始样本最少为多少
-    public static final Integer LessRandomSamleNumber = 100;
+    public static final Integer LessRandomSamleNumber = 1000;
     //    仓库
     public static List<List<String>> WareHouse = new ArrayList<>();
     //    自动补全的次数
@@ -33,7 +30,9 @@ public class ElecPositionVariantCalculation {
     //    迭代重复的次数限值
     public static Integer IterationRestrictNumber = 20;
     //    初代样本量
-    public static Integer InitialSampleNumber = 50;
+    public static Integer InitialSampleNumber = 2000;
+//    暂时存储的数据
+    public  static   List<Map<String, Object>> TemporaryStorage= new ArrayList<>();
 
 
     private final OptimizeStopStatusStore optimizeStopStatusStore;
@@ -169,16 +168,7 @@ public class ElecPositionVariantCalculation {
         }
 //        对当前的用电器进行一个分组
         List<List<String>> lists = elecGroup(elecChangeablePositionSet.stream().collect(Collectors.toList()), correlationElec);
-//        按照当前的分组计算
 
-//        int possibilityNumber = 0;
-//        for (List<String> group : lists) {
-//            int currentPossibility = 1;
-//            for (String s : group) {
-//                currentPossibility *= elecChangeablePosition.get(s).size();
-//            }
-//            possibilityNumber += currentPossibility;
-//        }
         List<Map<String, Object>> bestList = new ArrayList<>();
         ElecWriterToCSV writerToCSV = new ElecWriterToCSV();
 //        针对不同的阈值进行一个计算
@@ -254,10 +244,6 @@ public class ElecPositionVariantCalculation {
                 bestList.add(inAllAddress);
             }
         }
-
-
-
-
         String json = objectMapper.writeValueAsString(bestList);
         System.out.println(json);
         return json;
@@ -327,7 +313,8 @@ public class ElecPositionVariantCalculation {
                 newElecChangeablePosition.put(s, address);
             }
         }
-        TopNumber=10;
+
+        TopNumber=PointNumber;
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < electricalList.size(); i++) {
             sb.append(electricalList.get(i));
@@ -343,7 +330,7 @@ public class ElecPositionVariantCalculation {
         }
         Map<String, Object> mapFile =deepCopy(initMapFile);
 //        当前的可能性与初代样本数量进行一个比较：   初代样本*10   是否大于possibilityNumber   大于直接进行计算      小于则进行一个优化
-        if (possibilityNumber < InitialSampleNumber*10){
+        if (possibilityNumber < InitialSampleNumber*5){
             List<Map<String, Object>> bestList = findMoreGroup(mapFile, newElecChangeablePosition, newElecChangeablePosition.keySet().stream().collect(Collectors.toList()));
             writerToCSV.writeToExcel(bestList, resultElectrical);
             return bestList;
@@ -431,6 +418,7 @@ public class ElecPositionVariantCalculation {
                 }
             }
             if (BestRepetitionNumber == IterationRestrictNumber) {
+                result=TemporaryStorage;
                 break;
             }
             hybridizationNumber++;
@@ -531,13 +519,10 @@ public class ElecPositionVariantCalculation {
     //    根据给定的位置进行计算 取前面最优的几个
     public List<Map<String, Object>> compute(List<List<String>> lists, Map<String, Object> initMapFile, List<String> electricalList, String number) throws Exception {
         List<Map<String, Object>> result = new ArrayList<>();
-        List<Map<String, Object>> appPositions = (List<Map<String, Object>>) initMapFile.get("appPositions");
         ProjectCircuitInfoOutput projectCircuitInfoOutput = new ProjectCircuitInfoOutput();
         ObjectMapper objectMapper = new ObjectMapper();
         JsonToMap jsonToMap = new JsonToMap();
-
-
-
+        List<Map<String, Object>> appPositions =(List<Map<String, Object>>) initMapFile.get("appPositions");
         String baseJson = projectCircuitInfoOutput.projectCircuitInfoOutput(objectMapper.writeValueAsString(initMapFile));
         Map<String, Object> baseCalculateMap = jsonToMap.TransJsonToMap(baseJson);
         Map<String, Object> baseProjectCircuitInfo = (Map<String, Object>) baseCalculateMap.get("projectCircuitInfo");
@@ -567,7 +552,9 @@ public class ElecPositionVariantCalculation {
                 }
             }
             mapFile.put("appPositions", copyAppPositions);
+            long l = System.currentTimeMillis();
             String json = projectCircuitInfoOutput.projectCircuitInfoOutput(objectMapper.writeValueAsString(mapFile));
+            System.out.println("第" + numbber + "个方案" + "用时" + (System.currentTimeMillis() - l));
             Map<String, Object> calculatemap = jsonToMap.TransJsonToMap(json);
             Map<String, Double> cost = new HashMap<>();
             Map<String, Object> projectCircuitInfo = (Map<String, Object>) calculatemap.get("projectCircuitInfo");
@@ -586,8 +573,17 @@ public class ElecPositionVariantCalculation {
             calculatemap.put("成本", cost);
             calculatemap.put("elecOptimizeResult", map);
             result.add(calculatemap);
+            mapFile=null;
+
         }
-        return findBest(result, "成本");
+
+        TopNumber=PointNumber;
+        TemporaryStorage=findBest(result, "成本");
+        TopNumber=20;
+        List<Map<String, Object>> best = findBest(result, "成本");
+        result=null;
+        System.gc();
+        return best;
     }
 
     public List<List<String>> initialOptimize(Map<String, List<String>> newElecChangeablePosition, List<String> electricalList) {
@@ -611,7 +607,7 @@ public class ElecPositionVariantCalculation {
      * @input: mapFile
      * @input: name    用电器名称
      * @input: list     用电器可能存在的位置点
-     * @input: number   number   迭代
+     * @input: number     迭代
      * @inputExample:
      * @Return:
      */
@@ -687,6 +683,7 @@ public class ElecPositionVariantCalculation {
         }
         List<Map<String, Object>> cost = findBest(allArrangementList, "成本");
         recordsList.addAll(cost);
+        allArrangementList=null;
         return recordsList;
     }
 
@@ -790,48 +787,10 @@ public class ElecPositionVariantCalculation {
         }
         List<Map<String, Object>> cost = findBest(allArrangementList, "成本");
         result.addAll(cost);
+        allArrangementList=null;
+        System.gc();
         return result;
     }
-
-    //    当组里面只有一个用电器的时候
-    public List<Map<String, Object>> findBestOneGroup(Map<String, Object> mapFile, String name, Map<String, List<String>> elecChangeablePosition) throws Exception {
-        List<String> list = elecChangeablePosition.get(name);
-        List<Map<String, Object>> appPositions = (List<Map<String, Object>>) mapFile.get("appPositions");
-
-
-        ProjectCircuitInfoOutput projectCircuitInfoOutput = new ProjectCircuitInfoOutput();
-        ObjectMapper objectMapper = new ObjectMapper();
-        JsonToMap jsonToMap = new JsonToMap();
-        List<Map<String, Object>> recordsList = new ArrayList<>();
-        System.out.println("list.size()"+list.size());
-        int i = 0;
-        for (String s : list) {
-            System.out.println(i++);
-            Map<String, Object> map = new HashMap<>();
-            for (Map<String, Object> appPosition : appPositions) {
-                if (appPosition.get("appName").toString().equals(name)) {
-                    appPosition.put("unregularPointName", s);
-                }
-            }
-            String json = projectCircuitInfoOutput.projectCircuitInfoOutput(objectMapper.writeValueAsString(mapFile));
-            Map<String, Object> calculatemap = jsonToMap.TransJsonToMap(json);
-            Map<String, Double> cost = new HashMap<>();
-            Map<String, Object> projectCircuitInfo = (Map<String, Object>) calculatemap.get("projectCircuitInfo");
-            calculatemap.put("topoId", TopoId);
-            calculatemap.put("caseId", CaseId);
-            cost.put("总成本", (Double) projectCircuitInfo.get("总成本"));
-            cost.put("总重量", (Double) projectCircuitInfo.get("回路总重量"));
-            cost.put("总长度", (Double) projectCircuitInfo.get("回路总长度"));
-            map.put("成本", cost);
-            Map<String, String> address = new HashMap<>();
-            address.put(name, s);
-            map.put("address", address);
-            recordsList.add(map);
-        }
-        List<Map<String, Object>> cost = findBest(recordsList, "成本");
-        return cost;
-    }
-
     public List<Map<String, Object>> findBest(List<Map<String, Object>> radomList, String name) {
 //       找出当中的最大值最小值
         double minCost = Double.parseDouble(((Map<String, Object>) radomList.get(0).get(name)).get("总成本").toString());
@@ -966,10 +925,26 @@ public class ElecPositionVariantCalculation {
     }
 
     public static Map<String, Object> deepCopy(Map<String, Object> originalMap) throws Exception {
-        Gson gson = new Gson();
-        String json= gson.toJson(originalMap);
-        Type type = new TypeToken<Map<String, Object>>() {}.getType();
-        return gson.fromJson(json, type);
+        Map<String, Object> copiedMap = new HashMap<>(originalMap);
+        List<Map<String, Object>> appPositions = (List<Map<String, Object>>) originalMap.get("appPositions");
+
+        List<Map<String, Object>> newList = new ArrayList<>();
+        for (Map<String, Object> original : appPositions) {
+            Map<String, Object> newMap = new HashMap<>();
+            for (String key : original.keySet()) {
+                newMap.put(key, original.get(key));
+            }
+            newList.add(newMap);
+        }
+
+        copiedMap.put("appPositions", newList);
+        return copiedMap;
+
+
+//        Gson gson = new Gson();
+//        String json= gson.toJson(originalMap);
+//        Type type = new TypeToken<Map<String, Object>>() {}.getType();
+//        return gson.fromJson(json, type);
     }
 
 
