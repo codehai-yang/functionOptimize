@@ -28,11 +28,9 @@ public class ElecPositionVariantCalculation {
     //    最优样本重复次数
     public static Integer BestRepetitionNumber = 0;
     //    迭代重复的次数限值
-    public static Integer IterationRestrictNumber = 20;
+    public static Integer IterationRestrictNumber = 30;
     //    初代样本量
-    public static Integer InitialSampleNumber = 2000;
-//    暂时存储的数据
-    public  static   List<Map<String, Object>> TemporaryStorage= new ArrayList<>();
+    public static Integer InitialSampleNumber = 1000;
 
 
     private final OptimizeStopStatusStore optimizeStopStatusStore;
@@ -46,13 +44,6 @@ public class ElecPositionVariantCalculation {
     private static String TopoId = null;
     private static String optimizeRecordId = null;
 
-    public static void main(String[] args) throws Exception {
-        File file = new File("data/DataCoopWithEB/elec/1206.txt");
-        String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
-        ElecPositionVariantCalculation elecPositionVariantCalculation = new ElecPositionVariantCalculation();
-        elecPositionVariantCalculation.ElecPositionVariantCalculation(jsonContent);
-    }
-
     public String ElecPositionVariantCalculation(String jsonContent) throws Exception {
         JsonToMap jsonToMap = new JsonToMap();
         ObjectMapper objectMapper = new ObjectMapper();
@@ -62,6 +53,7 @@ public class ElecPositionVariantCalculation {
         List<Map<String, Object>> loopInfos = (List<Map<String, Object>>) initmapFile.get("loopInfos");
         Map<String, Object> caseInfo = (Map<String, Object>) initmapFile.get("caseInfo");
         Map<String, Object> topoInfo = (Map<String, Object>) initmapFile.get("topoInfo");
+        List<Map<String, Object>> points = (List<Map<String, Object>>) initmapFile.get("points");
         Map<String, Object> optimizeRecord = (Map<String, Object>) initmapFile.get("optimizeRecord");
         CaseId = caseInfo.get("id").toString();
         TopoId = topoInfo.get("id").toString();
@@ -98,12 +90,24 @@ public class ElecPositionVariantCalculation {
 //        首先找出当中位置不固定的用电器
         Map<String, List<String>> elecChangeablePosition = new HashMap<>();
         for (Map<String, Object> appPosition : appPositions) {
-            if ( appPosition.get("changeAddressStatus").toString().equals("1")) {
+            if (appPosition.get("changeType").toString().equals("1")) {
                 String appName = appPosition.get("appName").toString();
-                List<String> list = (List<String>) appPosition.get("changeAddress");
+                List<String> list=new ArrayList<>();
+                if (appPosition.get("specifyPoints") !=null  && !appPosition.get("specifyPoints").toString().isEmpty()){
+                    String specifyPoints = appPosition.get("specifyPoints").toString();
+                    specifyPoints = specifyPoints.substring(1, specifyPoints.length() - 1);
+                    String[] parts = specifyPoints.split(", ");
+                    List<String> collect = new ArrayList<>();
+                    for (String part : parts) {
+                        collect.add(part);
+                    }
+                    for (String s : collect) {
+                        list.add(findNameById(s, points));
+                    }
+                }
                 list.retainAll(allPoint);
                 elecChangeablePosition.put(appName, list);
-            }else if (appPosition.get("changeAddressStatus").toString().equals("2")){
+            } else if (appPosition.get("changeType").toString().equals("2")) {
                 String appName = appPosition.get("appName").toString();
                 elecChangeablePosition.put(appName, allPoint);
             }
@@ -241,7 +245,24 @@ public class ElecPositionVariantCalculation {
         for (Map<String, Object> inAllAddress : elecInAllAddress) {
             String group = inAllAddress.get("group").toString();
             if (!groupSet.contains(group)){
-                bestList.add(inAllAddress);
+                List<String> list = elecChangeablePosition.get(group);
+                Map<String, Object> groupResult=new HashMap<>();
+                String name = inAllAddress.get("group").toString();
+                List<Map<String, Object>> best=new ArrayList<>();
+                List<Map<String, Object>> detail = (List<Map<String, Object>>) inAllAddress.get("detail");
+                for (Map<String, Object> map : detail) {
+                    Map<String, Object> elecOptimizeResult = (Map<String, Object>) map.get("elecOptimizeResult");
+                    Map<String, String> address = (Map<String, String>) elecOptimizeResult.get("address");
+                    List<String> addressList = address.keySet().stream().collect(Collectors.toList());
+                    String addressName = address.get(addressList.get(0));
+                    if (list.contains(addressName)){
+                        best.add(map);
+                    }
+                }
+                groupResult.put("group",  name);
+                groupResult.put("detail", best);
+                bestList.add(groupResult);
+
             }
         }
         String json = objectMapper.writeValueAsString(bestList);
@@ -418,7 +439,6 @@ public class ElecPositionVariantCalculation {
                 }
             }
             if (BestRepetitionNumber == IterationRestrictNumber) {
-                result=TemporaryStorage;
                 break;
             }
             hybridizationNumber++;
@@ -522,7 +542,6 @@ public class ElecPositionVariantCalculation {
         ProjectCircuitInfoOutput projectCircuitInfoOutput = new ProjectCircuitInfoOutput();
         ObjectMapper objectMapper = new ObjectMapper();
         JsonToMap jsonToMap = new JsonToMap();
-        List<Map<String, Object>> appPositions =(List<Map<String, Object>>) initMapFile.get("appPositions");
         String baseJson = projectCircuitInfoOutput.projectCircuitInfoOutput(objectMapper.writeValueAsString(initMapFile));
         Map<String, Object> baseCalculateMap = jsonToMap.TransJsonToMap(baseJson);
         Map<String, Object> baseProjectCircuitInfo = (Map<String, Object>) baseCalculateMap.get("projectCircuitInfo");
@@ -576,10 +595,7 @@ public class ElecPositionVariantCalculation {
             mapFile=null;
 
         }
-
-        TopNumber=PointNumber;
-        TemporaryStorage=findBest(result, "成本");
-        TopNumber=20;
+        TopNumber=10;
         List<Map<String, Object>> best = findBest(result, "成本");
         result=null;
         System.gc();
@@ -940,11 +956,6 @@ public class ElecPositionVariantCalculation {
         copiedMap.put("appPositions", newList);
         return copiedMap;
 
-
-//        Gson gson = new Gson();
-//        String json= gson.toJson(originalMap);
-//        Type type = new TypeToken<Map<String, Object>>() {}.getType();
-//        return gson.fromJson(json, type);
     }
 
 
@@ -963,4 +974,17 @@ public class ElecPositionVariantCalculation {
         }
         return "";
     }
+
+
+
+
+    public String findNameById(String id, List<Map<String, Object>> points) {
+        for (Map<String, Object> point : points) {
+            if (point.get("id").toString().equals(id)) {
+                return point.get("pointName").toString() ;
+            }
+        }
+        return "";
+    }
+
 }

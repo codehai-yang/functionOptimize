@@ -72,15 +72,18 @@ public class ReadExcelTotxt {
             if (contentMap.containsKey(appName)) {
                 List<String> list = contentMap.get(appName);
                 if (list.size() == 1 && list.get(0).equals("all")) {
-                    appPosition.put("changeAddressStatus", "2");
+                    appPosition.put("changeType", "2");
                 } else {
-                    appPosition.put("changeAddressStatus", "1");
-                    changePosition = list;
+                    appPosition.put("changeType", "1");
+                    for (String s : list) {
+                        changePosition.add(findNameById(s, points));
+                    }
+//                    changePosition = list;
                 }
             }else {
-                appPosition.put("changeAddressStatus", "0");
+                appPosition.put("changeType", "0");
             }
-            appPosition.put("changeAddress", changePosition);
+            appPosition.put("specifyPoints", changePosition);
         }
         mapFile.put("appPositions", appPositions);
         ObjectMapper objectMapper = new ObjectMapper();// 创建ObjectMapper实例
@@ -112,4 +115,17 @@ public class ReadExcelTotxt {
         }
         return cellvalue;
     }
+
+
+
+
+    public static String findNameById(String name, List<Map<String, Object>> points) {
+        for (Map<String, Object> point : points) {
+            if (point.get("pointName").toString().equals(name)) {
+                return point.get("id").toString() ;
+            }
+        }
+        return "";
+    }
+
 }

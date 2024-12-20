@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 public class JsonToMap {
-    public Map<String, Object> TransJsonToMap(String file)throws Exception{
+    public static Map<String, Object> TransJsonToMap(String file)throws Exception{
 
 //        // 读取整个文件内容到字符串
 //        File file = new File(filePath);
