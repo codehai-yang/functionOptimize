@@ -9,17 +9,17 @@ public class Test {
     public static void main(String[] args) throws Exception {
         File file = new File("data/DataCoopWithEB/elec/1206.txt");
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
-        ElecPositionVariantCalculationTest elecPositionVariantCalculation = new ElecPositionVariantCalculationTest();
+        ElecPositionVariantCalculation elecPositionVariantCalculation = new ElecPositionVariantCalculation();
         OptimizeStopInput optimizeStopInput = new OptimizeStopInput();
-//        elecPositionVariantCalculation.ElecPositionVariantCalculation(jsonContent);
-        Thread logicThread2 = new Thread(() -> {
-            try {
-                elecPositionVariantCalculation.ElecPositionVariantCalculation(jsonContent);
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
-        });
-        logicThread2.start();
+        elecPositionVariantCalculation.ElecPositionVariantCalculation(jsonContent);
+//        Thread logicThread2 = new Thread(() -> {
+//            try {
+//                elecPositionVariantCalculation.ElecPositionVariantCalculation(jsonContent);
+//            } catch (Exception e) {
+//                throw new RuntimeException(e);
+//            }
+//        });
+//        logicThread2.start();
 
 //        try {
 //            Thread.sleep(300000); // 等待5秒

@@ -8,6 +8,7 @@ import HarnessPackOpti.JsonToMap;
 import HarnessPackOpti.directlyInterfaces.ProjectCircuitInfoOutput;
 import HarnessPackOpti.topoOptimize.OptimizeStopStatusStore;
 import com.fasterxml.jackson.databind.ObjectMapper;
+
 import java.io.*;
 import java.nio.file.Files;
 import java.util.*;
@@ -84,19 +85,18 @@ public class ElecPositionVariantCalculation {
         adjacencyMatrixGraph.addEdge();//为邻接矩阵添加”边“元素
         adjacencyMatrixGraph.getAdj();
         List<String> allPoint = adjacencyMatrixGraph.getAllPoint();
-        TopNumber=allPoint.size();
-        PointNumber=allPoint.size();
+        TopNumber = allPoint.size();
+        PointNumber = allPoint.size();
 
 //        首先找出当中位置不固定的用电器
         Map<String, List<String>> elecChangeablePosition = new HashMap<>();
         for (Map<String, Object> appPosition : appPositions) {
-            if (appPosition.get("changeType").toString().equals("1")) {
+            if (appPosition.get("changeType") != null && appPosition.get("changeType").toString().equals("1")) {
                 String appName = appPosition.get("appName").toString();
-                List<String> list=new ArrayList<>();
-                if (appPosition.get("specifyPoints") !=null  && !appPosition.get("specifyPoints").toString().isEmpty()){
+                List<String> list = new ArrayList<>();
+                if (appPosition.get("specifyPoints") != null && !appPosition.get("specifyPoints").toString().isEmpty()) {
                     String specifyPoints = appPosition.get("specifyPoints").toString();
-                    specifyPoints = specifyPoints.substring(1, specifyPoints.length() - 1);
-                    String[] parts = specifyPoints.split(", ");
+                    String[] parts = specifyPoints.split(",");
                     List<String> collect = new ArrayList<>();
                     for (String part : parts) {
                         collect.add(part);
@@ -107,7 +107,7 @@ public class ElecPositionVariantCalculation {
                 }
                 list.retainAll(allPoint);
                 elecChangeablePosition.put(appName, list);
-            } else if (appPosition.get("changeType").toString().equals("2")) {
+            } else if (appPosition.get("changeType") != null && appPosition.get("changeType").toString().equals("2")) {
                 String appName = appPosition.get("appName").toString();
                 elecChangeablePosition.put(appName, allPoint);
             }
@@ -115,12 +115,12 @@ public class ElecPositionVariantCalculation {
         Set<String> elecChangeablePositionSet = new HashSet<>(elecChangeablePosition.keySet());
 
 //        计算每个用电器在所有点的成本计算
-       List<Map<String, Object>> elecInAllAddress = new ArrayList<>();
+        List<Map<String, Object>> elecInAllAddress = new ArrayList<>();
         for (String s : elecChangeablePositionSet) {
             if (optimizeStopStatusStore.get(optimizeRecordId) == false) {
                 return objectMapper.writeValueAsString(elecInAllAddress);
             }
-            Map<String, Object> elecInAllAddressDetail=new HashMap<>();
+            Map<String, Object> elecInAllAddressDetail = new HashMap<>();
             Map<String, Object> mapFile = deepCopy(initmapFile);
             List<Map<String, Object>> best = findOneGroup(mapFile, s, allPoint, "0");
             elecInAllAddressDetail.put("group", s);
@@ -190,11 +190,11 @@ public class ElecPositionVariantCalculation {
             }
             String result = sb.toString();
             Map<String, Object> mapFile = new HashMap<>(initmapFile);
-            Map<String,Object> groupResult=new HashMap<>();
+            Map<String, Object> groupResult = new HashMap<>();
 
 //            对分组的进行一个计算   当这个组厘米那只有一个点的时候 直接计算     当数量达到一个量级进行一个迭代计算
             if (list.size() == 1) {
-                List<Map<String, Object>> best=new ArrayList<>();
+                List<Map<String, Object>> best = new ArrayList<>();
                 for (Map<String, Object> inAllAddress : elecInAllAddress) {
                     if (inAllAddress.get("group").equals(list.get(0))) {
                         List<Map<String, Object>> detail = (List<Map<String, Object>>) inAllAddress.get("detail");
@@ -203,13 +203,13 @@ public class ElecPositionVariantCalculation {
                             Map<String, String> address = (Map<String, String>) elecOptimizeResult.get("address");
                             List<String> addressList = address.keySet().stream().collect(Collectors.toList());
                             String addressName = address.get(addressList.get(0));
-                            if (elecChangeablePosition.get(result).contains(addressName)){
+                            if (elecChangeablePosition.get(result).contains(addressName)) {
                                 best.add(map);
                             }
                         }
                     }
                 }
-                groupResult.put("group",  result);
+                groupResult.put("group", result);
                 groupResult.put("detail", best);
                 bestList.add(groupResult);
                 writerToCSV.writeToExcel(best, result);
@@ -221,13 +221,13 @@ public class ElecPositionVariantCalculation {
                 }
                 if (currentPossibility < 100) {
                     List<Map<String, Object>> moreGroup = findMoreGroup(mapFile, elecChangeablePosition, list);
-                    groupResult.put("group",  result);
+                    groupResult.put("group", result);
                     groupResult.put("detail", moreGroup);
                     bestList.add(groupResult);
                     writerToCSV.writeToExcel(moreGroup, result);
                 } else {
                     List<Map<String, Object>> optimizeList = optimizeIteration(mapFile, elecChangeablePosition, list);
-                    groupResult.put("group",  result);
+                    groupResult.put("group", result);
                     groupResult.put("detail", optimizeList);
                     bestList.add(groupResult);
                 }
@@ -237,29 +237,29 @@ public class ElecPositionVariantCalculation {
             BestRepetitionNumber = 0;
         }
 
-        Set<String> groupSet=new HashSet<>();
+        Set<String> groupSet = new HashSet<>();
         for (Map<String, Object> map : bestList) {
             String group = map.get("group").toString();
             groupSet.add(group);
         }
         for (Map<String, Object> inAllAddress : elecInAllAddress) {
             String group = inAllAddress.get("group").toString();
-            if (!groupSet.contains(group)){
+            if (!groupSet.contains(group)) {
                 List<String> list = elecChangeablePosition.get(group);
-                Map<String, Object> groupResult=new HashMap<>();
+                Map<String, Object> groupResult = new HashMap<>();
                 String name = inAllAddress.get("group").toString();
-                List<Map<String, Object>> best=new ArrayList<>();
+                List<Map<String, Object>> best = new ArrayList<>();
                 List<Map<String, Object>> detail = (List<Map<String, Object>>) inAllAddress.get("detail");
                 for (Map<String, Object> map : detail) {
                     Map<String, Object> elecOptimizeResult = (Map<String, Object>) map.get("elecOptimizeResult");
                     Map<String, String> address = (Map<String, String>) elecOptimizeResult.get("address");
                     List<String> addressList = address.keySet().stream().collect(Collectors.toList());
                     String addressName = address.get(addressList.get(0));
-                    if (list.contains(addressName)){
+                    if (list.contains(addressName)) {
                         best.add(map);
                     }
                 }
-                groupResult.put("group",  name);
+                groupResult.put("group", name);
                 groupResult.put("detail", best);
                 bestList.add(groupResult);
 
@@ -281,11 +281,11 @@ public class ElecPositionVariantCalculation {
         ObjectMapper objectMapper = new ObjectMapper();
         JsonToMap jsonToMap = new JsonToMap();
 //       首先对里面的每一个用电器的位置进行一个处理机 当用电器的可变数量在10以内最多取前五    用电器的位置在10-20之间取前10 用电器的位置在20-30之间取前15  用电器的位置在30以上取前百分之四十
-        Map<String, List<String>> newElecChangeablePosition =new HashMap<>();
+        Map<String, List<String>> newElecChangeablePosition = new HashMap<>();
 //        重新划定用电器可变的位置点
         for (String s : electricalList) {
             if (optimizeStopStatusStore.get(optimizeRecordId) == false) {
-               return  null;
+                return null;
             }
             Map<String, Object> deepCopyMap = deepCopy(initMapFile);
             System.out.println(s);
@@ -324,7 +324,7 @@ public class ElecPositionVariantCalculation {
                 newElecChangeablePosition.put(s, address);
             } else {
                 TopNumber = list.size() * 40 / 100;
-                List<Map<String, Object>> bestOneGroup =findOneGroup(deepCopyMap, s, elecChangeablePosition.get(s), "1");
+                List<Map<String, Object>> bestOneGroup = findOneGroup(deepCopyMap, s, elecChangeablePosition.get(s), "1");
                 List<String> address = new ArrayList<>();
                 for (Map<String, Object> bestOnemap : bestOneGroup) {
                     Map<String, Object> map = (Map<String, Object>) bestOnemap.get("elecOptimizeResult");
@@ -335,7 +335,7 @@ public class ElecPositionVariantCalculation {
             }
         }
 
-        TopNumber=PointNumber;
+        TopNumber = PointNumber;
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < electricalList.size(); i++) {
             sb.append(electricalList.get(i));
@@ -347,11 +347,11 @@ public class ElecPositionVariantCalculation {
 //        计算处理处理后的样本数量
         long possibilityNumber = 1;
         for (String name : newElecChangeablePosition.keySet()) {
-            possibilityNumber = possibilityNumber*newElecChangeablePosition.get(name).size();
+            possibilityNumber = possibilityNumber * newElecChangeablePosition.get(name).size();
         }
-        Map<String, Object> mapFile =deepCopy(initMapFile);
+        Map<String, Object> mapFile = deepCopy(initMapFile);
 //        当前的可能性与初代样本数量进行一个比较：   初代样本*10   是否大于possibilityNumber   大于直接进行计算      小于则进行一个优化
-        if (possibilityNumber < InitialSampleNumber*5){
+        if (possibilityNumber < InitialSampleNumber * 5) {
             List<Map<String, Object>> bestList = findMoreGroup(mapFile, newElecChangeablePosition, newElecChangeablePosition.keySet().stream().collect(Collectors.toList()));
             writerToCSV.writeToExcel(bestList, resultElectrical);
             return bestList;
@@ -492,7 +492,7 @@ public class ElecPositionVariantCalculation {
             IterationNumber++;
         }
         System.out.println("最终方案数量：" + allPossibilityLists.size());
-        Map<String, Object> mapFile=new HashMap<>(initMapFile);
+        Map<String, Object> mapFile = new HashMap<>(initMapFile);
         List<Map<String, Object>> hybridizationcompute = compute(allPossibilityLists, mapFile, electricalList, String.valueOf(hybridizationNumber));
         return hybridizationcompute;
     }
@@ -552,7 +552,7 @@ public class ElecPositionVariantCalculation {
         double baseLength = (Double) baseProjectCircuitInfo.get("回路总长度");
 
         System.out.println("lists:" + lists.size() + "个方案");
-        int numbber=1;
+        int numbber = 1;
         for (List<String> list : lists) {
             Map<String, Object> mapFile = deepCopy(initMapFile);
             System.out.println("第" + numbber + "个方案");
@@ -561,7 +561,7 @@ public class ElecPositionVariantCalculation {
                 break;
             }
             Map<String, Object> map = new HashMap<>();
-            List<Map<String, Object>> copyAppPositions =(List<Map<String, Object>>) mapFile.get("appPositions");
+            List<Map<String, Object>> copyAppPositions = (List<Map<String, Object>>) mapFile.get("appPositions");
             for (String s : electricalList) {
                 for (Map<String, Object> copyAppPosition : copyAppPositions) {
                     if (copyAppPosition.get("appName").toString().equals(s)) {
@@ -592,12 +592,12 @@ public class ElecPositionVariantCalculation {
             calculatemap.put("成本", cost);
             calculatemap.put("elecOptimizeResult", map);
             result.add(calculatemap);
-            mapFile=null;
+            mapFile = null;
 
         }
-        TopNumber=10;
+        TopNumber = 10;
         List<Map<String, Object>> best = findBest(result, "成本");
-        result=null;
+        result = null;
         System.gc();
         return best;
     }
@@ -699,7 +699,7 @@ public class ElecPositionVariantCalculation {
         }
         List<Map<String, Object>> cost = findBest(allArrangementList, "成本");
         recordsList.addAll(cost);
-        allArrangementList=null;
+        allArrangementList = null;
         return recordsList;
     }
 
@@ -771,7 +771,7 @@ public class ElecPositionVariantCalculation {
 
             System.out.println(i++);
             Map<String, Object> map = new HashMap<>();
-            List<Map<String, Object>> copyAppPositions =(List<Map<String, Object>>) mapFile.get("appPositions");
+            List<Map<String, Object>> copyAppPositions = (List<Map<String, Object>>) mapFile.get("appPositions");
             for (String s : electricalList) {
                 for (Map<String, Object> copyAppPosition : copyAppPositions) {
                     if (copyAppPosition.get("appName").toString().equals(s)) {
@@ -803,10 +803,11 @@ public class ElecPositionVariantCalculation {
         }
         List<Map<String, Object>> cost = findBest(allArrangementList, "成本");
         result.addAll(cost);
-        allArrangementList=null;
+        allArrangementList = null;
         System.gc();
         return result;
     }
+
     public List<Map<String, Object>> findBest(List<Map<String, Object>> radomList, String name) {
 //       找出当中的最大值最小值
         double minCost = Double.parseDouble(((Map<String, Object>) radomList.get(0).get(name)).get("总成本").toString());
@@ -976,12 +977,10 @@ public class ElecPositionVariantCalculation {
     }
 
 
-
-
     public String findNameById(String id, List<Map<String, Object>> points) {
         for (Map<String, Object> point : points) {
             if (point.get("id").toString().equals(id)) {
-                return point.get("pointName").toString() ;
+                return point.get("pointName").toString();
             }
         }
         return "";

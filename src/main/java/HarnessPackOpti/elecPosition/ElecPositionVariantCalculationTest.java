@@ -88,13 +88,12 @@ public class ElecPositionVariantCalculationTest {
 //        首先找出当中位置不固定的用电器
         Map<String, List<String>> elecChangeablePosition = new HashMap<>();
         for (Map<String, Object> appPosition : appPositions) {
-            if (appPosition.get("changeType").toString().equals("1")) {
+            if (appPosition.get("changeType") != null && appPosition.get("changeType").toString().equals("1")) {
                 String appName = appPosition.get("appName").toString();
                 List<String> list=new ArrayList<>();
                 if (appPosition.get("specifyPoints") !=null  && !appPosition.get("specifyPoints").toString().isEmpty()){
                     String specifyPoints = appPosition.get("specifyPoints").toString();
-                    specifyPoints = specifyPoints.substring(1, specifyPoints.length() - 1);
-                    String[] parts = specifyPoints.split(", ");
+                    String[] parts = specifyPoints.split(",");
                     List<String> collect = new ArrayList<>();
                     for (String part : parts) {
                         collect.add(part);
@@ -105,7 +104,7 @@ public class ElecPositionVariantCalculationTest {
                 }
                 list.retainAll(allPoint);
                 elecChangeablePosition.put(appName, list);
-            } else if (appPosition.get("changeType").toString().equals("2")) {
+            } else if (appPosition.get("changeType") != null && appPosition.get("changeType").toString().equals("2")) {
                 String appName = appPosition.get("appName").toString();
                 elecChangeablePosition.put(appName, allPoint);
             }

@@ -57,16 +57,12 @@ public class ElecPositionVariantOutput {
 //        检查用电器是否设置位置变种
 //        用电器选择了 在指定不过点上变更 却没有选点
 //        用电器选择了 在指定点上变更 选的点不在分支上
-        List<String> changeAddressStatusIsNull = new ArrayList<>();
+//        List<String> changeAddressStatusIsNull = new ArrayList<>();
         List<String> lackAddress = new ArrayList<>();
         Map<String, List<String>> addressError = new HashMap<>();
         for (Map<String, Object> appPosition : appPositions) {
             String appName = appPosition.get("id").toString();
-            if (appPosition.get("changeType") == null || appPosition.get("changeType").toString().isEmpty()) {
-                changeAddressStatusIsNull.add(appName);
-                continue;
-            }
-            if (appPosition.get("changeType").toString().equals("1")) {
+            if (appPosition.get("changeType") != null && appPosition.get("changeType").toString().equals("1")) {
                 List<String> list=new ArrayList<>();
                 if (appPosition.get("specifyPoints") !=null  && !appPosition.get("specifyPoints").toString().isEmpty()){
                     String specifyPoints = appPosition.get("specifyPoints").toString();
@@ -74,23 +70,23 @@ public class ElecPositionVariantOutput {
                     for (String s : collect) {
                         list.add(findNameById(s, points));
                     }
-                }
-                if (list.size() == 0) {
+                    if (list.size() == 0) {
+                        lackAddress.add(appName);
+                        continue;
+                    }
+                }else if (appPosition.get("specifyPoints") == null || appPosition.get("specifyPoints").toString().isEmpty()) {
                     lackAddress.add(appName);
                     continue;
                 }
+
             }
 
-            if (appPosition.get("changeType").toString().equals("1")) {
+            if (appPosition.get("changeType") != null && appPosition.get("changeType").toString().equals("1")) {
                 List<String> list=new ArrayList<>();
                 if (appPosition.get("specifyPoints") !=null  && !appPosition.get("specifyPoints").toString().isEmpty()){
                     String specifyPoints = appPosition.get("specifyPoints").toString();
-                    specifyPoints = specifyPoints.substring(1, specifyPoints.length() - 1);
-                    String[] parts = specifyPoints.split(", ");
-                    List<String> collect = new ArrayList<>();
-                    for (String part : parts) {
-                        collect.add(part);
-                    }
+//                    specifyPoints = specifyPoints.substring(0, specifyPoints.length() - 1);
+                    List<String> collect = Arrays.stream(specifyPoints.split(",")).collect(Collectors.toList());
                     for (String s : collect) {
                         list.add(findNameById(s, points));
                     }
@@ -106,11 +102,11 @@ public class ElecPositionVariantOutput {
                 }
             }
         }
-        errorOutput.put("用电器位置变种错误-error", changeAddressStatusIsNull);
+
         errorOutput.put("用电器选择了在指定不过点上变更却没有选点-error", lackAddress);
         errorOutput.put(" 用电器选择了在指定点上变更选的点不在分支上-error", addressError);
         errorOutput.put(" 用电器可以生成的变种和数量过多-warning", null);
-        if (changeAddressStatusIsNull.size()>0 || lackAddress.size()>0 || addressError.keySet().size()>0){
+        if ( lackAddress.size()>0 || addressError.keySet().size()>0){
             String json = objectMapper.writeValueAsString(errorOutput);
             return json;
         }
@@ -120,13 +116,12 @@ public class ElecPositionVariantOutput {
         //        首先找出当中位置不固定的用电器
         Map<String, List<String>> elecChangeablePosition = new HashMap<>();
         for (Map<String, Object> appPosition : appPositions) {
-            if (appPosition.get("changeType").toString().equals("1")) {
+            if (appPosition.get("changeType") != null && appPosition.get("changeType").toString().equals("1")) {
                 String appName = appPosition.get("appName").toString();
                 List<String> list=new ArrayList<>();
                 if (appPosition.get("specifyPoints") !=null  && !appPosition.get("specifyPoints").toString().isEmpty()){
                     String specifyPoints = appPosition.get("specifyPoints").toString();
-                    specifyPoints = specifyPoints.substring(1, specifyPoints.length() - 1);
-                    String[] parts = specifyPoints.split(", ");
+                    String[] parts = specifyPoints.split(",");
                     List<String> collect = new ArrayList<>();
                     for (String part : parts) {
                         collect.add(part);
@@ -137,7 +132,7 @@ public class ElecPositionVariantOutput {
                 }
                 list.retainAll(allPoint);
                 elecChangeablePosition.put(appName, list);
-            } else if (appPosition.get("changeType").toString().equals("2")) {
+            } else if (appPosition.get("changeType") != null && appPosition.get("changeType").toString().equals("2")) {
                 String appName = appPosition.get("appName").toString();
                 elecChangeablePosition.put(appName, allPoint);
             }
