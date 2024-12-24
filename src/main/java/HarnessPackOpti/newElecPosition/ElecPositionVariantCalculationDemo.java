@@ -133,7 +133,7 @@ public class ElecPositionVariantCalculationDemo {
             }
             Map<String, Object> elecInAllAddressDetail = new HashMap<>();
             Map<String, Object> mapFile = deepCopy(initmapFile);
-            List<Map<String, Object>> best = findOneGroup(mapFile, s, allPoint, "0", adjacencyMatrixGraph, elecFixedLocationLibrary, elecBusinessPrice, filtration);
+            List<Map<String, Object>> best = findOneGroup(mapFile, s, allPoint, "0");
             elecInAllAddressDetail.put("group", s);
             elecInAllAddressDetail.put("detail", best);
             elecInAllAddress.add(elecInAllAddressDetail);
@@ -370,7 +370,7 @@ public class ElecPositionVariantCalculationDemo {
                 newElecChangeablePosition.put(s, list);
             } else if (list.size() >= 5 && list.size() <= 10) {
                 TopNumber = 5;
-                List<Map<String, Object>> bestOneGroup = findOneGroup(deepCopyMap, s, elecChangeablePosition.get(s), "1",adjacencyMatrixGraph, elecFixedLocationLibrary, elecBusinessPrice, filtration);
+                List<Map<String, Object>> bestOneGroup = findOneGroup(deepCopyMap, s, elecChangeablePosition.get(s), "1");
                 List<String> address = new ArrayList<>();
                 for (Map<String, Object> bestOnemap : bestOneGroup) {
                     Map<String, Object> map = (Map<String, Object>) bestOnemap.get("elecOptimizeResult");
@@ -380,7 +380,7 @@ public class ElecPositionVariantCalculationDemo {
                 newElecChangeablePosition.put(s, address);
             } else if (list.size() > 10 && list.size() <= 20) {
                 TopNumber = 10;
-                List<Map<String, Object>> bestOneGroup = findOneGroup(deepCopyMap, s, elecChangeablePosition.get(s), "1",adjacencyMatrixGraph, elecFixedLocationLibrary, elecBusinessPrice, filtration);
+                List<Map<String, Object>> bestOneGroup = findOneGroup(deepCopyMap, s, elecChangeablePosition.get(s), "1");
                 List<String> address = new ArrayList<>();
                 for (Map<String, Object> bestOnemap : bestOneGroup) {
                     Map<String, Object> map = (Map<String, Object>) bestOnemap.get("elecOptimizeResult");
@@ -390,7 +390,7 @@ public class ElecPositionVariantCalculationDemo {
                 newElecChangeablePosition.put(s, address);
             } else if (list.size() > 20 && list.size() <= 30) {
                 TopNumber = 15;
-                List<Map<String, Object>> bestOneGroup = findOneGroup(deepCopyMap, s, elecChangeablePosition.get(s), "1",adjacencyMatrixGraph, elecFixedLocationLibrary, elecBusinessPrice, filtration);
+                List<Map<String, Object>> bestOneGroup = findOneGroup(deepCopyMap, s, elecChangeablePosition.get(s), "1");
                 List<String> address = new ArrayList<>();
                 for (Map<String, Object> bestOnemap : bestOneGroup) {
                     Map<String, Object> map = (Map<String, Object>) bestOnemap.get("elecOptimizeResult");
@@ -400,7 +400,7 @@ public class ElecPositionVariantCalculationDemo {
                 newElecChangeablePosition.put(s, address);
             } else {
                 TopNumber = list.size() * 40 / 100;
-                List<Map<String, Object>> bestOneGroup = findOneGroup(deepCopyMap, s, elecChangeablePosition.get(s), "1",adjacencyMatrixGraph, elecFixedLocationLibrary, elecBusinessPrice, filtration);
+                List<Map<String, Object>> bestOneGroup = findOneGroup(deepCopyMap, s, elecChangeablePosition.get(s), "1");
                 List<String> address = new ArrayList<>();
                 for (Map<String, Object> bestOnemap : bestOneGroup) {
                     Map<String, Object> map = (Map<String, Object>) bestOnemap.get("elecOptimizeResult");
@@ -722,11 +722,7 @@ public class ElecPositionVariantCalculationDemo {
     public List<Map<String, Object>> findOneGroup(Map<String, Object> mapFile,
                                                   String name,
                                                   List<String> list,
-                                                  String number,
-                                                  GenerateTopoMatrix adjacencyMatrixGraph,
-                                                  Map<String, Map<String, String>> elecFixedLocationLibrary,
-                                                  Map<String, Double> elecBusinessPrice,
-                                                  Map<String, Object> filtration) throws Exception {
+                                                  String number) throws Exception {
 
         List<Map<String, Object>> loopInfos = (List<Map<String, Object>>) mapFile.get("loopInfos");
         List<Map<String, Object>> appPositions = (List<Map<String, Object>>) mapFile.get("appPositions");
