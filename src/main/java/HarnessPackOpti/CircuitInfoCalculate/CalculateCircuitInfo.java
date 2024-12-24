@@ -30,7 +30,6 @@ public class CalculateCircuitInfo {
         Map<String, Object> MapbranchByNode = findBranchByNode.findBranchByNode(pathNode, edges);
         List<String> edgeIdList = (List<String>)MapbranchByNode.get("idList");
         List<String> edgeNameList = (List<String>)MapbranchByNode.get("nameList");
-
 //        获取回路长度
         CalculatePathLength calculatePathLength = new CalculatePathLength();
         Map<String, Object> pathLength = calculatePathLength.calculatePathLength(edgeIdList, map);

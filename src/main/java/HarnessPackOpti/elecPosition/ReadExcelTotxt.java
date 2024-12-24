@@ -83,7 +83,7 @@ public class ReadExcelTotxt {
             }else {
                 appPosition.put("changeType", "0");
             }
-            appPosition.put("specifyPoints", changePosition);
+            appPosition.put("specifyPoints",String.join(",", changePosition));
         }
         mapFile.put("appPositions", appPositions);
         ObjectMapper objectMapper = new ObjectMapper();// 创建ObjectMapper实例
