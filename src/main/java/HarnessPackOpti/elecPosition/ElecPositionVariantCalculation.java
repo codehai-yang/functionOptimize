@@ -19,6 +19,7 @@ import org.apache.commons.collections4.map.LinkedMap;
 
 import java.io.*;
 import java.nio.file.Files;
+import java.text.DecimalFormat;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -27,11 +28,11 @@ public class ElecPositionVariantCalculation {
     public static Integer TopNumber = 0;
     public static Integer PointNumber = 0;
     //    初始样本最少为多少
-    public static final Integer LessRandomSamleNumber = 1000;
+    public static final Integer LessRandomSamleNumber = 10000;
     //    仓库
     public static List<List<String>> WareHouse = new ArrayList<>();
     //    自动补全的次数
-    public static Integer AutoComplete = 30;
+    public static Integer AutoComplete = 100;
     //    每次迭代最优的成本
     public static Map<String, Double> BestCost = new HashMap<>();
     //    最优样本重复次数
@@ -39,7 +40,7 @@ public class ElecPositionVariantCalculation {
     //    迭代重复的次数限值
     public static Integer IterationRestrictNumber = 30;
     //    初代样本量
-    public static Integer InitialSampleNumber = 1000;
+    public static Integer InitialSampleNumber = 10000;
 
 
     private final OptimizeStopStatusStore optimizeStopStatusStore;
@@ -97,8 +98,9 @@ public class ElecPositionVariantCalculation {
         List<String> allPoint = adjacencyMatrixGraph.getAllPoint();
         TopNumber = allPoint.size();
         PointNumber = allPoint.size();
+//        生成一个字典
         Map<String, Object> filtration = filtration(adjacencyMatrixGraph, projectInfo);
-//        首先找出当中位置不固定的用电器
+//        首先找出当中位置不固定的用电器以及不固定用电器可变的位置点
         Map<String, List<String>> elecChangeablePosition = new HashMap<>();
         for (Map<String, Object> appPosition : appPositions) {
             if (appPosition.get("changeType") != null && appPosition.get("changeType").toString().equals("1")) {
@@ -187,10 +189,10 @@ public class ElecPositionVariantCalculation {
         ElecWriterToCSV writerToCSV = new ElecWriterToCSV();
 //        针对不同的阈值进行一个计算
         for (List<String> list : lists) {
-
             if (optimizeStopStatusStore.get(optimizeRecordId) == false) {
                 break;
             }
+//            每一组里面的用电器名称进行一个拼接
             StringBuilder sb = new StringBuilder();
             for (int i = 0; i < list.size(); i++) {
                 sb.append(list.get(i));
@@ -201,9 +203,9 @@ public class ElecPositionVariantCalculation {
             String result = sb.toString();
             Map<String, Object> mapFile = new HashMap<>(initmapFile);
             Map<String, Object> groupResult = new HashMap<>();
-
-//            对分组的进行一个计算   当这个组厘米那只有一个点的时候 直接计算     当数量达到一个量级进行一个迭代计算
+//            对分组的进行一个计算   当这个组里面只有一个点的时候 直接计算     当数量达到一个量级进行一个迭代计算
             if (list.size() == 1) {
+//                elecInAllAddress 里面已经存在了每个用电器在每个点上的成本  只需要找出当前用电器可变点的成本
                 List<Map<String, Object>> best = new ArrayList<>();
                 for (Map<String, Object> inAllAddress : elecInAllAddress) {
                     if (inAllAddress.get("group").equals(list.get(0))) {
@@ -248,6 +250,7 @@ public class ElecPositionVariantCalculation {
             BestRepetitionNumber = 0;
         }
 
+//
         Set<String> groupSet = new HashSet<>();
         for (Map<String, Object> map : bestList) {
             String group = map.get("group").toString();
@@ -647,6 +650,7 @@ public class ElecPositionVariantCalculation {
 
         System.out.println("lists:" + lists.size() + "个方案");
         int numbber = 1;
+        DecimalFormat df = new DecimalFormat("0.00");
         for (List<String> list : lists) {
             Map<String, Object> mapFile = deepCopy(initMapFile);
             System.out.println("第" + numbber + "个方案");
@@ -673,9 +677,9 @@ public class ElecPositionVariantCalculation {
             Map<String, Object> projectCircuitInfo = (Map<String, Object>) calculatemap.get("projectCircuitInfo");
             calculatemap.put("topoId", TopoId);
             calculatemap.put("caseId", CaseId);
-            cost.put("总成本", (Double) projectCircuitInfo.get("总成本") - baseCost);
-            cost.put("总重量", (Double) projectCircuitInfo.get("回路总重量") - baseWeight);
-            cost.put("总长度", (Double) projectCircuitInfo.get("回路总长度") - baseLength);
+            cost.put("总成本", Double.parseDouble(df.format( (Double) projectCircuitInfo.get("总成本") - baseCost)));
+            cost.put("总重量",  Double.parseDouble(df.format((Double) projectCircuitInfo.get("回路总重量") - baseWeight)));
+            cost.put("总长度",  Double.parseDouble(df.format((Double) projectCircuitInfo.get("回路总长度") - baseLength)));
             map.put("成本", cost);
             Map<String, String> address = new HashMap<>();
             for (String s : electricalList) {
@@ -732,6 +736,7 @@ public class ElecPositionVariantCalculation {
 //        找到他相关的回路
         List<Map<String, Object>> correlationLoopInfos = new ArrayList<>();
         List<String> correlationId = new ArrayList<>();
+        DecimalFormat df = new DecimalFormat("0.00");
         for (Map<String, Object> loopInfo : loopInfos) {
             String startApp = loopInfo.get("startApp").toString();
             String endApp = loopInfo.get("endApp").toString();
@@ -777,9 +782,9 @@ public class ElecPositionVariantCalculation {
             Map<String, Object> projectCircuitInfo = (Map<String, Object>) calculatemap.get("projectCircuitInfo");
             calculatemap.put("topoId", TopoId);
             calculatemap.put("caseId", CaseId);
-            cost.put("总成本", (Double) projectCircuitInfo.get("总成本") - baseCost);
-            cost.put("总重量", (Double) projectCircuitInfo.get("回路总重量") - baseWeight);
-            cost.put("总长度", (Double) projectCircuitInfo.get("回路总长度") - baseLength);
+            cost.put("总成本", Double.parseDouble(df.format((Double) projectCircuitInfo.get("总成本") - baseCost)));
+            cost.put("总重量", Double.parseDouble(df.format((Double) projectCircuitInfo.get("回路总重量") - baseWeight)));
+            cost.put("总长度", Double.parseDouble(df.format((Double) projectCircuitInfo.get("回路总长度") - baseLength)));
 
             Map<String, String> address = new HashMap<>();
             address.put(name, s);
@@ -861,7 +866,7 @@ public class ElecPositionVariantCalculation {
         System.out.println(allArrangements.size());
         int i = 0;
 
-
+        DecimalFormat df = new DecimalFormat("0.00");
         List<Map<String, Object>> allArrangementList = new ArrayList<>();
         for (List<String> allArrangement : allArrangements) {
             if (optimizeStopStatusStore.get(optimizeRecordId) == false) {
@@ -886,9 +891,9 @@ public class ElecPositionVariantCalculation {
             Map<String, Object> projectCircuitInfo = (Map<String, Object>) calculatemap.get("projectCircuitInfo");
             calculatemap.put("topoId", TopoId);
             calculatemap.put("caseId", CaseId);
-            cost.put("总成本", (Double) projectCircuitInfo.get("总成本") - baseCost);
-            cost.put("总重量", (Double) projectCircuitInfo.get("回路总重量") - baseWeight);
-            cost.put("总长度", (Double) projectCircuitInfo.get("回路总长度") - baseLength);
+            cost.put("总成本", Double.parseDouble(df.format((Double) projectCircuitInfo.get("总成本") - baseCost)));
+            cost.put("总重量", Double.parseDouble(df.format((Double) projectCircuitInfo.get("回路总重量") - baseWeight)));
+            cost.put("总长度", Double.parseDouble(df.format((Double) projectCircuitInfo.get("回路总长度") - baseLength)));
             Map<String, String> address = new HashMap<>();
             for (String s : electricalList) {
                 address.put(s, allArrangement.get(electricalList.indexOf(s)));

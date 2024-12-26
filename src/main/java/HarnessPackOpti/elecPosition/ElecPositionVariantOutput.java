@@ -1,7 +1,6 @@
 package HarnessPackOpti.elecPosition;
 
 import HarnessPackOpti.Algorithm.GenerateTopoMatrix;
-import HarnessPackOpti.InfoRead.ReadProjectInfo;
 import HarnessPackOpti.InfoRead.ReadWireInfoLibrary;
 import HarnessPackOpti.JsonToMap;
 import com.fasterxml.jackson.databind.ObjectMapper;

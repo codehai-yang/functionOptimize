@@ -86,7 +86,7 @@ public class ProjectCircuitInfoOutput {
             }
         }
 
-//        找出所有在这些点的用电器
+//        找出所有的焊点
         Set<String> functionPointSet = new HashSet<>();
         for (Map<String, Object> loopInfo : loopInfos) {
             if (loopInfo.get("回路起点用电器").toString().startsWith("[") || loopInfo.get("回路终点用电器").toString().startsWith("[")) {
@@ -138,10 +138,6 @@ public class ProjectCircuitInfoOutput {
 //        对固定两点的进行计算
         for (Map<String, String> list : fixTwoPoints) {
             Map<String, Object> twoPointInfo = findTwoPointInfo(list, projectInfo, adjacencyMatrixGraph, elecFixedLocationLibrary, true, null, electricalSet, elecBusinessPrice);
-//           if (twoPointInfo.get("回路id").toString().equals("03f6541a-3eca-41ae-9288-7aa4d4397e3c")){
-//               int demo=1;
-//           }
-//            System.out.println(twoPointInfo.get("回路id").toString());
             loopdetails.put(twoPointInfo.get("回路id").toString(), twoPointInfo);
         }
 //        对焊点的进行计算
@@ -162,7 +158,6 @@ public class ProjectCircuitInfoOutput {
 //        对可变的回路进行计算  并且将最优结果添加到loopdetails里面  对grouplist每一组进行计算
         for (List<Map<String, Object>> grouplist : grouplists) {
 //            找出回路中的所有的可变用电器 将接口添加数组中去 并且找出所有的可变点
-            List<String> nonFixElectrical = new ArrayList<>();
             Map<String, Set<String>> electricalInterFace = new HashMap<>();
             for (Map<String, Object> map : grouplist) {
                 if (electricalSet.contains(map.get("回路起点用电器").toString()) || electricalSet.contains(map.get("回路终点用电器").toString())) {
@@ -889,7 +884,6 @@ public class ProjectCircuitInfoOutput {
 
     //    在所有的方案中找出最优的一个方案
     public Map<String, Object> findBestPossibility(List<Map<String, Object>> allpossibilityLoopInfoList) {
-        Map<String, Object> bestPossibility = new HashMap<>();
         Map<String, Object> minCostMap = null;
         double minTotalCost = Double.MAX_VALUE;
 
@@ -907,7 +901,6 @@ public class ProjectCircuitInfoOutput {
         Double standardWeight = standardMap.get("总重量");
 
         for (Map<String, Object> map : allpossibilityLoopInfoList) {
-
             Map<String, Double> costMap = (Map<String, Double>) map.get("成本");
             if (costMap.get("总成本") != minTotalCost) {
                 Double cost = costMap.get("总成本");
@@ -919,8 +912,6 @@ public class ProjectCircuitInfoOutput {
             }
 
         }
-
-
         Map<String, Object> finallyCostMap = null;
         double finallyScore = Double.MAX_VALUE;
 
@@ -931,7 +922,6 @@ public class ProjectCircuitInfoOutput {
                 finallyCostMap = map;
             }
         }
-
         return finallyCostMap;
     }
 
@@ -965,7 +955,8 @@ public class ProjectCircuitInfoOutput {
      * {起点用电器名称=BMS, 起点用电id=ee8600dc-1ab6-4fa2-a043-1e0a0cb1c6d7, 起点位置名称=前围板外中点, 起点位置id=f753b6fe-39bd-4602-8cb3-b663c79af003, 终点用电器名称=LVManuSrvcDscnctr, 终点用电id=2955c804-a8bd-463f-baff-ce063f0f5695, 终点位置名称=车身线左后inline点, 终点位置id=b9e1aee2-7e19-4bf0-9618-5b16de00aa84, 回路属性=null, 导线选型=FLRY-B 0.5, 回路编号=5349, 方案号=85342e86-dd12-498d-b6a4-a45a3bd96fce, 所属系统=系统Others, 回路起点用电器接口编号=, 回路终点用电器接口编号=, 回路信号名=BMS-KL30.2, 湿区两端连接器成本补偿=0.0, 湿区两端防水塞成本补偿=0.0, 焊点名称=null, 回路id=017874d0-de96-4a88-b253-0d4f42b2849f, 焊点位置名称=null, 焊点位置id=null, 回路途径分支点=[前围板外中点, 前围板外左点, 前舱左纵梁后点, 前舱线左后inline点, 车身线左前inline点, 左门槛中点, 左门槛后点, 左后轮包顶点, 后围板内左点, 车身线左后inline点], 回路总成本=43.365026, 回路湿区成本加成=0.0, inline湿区连接器成本补偿=0.0, inline湿区防水塞成本补偿=0.0, 回路打断成本=0.2, 回路导线成本=42.765026, 回路总重量=3.7390186666666665, 回路总长度=7.01066, 回路打断分支=[d89d0217-8ef0-41f2-835c-49ca8f7e069c], 回路打断次数=1, 回路所有分支=[199eecf0-3320-4b2a-86e6-036442fdc317, a6300929-2419-4a1f-b257-7c68d9a3e3c1, 8a464b8f-d481-465a-a7ce-f320d548d83e, d89d0217-8ef0-41f2-835c-49ca8f7e069c, 1710d6e7-d788-4bdb-adb8-10cfc0160f26, 263afced-fd0d-4ddc-9bfe-355643f80812, 674c6947-31a3-4879-9f73-5db9f7b7b43e, 027dc9a1-bb19-425f-aa16-55a6c26bdb62, 0577f318-7a61-4e13-82fb-4ddd7bbf8167], 回路所有分支数量=9, 回路直径=2.1}
      */
     public Map<String, Object> findTwoPointInfo(Map<String, String> twoMap, Map<String, Object> projectInfo,
-                                                GenerateTopoMatrix adjacencyMatrixGraph, Map<String, Map<String, String>> elecFixedLocationLibrary,
+                                                GenerateTopoMatrix adjacencyMatrixGraph,
+                                                Map<String, Map<String, String>> elecFixedLocationLibrary,
                                                 Boolean whetherFix,
                                                 Map<String, Object> objectMap,
                                                 List<String> electricalSet,
@@ -1142,8 +1133,11 @@ public class ProjectCircuitInfoOutput {
      * @Return: 当前族群中最优的一条信息
      * {中心点名称=空调箱中点, 到1用电器的信息={最优路径={起点用电器名称=[FVCM-KL30], 起点用电id=e3d0e010-3fbc-4af0-bab6-9ad8c7044a95, 起点位置名称=null, 起点位置id=null, 终点用电器名称=ETCM-FVCM, 终点用电id=b83a49d7-13ea-4633-9664-7bd32de3536a, 终点位置名称=前挡右出点, 终点位置id=b2593b81-b586-4f32-91a8-b01df6ac3ae1, 回路属性=null, 导线选型=FLRY-B 0.35, 回路编号=5353, 方案号=85342e86-dd12-498d-b6a4-a45a3bd96fce, 所属系统=系统Others, 回路起点用电器接口编号=, 回路终点用电器接口编号=, 回路信号名=FVCM-KL30, 湿区两端连接器成本补偿=0.0, 湿区两端防水塞成本补偿=0.0, 焊点名称=[FVCM-KL30], 回路id=2e215948-968f-4680-8cd6-a59521e89736, 焊点位置名称=空调箱中点, 焊点位置id=e3d0e010-3fbc-4af0-bab6-9ad8c7044a95, 回路途径分支点=[空调箱中点, 空调箱左点, 仪表线左中点, 仪表线右中点, 仪表右侧点, 仪表线右侧顶棚inline点, 顶棚右前inline点, 顶棚右前点, 前挡右出点], 回路总成本=8.793069999999998, 回路湿区成本加成=0.0, inline湿区连接器成本补偿=0.0, inline湿区防水塞成本补偿=0.0, 回路打断成本=0.0, 回路导线成本=8.593069999999999, 回路总重量=0.7513066666666667, 回路总长度=1.4087, 回路打断分支=[], 回路打断次数=0, 回路所有分支=[0fc9f2f4-0422-4429-b74f-0becb211b5da, 8e0bcb1b-760b-40d3-ae03-2d305acc7313, 6f3ecce5-c586-4b6f-a5af-51fb9ef7f0f5, f4171731-680e-40f7-8a91-75ac88f86514, 23bd3efd-7651-44d5-a01d-1860ca3a8af2, 9bb0d48f-3b62-44ed-bf10-6c52e9501e48, 8d5fa636-f386-4194-b559-8cfa944d6350, e55233dd-3a8d-4815-adf7-620e39687589], 回路所有分支数量=8, 回路直径=2.1}, 起点=空调箱中点, 终点=前挡右出点}, 到2用电器的信息={最优路径={起点用电器名称=[FVCM-KL30], 起点用电id=e3d0e010-3fbc-4af0-bab6-9ad8c7044a95, 起点位置名称=null, 起点位置id=null, 终点用电器名称=FVCM-A40D, 终点用电id=3b6ee76d-6a32-4714-9c87-0cbc5dde65b5, 终点位置名称=空调箱右点, 终点位置id=d6016448-b2a9-45a1-873b-22c7d6999972, 回路属性=null, 导线选型=FLRY-B 0.35, 回路编号=5354, 方案号=85342e86-dd12-498d-b6a4-a45a3bd96fce, 所属系统=系统Others, 回路起点用电器接口编号=, 回路终点用电器接口编号=, 回路信号名=FVCM-KL30, 湿区两端连接器成本补偿=0.0, 湿区两端防水塞成本补偿=0.0, 焊点名称=[FVCM-KL30], 回路id=661ebebb-4ce2-46a5-bfd6-1564a6f48534, 焊点位置名称=空调箱中点, 焊点位置id=e3d0e010-3fbc-4af0-bab6-9ad8c7044a95, 回路途径分支点=[空调箱中点, 空调箱右点], 回路总成本=0.2, 回路湿区成本加成=0.0, inline湿区连接器成本补偿=0.0, inline湿区防水塞成本补偿=0.0, 回路打断成本=0.0, 回路导线成本=0.0, 回路总重量=0.0, 回路总长度=0.0, 回路打断分支=[], 回路打断次数=0, 回路所有分支=[], 回路所有分支数量=1, 回路直径=2.1}, 起点=空调箱中点, 终点=空调箱右点}, 到3用电器的信息={最优路径={起点用电器名称=[FVCM-KL30], 起点用电id=e3d0e010-3fbc-4af0-bab6-9ad8c7044a95, 起点位置名称=null, 起点位置id=null, 终点用电器名称=UEC, 终点用电id=f82321cc-3ae6-4c0f-9ac9-04bad98e120b, 终点位置名称=前舱左纵梁中点, 终点位置id=a8e70607-a4a6-44cd-8708-7eca48590228, 回路属性=二级配电-KL.30, 导线选型=FLRY-B 0.35, 回路编号=5355, 方案号=85342e86-dd12-498d-b6a4-a45a3bd96fce, 所属系统=系统Others, 回路起点用电器接口编号=, 回路终点用电器接口编号=J2, 回路信号名=FVCM-KL30, 湿区两端连接器成本补偿=0.0, 湿区两端防水塞成本补偿=0.0, 焊点名称=[FVCM-KL30], 回路id=ead061cf-254f-4cc9-9bef-953e5c5b6049, 焊点位置名称=空调箱中点, 焊点位置id=e3d0e010-3fbc-4af0-bab6-9ad8c7044a95, 回路途径分支点=[空调箱中点, 空调箱左点, 仪表线左中点, 仪表左侧点, 仪表线左侧顶棚inline点, 顶棚左前inline点, 车身线左前inline点, 前舱线左后inline点, 前舱左纵梁后点, 前舱左纵梁后中点, 前舱左纵梁中点], 回路总成本=10.71388, 回路湿区成本加成=0.0, inline湿区连接器成本补偿=0.0, inline湿区防水塞成本补偿=0.0, 回路打断成本=0.2, 回路导线成本=10.31388, 回路总重量=0.9017599999999999, 回路总长度=1.6907999999999999, 回路打断分支=[d89d0217-8ef0-41f2-835c-49ca8f7e069c], 回路打断次数=1, 回路所有分支=[0fc9f2f4-0422-4429-b74f-0becb211b5da, 8e0bcb1b-760b-40d3-ae03-2d305acc7313, a57758e1-fd04-416c-b577-7aba48c11e0f, 4c57dd24-da2b-44f4-b63f-e9ad7ac90163, 893aea5f-74a4-4f28-a2c8-e54d688d5b41, 322031f6-af42-4829-9227-4eb50eadc1a5, d89d0217-8ef0-41f2-835c-49ca8f7e069c, 8a464b8f-d481-465a-a7ce-f320d548d83e, 4a1dc59b-e378-4bd9-a535-db19647faae7, 6ef1cf41-e4f4-404b-a93a-c3f015b42608], 回路所有分支数量=10, 回路直径=2.1}, 起点=空调箱中点, 终点=前舱左纵梁中点}}
      */
-    public Map<String, Object> findGroupInfo(String name, List<Map<String, String>> multiLoopinfoMap, GenerateTopoMatrix adjacencyMatrixGraph,
-                                             Map<String, Map<String, String>> elecFixedLocationLibrary, Map<String, Object> projectInfo,
+    public Map<String, Object> findGroupInfo(String name,
+                                             List<Map<String, String>> multiLoopinfoMap,
+                                             GenerateTopoMatrix adjacencyMatrixGraph,
+                                             Map<String, Map<String, String>> elecFixedLocationLibrary,
+                                             Map<String, Object> projectInfo,
                                              Boolean whetherFix,
                                              Map<String, Object> objectMap,
                                              List<String> electricalSet,
