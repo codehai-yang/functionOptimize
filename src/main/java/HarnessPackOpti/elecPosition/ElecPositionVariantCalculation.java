@@ -54,7 +54,7 @@ public class ElecPositionVariantCalculation {
     private static String TopoId = null;
     private static String optimizeRecordId = null;
 
-    public String ElecPositionVariantCalculation(String jsonContent) throws Exception {
+    public String elecPositionVariantCalculation(String jsonContent) throws Exception {
         JsonToMap jsonToMap = new JsonToMap();
         ObjectMapper objectMapper = new ObjectMapper();
         Map<String, Object> initmapFile = jsonToMap.TransJsonToMap(jsonContent);
@@ -296,17 +296,13 @@ public class ElecPositionVariantCalculation {
             String startName = allPoint.get(i);
             for (int j =0; j < allPoint.size(); j++) {
                 String endName = allPoint.get(j);
-
                 List<List<Integer>> allPathBetweenTwoPoint = findAllPath.findAllPathBetweenTwoPoint(adjacencyMatrixGraph.getAdj(), adjacencyMatrixGraph.getAllPoint().indexOf(startName), adjacencyMatrixGraph.getAllPoint().indexOf(endName));
                 List<Object> currentPath = new ArrayList<>();
                 for (List<Integer> list : allPathBetweenTwoPoint) {
-                    Map<String, Object> sinaglePath = new LinkedMap<>();
-                    CalculateCircuitInfo acceptLoopInfo = new CalculateCircuitInfo();
                     //           将路径中的数字转化为对应的名称
                     List<String> listname = convertPathToNumbers(list, adjacencyMatrixGraph.getAllPoint());
 //                        开始及逆行一个计算
                     Map<String, Object> information = new HashMap<>();
-
                     FindBranchByNode findBranchByNode = new FindBranchByNode();
                     Map<String, Object> MapbranchByNode = findBranchByNode.findBranchByNode(listname, edges);
                     List<String> edgeIdList = (List<String>) MapbranchByNode.get("idList");
@@ -360,7 +356,7 @@ public class ElecPositionVariantCalculation {
         ProjectCircuitInfoOutput projectCircuitInfoOutput = new ProjectCircuitInfoOutput();
         ObjectMapper objectMapper = new ObjectMapper();
         JsonToMap jsonToMap = new JsonToMap();
-//       首先对里面的每一个用电器的位置进行一个处理机 当用电器的可变数量在10以内最多取前五    用电器的位置在10-20之间取前10 用电器的位置在20-30之间取前15  用电器的位置在30以上取前百分之四十
+//       首先对里面的每一个用电器的位置进行一个处理 当用电器的可变数量在10以内最多取前五    用电器的位置在10-20之间取前10 用电器的位置在20-30之间取前15  用电器的位置在30以上取前百分之四十
         Map<String, List<String>> newElecChangeablePosition = new HashMap<>();
 //        重新划定用电器可变的位置点
         for (String s : electricalList) {
@@ -542,8 +538,6 @@ public class ElecPositionVariantCalculation {
                                                    Map<String, Map<String, String>> elecFixedLocationLibrary,
                                                    Map<String, Double> elecBusinessPrice,
                                                    Map<String, Object> filtration) throws Exception {
-
-
 //        首先提取出中每一个用电器对应的位置
         List<List<String>> electricalAddressList = new ArrayList<>();
         for (Map<String, Object> computeMap : compute) {

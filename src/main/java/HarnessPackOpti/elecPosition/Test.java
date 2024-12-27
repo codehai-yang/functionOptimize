@@ -11,7 +11,7 @@ public class Test {
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
         ElecPositionVariantCalculation elecPositionVariantCalculation = new ElecPositionVariantCalculation();
         OptimizeStopInput optimizeStopInput = new OptimizeStopInput();
-        elecPositionVariantCalculation.ElecPositionVariantCalculation(jsonContent);
+        elecPositionVariantCalculation.elecPositionVariantCalculation(jsonContent);
 //        Thread logicThread2 = new Thread(() -> {
 //            try {
 //                elecPositionVariantCalculation.ElecPositionVariantCalculation(jsonContent);

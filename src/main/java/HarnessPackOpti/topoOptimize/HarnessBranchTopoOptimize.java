@@ -297,10 +297,10 @@ public class HarnessBranchTopoOptimize {
             chooseOneList.add(chooseOneMap.get(key));
         }
 //       分支可以进行打B的集合
-        List<String> initialCanchangeBList = new ArrayList<>();
-        initialCanchangeBList.addAll(singleBCList);
-        initialCanchangeBList.addAll(singleBSList);
-        initialCanchangeBList.addAll(singleBSCList);
+//        List<String> initialCanchangeBList = new ArrayList<>();
+//        initialCanchangeBList.addAll(singleBCList);
+//        initialCanchangeBList.addAll(singleBSList);
+//        initialCanchangeBList.addAll(singleBSCList);
 //        分支可以由S转为B的集合
         List<String> initialCanchangeSToBList = new ArrayList<>();
         initialCanchangeSToBList.addAll(singleBSList);
@@ -456,7 +456,7 @@ public class HarnessBranchTopoOptimize {
         System.out.println("开始生成初代样本");
 //        接下来就是根据上面找到的key进行一个样本的创建
         List<List<String>> simpleList = initialOptimize(minLoopNumber, maxLoopNumber, initialScheme, togetherBCList, conformList, normList, onlyNameS, edges, appPositions, eleclection, mutexMap,
-                mutexGroupList, chooseOneList, initialCanchangeBList, sortedMapExcel, sortedMap, circuitInfoList);
+                mutexGroupList, chooseOneList,  sortedMapExcel, sortedMap, circuitInfoList);
         simpleList.add(primeList);
         if (optimizeStopStatusStore.get(optimizeRecordId) == false) {
             if (TopDetail != null && TopDetail.size() > 4) {
@@ -516,8 +516,7 @@ public class HarnessBranchTopoOptimize {
             long startTime = System.currentTimeMillis();
 //            只有当迭代的结果top1都是同一个值的时候    才结束迭代
             findBest = hybridization(findBest, onlyNameS, normList, conformList, togetherBCList, canChangeS, edges, appPositions, eleclection,
-                    mutexMap, minLoopNumber, maxLoopNumber, initialScheme, wearId, jsonMap, edgeChooseBS, chooseOneList, mutexGroupList,
-                    initialCanchangeBList, sortedMapExcel, sortedMap, circuitInfoList);
+                    mutexMap, minLoopNumber, maxLoopNumber, initialScheme, wearId, jsonMap, edgeChooseBS, chooseOneList, mutexGroupList, sortedMapExcel, sortedMap, circuitInfoList);
             if (optimizeStopStatusStore.get(optimizeRecordId) == false) {
                 if (TopDetail != null && TopDetail.size() > 4) {
                     TopDetail.subList(4, TopDetail.size()).clear();
@@ -896,7 +895,6 @@ public class HarnessBranchTopoOptimize {
                                                    List<String> edgeChooseBS,
                                                    List<Map<String, List<String>>> chooseOneList,
                                                    List<List<String>> mutexGroupList,
-                                                   List<String> initialCanchangeBList,
                                                    Map<String, Map<String, String>> sortedMapExcel,
                                                    Map<String, Double> sortedMap,
                                                    List<Map<String, Object>> circuitInfoList) throws Exception {
@@ -1160,10 +1158,9 @@ public class HarnessBranchTopoOptimize {
             }
         }
 
-
         int completeNumber = 1;
         while (simple.size() < HybridizationLessRandomSamleNumber) {
-            List<List<String>> simpleList = initialOptimize(minLoopNumber, maxLoopNumber, initialScheme, togetherBCList, conformList, normList, onlyNameS, edges, appPositions, eleclection, mutexMap, mutexGroupList, chooseOneList, initialCanchangeBList, sortedMapExcel, sortedMap, circuitInfoList);
+            List<List<String>> simpleList = initialOptimize(minLoopNumber, maxLoopNumber, initialScheme, togetherBCList, conformList, normList, onlyNameS, edges, appPositions, eleclection, mutexMap, mutexGroupList, chooseOneList, sortedMapExcel, sortedMap, circuitInfoList);
             for (List<String> list : simpleList) {
                 if (!containsList(list, WareHouse) && !containsList(list, simple)) {
                     simple.add(list);
@@ -1175,7 +1172,6 @@ public class HarnessBranchTopoOptimize {
             }
             completeNumber++;
         }
-
 
 //        接下来就是对simple 进行一个分支闭环的检查
         List<Map<String, Object>> mapList = changeAndFindBest(simple, edges, normList, wearId, canChangeS, jsonMap, edgeChooseBS);
@@ -1226,16 +1222,10 @@ public class HarnessBranchTopoOptimize {
         JsonToMap jsonToMap = new JsonToMap();
         ProjectCircuitInfoOutput projectCircuitInfoOutput = new ProjectCircuitInfoOutput();
         ObjectMapper mapper = new ObjectMapper();
-        //       serviceableMap  有用的分支打断情况
-        List<List<String>> serviceableList = new ArrayList<>();
-
 //       检查生成的方案是否存在穿腔如果存在 将对应的闭环中   将打断成本最小的分支情况进行一个替换
         System.out.println("每个方案开始加s");
         int addSNum = 0;
-
         List<Map<String, Object>> resultList = new ArrayList<>();
-
-
         for (List<String> strings : simpleList) {
 
             Map<String, Object> map = new HashMap<>();
@@ -1383,7 +1373,6 @@ public class HarnessBranchTopoOptimize {
                                               Map<String, Map<String, List<String>>> mutexMap,
                                               List<List<String>> mutexGroupList,
                                               List<Map<String, List<String>>> chooseOneList,
-                                              List<String> initialCanchangeBList,
                                               Map<String, Map<String, String>> sortedMapExcel,
                                               Map<String, Double> sortedMap,
                                               List<Map<String, Object>> circuitInfoList) {
@@ -1519,9 +1508,9 @@ public class HarnessBranchTopoOptimize {
 
                 Map<String, List<String>> percentage = getPercentage(sortedMapExcel, sortedMap, circuitInfoList, 0.5);
                 List<String> getTopintersection = percentage.get("getLastintersection");
-                getTopintersection.retainAll(initialCanchangeBList);
+                getTopintersection.retainAll(conformList);
 
-                List<String> list = selectId(conformList, i - needChangeBId.size());
+                List<String> list = selectId(getTopintersection, i - needChangeBId.size());
                 needChangeBId.addAll(list);
                 List<String> changeList = initialScheme.stream().collect(Collectors.toList());
 
