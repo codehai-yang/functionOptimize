@@ -73,7 +73,7 @@ public class HarnessBranchTopoOptimize {
             topoOptimizeResult.add(result);
         }
         initializeCaseResultMap.put("topoOptimizeResult", topoOptimizeResult);
-        initializeCaseResultMap.put("initializationScheme",true);
+        initializeCaseResultMap.put("initializationScheme", true);
 
         Map<String, String> eleclection = getEleclection(appPositions);
 //        首先对所有的分支进行一个分类    固定的，非固定的
@@ -126,11 +126,11 @@ public class HarnessBranchTopoOptimize {
 
 
 //            将穿腔的id添加到wearId中去
-            if (edge.get("closedLoop")!=null && !edge.get("closedLoop").toString().isEmpty()) {
+            if (edge.get("closedLoop") != null && !edge.get("closedLoop").toString().isEmpty()) {
                 wearId.add(edge.get("id").toString());
             }
 //            存在互斥的情况 将id添加到mutexMap中去
-            if (edge.get("mutualExclusion")!=null && !edge.get("mutualExclusion").toString().isEmpty()) {
+            if (edge.get("mutualExclusion") != null && !edge.get("mutualExclusion").toString().isEmpty()) {
                 String mutexName = edge.get("mutualExclusion").toString();
                 String[] split = mutexName.split("-");
                 if (mutexMap.containsKey(split[0])) {
@@ -150,7 +150,7 @@ public class HarnessBranchTopoOptimize {
                     mutexMap.put(split[0], sonMap);
                 }
 //                考虑互斥是否存在组团的情况如果存在   记录下来
-                if (edge.get("changeTogether") !=null && !edge.get("changeTogether").toString().isEmpty()) {
+                if (edge.get("changeTogether") != null && !edge.get("changeTogether").toString().isEmpty()) {
                     if (mutexGroupMap.containsKey(edge.get("changeTogether").toString())) {
                         mutexGroupMap.get(edge.get("changeTogether").toString()).add(edge.get("id").toString());
                     } else {
@@ -262,7 +262,7 @@ public class HarnessBranchTopoOptimize {
 
             }
 //            剩下的都是都是在BC中进行一个挑选
-            if (edge.get("changeTogether") ==null || edge.get("changeTogether").toString().isEmpty()) {
+            if (edge.get("changeTogether") == null || edge.get("changeTogether").toString().isEmpty()) {
                 singleBCList.add(edge.get("id").toString());
             } else {
                 if (togetherBCMap.containsKey(edge.get("changeTogether").toString())) {
@@ -456,7 +456,7 @@ public class HarnessBranchTopoOptimize {
         System.out.println("开始生成初代样本");
 //        接下来就是根据上面找到的key进行一个样本的创建
         List<List<String>> simpleList = initialOptimize(minLoopNumber, maxLoopNumber, initialScheme, togetherBCList, conformList, normList, onlyNameS, edges, appPositions, eleclection, mutexMap,
-                mutexGroupList, chooseOneList,  sortedMapExcel, sortedMap, circuitInfoList);
+                mutexGroupList, chooseOneList, sortedMapExcel, sortedMap, circuitInfoList);
         simpleList.add(primeList);
         if (optimizeStopStatusStore.get(optimizeRecordId) == false) {
             if (TopDetail != null && TopDetail.size() > 4) {
@@ -509,7 +509,7 @@ public class HarnessBranchTopoOptimize {
                 List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal");
                 mapList.add(initializeCaseResultMap);
                 System.out.println(objectMapper.writeValueAsString(mapList));
-                String s= objectMapper.writeValueAsString(mapList);
+                String s = objectMapper.writeValueAsString(mapList);
                 return objectMapper.writeValueAsString(mapList);
             }
             System.out.println(hybridizationNumber + "代迭代开始");
@@ -525,7 +525,7 @@ public class HarnessBranchTopoOptimize {
                 List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal");
                 mapList.add(initializeCaseResultMap);
                 System.out.println(objectMapper.writeValueAsString(mapList));
-                String s= objectMapper.writeValueAsString(mapList);
+                String s = objectMapper.writeValueAsString(mapList);
                 return objectMapper.writeValueAsString(mapList);
             }
             TopDetail = findBest;
@@ -571,16 +571,20 @@ public class HarnessBranchTopoOptimize {
 
 
     /**
-     * @Description: 对top的方案进行再次变异   结果中分支打断状况为S的 可以变化的进行变化  在总成本小于3的情况下  选择当前的方案
+     * @Description: 对top的方案进行再次变异   结果中分支打断状况为S的 可以变化的进行变化  在总成本小于3的情况下 选择当前的方案(主要为了降低S的数量)
      * @input: findBest  当前最优的top10 方案
-     * @input: initialCanchangeSToBList   分支可以从S转为B的集合
+     * @input: singleBCList  分支打断可选BC的集合
+     * @input: singleSCList 分支打断可选SC的集合
+     * @input: singleBSLis 分支打断可选BS的集合
+     * @input: singleBSCList 分支打断可选BSC的集合
      * @input: normList 按照顺序的id排放顺序
-     * @input: eleclection  用电器对应的位置点
-     * @input:
-     * @input:
-     * @input:
-     * @inputExample:
-     * @Return:
+     * @input: jsonMap  最初获取的json字符串，转为map格式
+     * @input: eleclection 用电器对应的位置点
+     * @input: wearId   穿腔的分支
+     * @input: mutexMap  互斥的情况的分支
+     * @input: chooseOneList   多选一的分支
+     * @input:togetherBCList 组团一起变的分支
+     * @Return:  返回修改后的top的方案
      */
 
     public List<Map<String, Object>> bestOptionVariation(List<Map<String, Object>> findBest,
@@ -812,9 +816,9 @@ public class HarnessBranchTopoOptimize {
 
     /**
      * @Description: 对top10的数据进行一个处理返回给前端
-     * @input:
-     * @inputExample:
-     * @Return:
+     * @input: jsonMap  最初的json字串转为map格式
+     * @input: finishStatue   返回的状态
+     * @Return:   返回top10的方案，对返回的格式进行了修改
      */
     public List<Map<String, Object>> handleAndShowTop(Map<String, Object> jsonMap, String finishStatue) throws Exception {
 
@@ -843,7 +847,7 @@ public class HarnessBranchTopoOptimize {
                 map.put("caseId", projectInfo.get("caseId").toString());
                 map.put("topoOptimizeResult", topoOptimizeResult);
                 map.put("finishStatue", finishStatue);
-                map.put("initializationScheme",false);
+                map.put("initializationScheme", false);
                 resultList.add(map);
             }
         }
@@ -862,21 +866,19 @@ public class HarnessBranchTopoOptimize {
      * @input edges txt当中对应的分支信息
      * @input appPositions  txt中对应的用电器西悉尼
      * @input eleclection   用电器对应的位置点
-     * @input mutexMap  互斥情况存储
+     * @input mutexMap  互斥的情况
      * @input minLoopNumber 最小选取B的数量
      * @input maxLoopNumber 最大选取B的数量
      * @input initialScheme 初始化的分支打断情况（除了固定B的别的全为C）
      * @input wearId 存在穿腔的分支id
      * @input jsonMap 将txt转为Map
-     * @input edgeChooseBS
-     * @input chooseOneList
-     * @input mutexGroupList
-     * @input initialCanchangeBList
-     * @input sortedMapExcel
-     * @input sortedMap
-     * @input circuitInfoList
-     * @input breakCostMap  每个分支打断的成本集合
-     * @Return
+     * @input edgeChooseBS 分支打断可以选BS的集合
+     * @input chooseOneList 多选一的分支情况
+     * @input mutexGroupList 组团互斥的情况
+     * @input sortedMapExcel   导线选型excel中sheet1中的西悉尼   并且按照导线的商务价格继续进行一个排序
+     * @input sortedMap 分支的打断代价并按照打断代价进行一个升序
+     * @input circuitInfoList   回路信息
+     * @Return  返回迭代过后的top10
      */
     public List<Map<String, Object>> hybridization(List<Map<String, Object>> findBest,
                                                    List<String> onlyNameS,
@@ -1160,7 +1162,8 @@ public class HarnessBranchTopoOptimize {
 
         int completeNumber = 1;
         while (simple.size() < HybridizationLessRandomSamleNumber) {
-            List<List<String>> simpleList = initialOptimize(minLoopNumber, maxLoopNumber, initialScheme, togetherBCList, conformList, normList, onlyNameS, edges, appPositions, eleclection, mutexMap, mutexGroupList, chooseOneList, sortedMapExcel, sortedMap, circuitInfoList);
+            List<List<String>> simpleList = initialOptimize(minLoopNumber, maxLoopNumber, initialScheme, togetherBCList,
+                    conformList, normList, onlyNameS, edges, appPositions, eleclection, mutexMap, mutexGroupList, chooseOneList, sortedMapExcel, sortedMap, circuitInfoList);
             for (List<String> list : simpleList) {
                 if (!containsList(list, WareHouse) && !containsList(list, simple)) {
                     simple.add(list);
@@ -1184,8 +1187,7 @@ public class HarnessBranchTopoOptimize {
      * @input: edgeStatue  分支打断状况
      * @input: edgeDetails   分支模板
      * @input: normList   分支的id编号
-     * @inputExample:
-     * @Return:
+     * @Return:  根据传入的分支打断情况  创建一个分支详情
      */
     public List<Map<String, Object>> createNewEdges(List<String> edgeStatue, List<Map<String, Object>> edgeDetails, List<String> normList) {
         List<Map<String, Object>> newEdges = edgeDetails.stream().collect(Collectors.toList());
@@ -1206,7 +1208,8 @@ public class HarnessBranchTopoOptimize {
      * @input: wearId  穿孔id
      * @input: canChangeS   可以变s的分支id
      * @input: jsonMap txt内容单纯的转为map
-     * @Return:
+     * @input: edgeChooseBS 分支打断可以选BS的集合
+     * @Return:  返回最优的top10方案
      */
     public List<Map<String, Object>> changeAndFindBest(List<List<String>> simpleList,
                                                        List<Map<String, Object>> edges,
@@ -1357,8 +1360,13 @@ public class HarnessBranchTopoOptimize {
      * @input: edges txt中egges部分
      * @input: appPositions  txt中appPositions部分
      * @input: eleclection  用电器对应的位置
-     * @inputExample:
-     * @Return:
+     * @input: mutexMap 互斥的情况
+     * @input: mutexGroupList 组团互斥的分支
+     * @input: chooseOneList 多选一的分支
+     * @input: sortedMapExcel 导线选型excel中sheet1中的西悉尼   并且按照导线的商务价格继续进行一个排序
+     * @input: sortedMap 分支的打断代价并按照打断代价进行一个升序
+     * @input: circuitInfoList 回路信息
+     * @Return:  返回随机生成的随机方案
      */
     public List<List<String>> initialOptimize(int minLoopNumber,
                                               int maxLoopNumber,
@@ -1376,7 +1384,6 @@ public class HarnessBranchTopoOptimize {
                                               Map<String, Map<String, String>> sortedMapExcel,
                                               Map<String, Double> sortedMap,
                                               List<Map<String, Object>> circuitInfoList) {
-
         List<List<String>> resultList = new ArrayList<>();
         Random random = new Random();
         int totalNumber = 0;
@@ -1548,11 +1555,10 @@ public class HarnessBranchTopoOptimize {
     }
 
     /**
-     * @Description: List<Stringid 在Map < String, Double> breakCostMap中每一个id作为一个key对应的 double最小的一个key
+     * @Description: List<String> id 在Map < String, Double> breakCostMap中每一个id作为一个key对应的 double最小的一个key
      * @input: ids  id集合
      * @input: breakCostMap   所有分支的打断成本状况
-     * @inputExample:
-     * @Return:
+     * @Return: 按照分支打断代价  对id进行一个排序
      */
     public List<String> findMinCostKey(List<String> ids, Map<String, Double> breakCostMap) {
         List<String> validIds = new ArrayList<>();
@@ -1568,9 +1574,8 @@ public class HarnessBranchTopoOptimize {
 
     /**
      * @Description: 分支闭环数量检查
-     * @input:
-     * @inputExample:
-     * @Return:
+     * @input: edges  分支详情
+     * @Return:  返回每一个闭环详情
      */
     public List<List<String>> recognizeLoopNew(List<Map<String, Object>> edges) {
 
@@ -1627,7 +1632,6 @@ public class HarnessBranchTopoOptimize {
             }
         }
         return recognizeLoop;
-
     }
 
     //    将对应的点数字编号转为名称
@@ -1683,7 +1687,7 @@ public class HarnessBranchTopoOptimize {
      * @input: appPositions 没有解析txt中的用电器像信息
      * @input: eleclection  用电器对应的位置
      * @input: mutexMap   互斥的情况集合
-     * @Return:
+     * @Return:  根据给定的方案检查   返回是否符合的状态
      */
     public Boolean checkFirstOption(List<String> normList, List<String> changeList, List<Map<String, Object>> edges,
                                     List<Map<String, String>> appPositions, Map<String, String> eleclection,
@@ -1818,7 +1822,7 @@ public class HarnessBranchTopoOptimize {
      * @input: appPositions 没有解析txt中的用电器像信息
      * @input: eleclection  用电器对应的位置
      * @input: mutexMap   互斥的情况集合
-     * @Return:
+     * @Return: 根据给定的方案检查   返回是否符合的状态
      */
     public Boolean checkFirstOption(List<Map<String, Object>> edges, List<Map<String, String>> appPositions, Map<String, String> eleclection) {
 

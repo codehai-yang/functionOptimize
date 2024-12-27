@@ -231,7 +231,7 @@ public class ElecPositionVariantCalculationTest {
                 }
                 if (currentPossibility < 100) {
                     TopNumber=20;
-                    List<Map<String, Object>> moreGroup = findMoreGroup(mapFile, elecChangeablePosition, list,adjacencyMatrixGraph, elecFixedLocationLibrary, elecBusinessPrice, filtration);
+                    List<Map<String, Object>> moreGroup = findMoreGroup(mapFile, elecChangeablePosition, list, elecFixedLocationLibrary, elecBusinessPrice, filtration);
                     groupResult.put("group", result);
                     groupResult.put("detail", moreGroup);
                     bestList.add(groupResult);
@@ -428,7 +428,7 @@ public class ElecPositionVariantCalculationTest {
         Map<String, Object> mapFile = deepCopy(initMapFile);
 //        当前的可能性与初代样本数量进行一个比较：   初代样本*10   是否大于possibilityNumber   大于直接进行计算      小于则进行一个优化
         if (possibilityNumber < InitialSampleNumber * 10) {
-            List<Map<String, Object>> bestList = findMoreGroup(mapFile, newElecChangeablePosition, newElecChangeablePosition.keySet().stream().collect(Collectors.toList()),adjacencyMatrixGraph, elecFixedLocationLibrary, elecBusinessPrice, filtration);
+            List<Map<String, Object>> bestList = findMoreGroup(mapFile, newElecChangeablePosition, newElecChangeablePosition.keySet().stream().collect(Collectors.toList()), elecFixedLocationLibrary, elecBusinessPrice, filtration);
             writerToCSV.writeToExcel(bestList, resultElectrical);
             return bestList;
         }
@@ -635,7 +635,7 @@ public class ElecPositionVariantCalculationTest {
         ElecProjectCircuitInfoOutput projectCircuitInfoOutput = new ElecProjectCircuitInfoOutput();
         ObjectMapper objectMapper = new ObjectMapper();
         JsonToMap jsonToMap = new JsonToMap();
-        String baseJson = projectCircuitInfoOutput.projectCircuitInfoOutput(objectMapper.writeValueAsString(initMapFile),filtration, elecFixedLocationLibrary, elecBusinessPrice, adjacencyMatrixGraph);
+        String baseJson = projectCircuitInfoOutput.projectCircuitInfoOutput(objectMapper.writeValueAsString(initMapFile),filtration, elecFixedLocationLibrary, elecBusinessPrice);
         Map<String, Object> baseCalculateMap = jsonToMap.TransJsonToMap(baseJson);
         Map<String, Object> baseProjectCircuitInfo = (Map<String, Object>) baseCalculateMap.get("projectCircuitInfo");
         baseCalculateMap.put("topoId", TopoId);
@@ -666,7 +666,7 @@ public class ElecPositionVariantCalculationTest {
             }
             mapFile.put("appPositions", copyAppPositions);
             long l = System.currentTimeMillis();
-            String json = projectCircuitInfoOutput.projectCircuitInfoOutput(objectMapper.writeValueAsString(mapFile),filtration, elecFixedLocationLibrary, elecBusinessPrice, adjacencyMatrixGraph);
+            String json = projectCircuitInfoOutput.projectCircuitInfoOutput(objectMapper.writeValueAsString(mapFile),filtration, elecFixedLocationLibrary, elecBusinessPrice);
             System.out.println("第" + numbber + "个方案" + "用时" + (System.currentTimeMillis() - l));
             Map<String, Object> calculatemap = jsonToMap.TransJsonToMap(json);
             Map<String, Double> cost = new HashMap<>();
@@ -802,7 +802,6 @@ public class ElecPositionVariantCalculationTest {
     public List<Map<String, Object>> findMoreGroup(Map<String, Object> initmapFile,
                                                    Map<String, List<String>> elecChangeablePosition,
                                                    List<String> electricalList,
-                                                   GenerateTopoMatrix adjacencyMatrixGraph,
                                                    Map<String, Map<String, String>> elecFixedLocationLibrary,
                                                    Map<String, Double> elecBusinessPrice,
                                                    Map<String, Object> filtration) throws Exception {
@@ -834,7 +833,7 @@ public class ElecPositionVariantCalculationTest {
         Map<String, Object> mapFile = deepCopy(initmapFile);
         mapFile.put("loopInfos", correlationLoopInfos);
 
-        String baseJson = projectCircuitInfoOutput.projectCircuitInfoOutput(objectMapper.writeValueAsString(mapFile), filtration, elecFixedLocationLibrary, elecBusinessPrice, adjacencyMatrixGraph);
+        String baseJson = projectCircuitInfoOutput.projectCircuitInfoOutput(objectMapper.writeValueAsString(mapFile), filtration, elecFixedLocationLibrary, elecBusinessPrice);
         Map<String, Object> baseCalculateMap = jsonToMap.TransJsonToMap(baseJson);
         Map<String, Object> baseProjectCircuitInfo = (Map<String, Object>) baseCalculateMap.get("projectCircuitInfo");
         baseCalculateMap.put("topoId", TopoId);
@@ -881,7 +880,7 @@ public class ElecPositionVariantCalculationTest {
                 }
             }
             mapFile.put("appPositions", copyAppPositions);
-            String json = projectCircuitInfoOutput.projectCircuitInfoOutput(objectMapper.writeValueAsString(mapFile),filtration, elecFixedLocationLibrary, elecBusinessPrice, adjacencyMatrixGraph);
+            String json = projectCircuitInfoOutput.projectCircuitInfoOutput(objectMapper.writeValueAsString(mapFile),filtration, elecFixedLocationLibrary, elecBusinessPrice);
             Map<String, Object> calculatemap = jsonToMap.TransJsonToMap(json);
             Map<String, Double> cost = new HashMap<>();
             Map<String, Object> projectCircuitInfo = (Map<String, Object>) calculatemap.get("projectCircuitInfo");
