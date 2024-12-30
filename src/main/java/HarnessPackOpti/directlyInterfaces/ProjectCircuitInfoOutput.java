@@ -6,7 +6,6 @@ import HarnessPackOpti.CircuitInfoCalculate.CalculateInlineWet;
 import HarnessPackOpti.InfoRead.ReadProjectInfo;
 import HarnessPackOpti.InfoRead.ReadWireInfoLibrary;
 import HarnessPackOpti.JsonToMap;
-import HarnessPackOpti.elecPosition.ElecPositionVariantCalculation;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.commons.collections4.map.LinkedMap;
@@ -867,7 +866,6 @@ public class ProjectCircuitInfoOutput {
 
 
     //    根据给定的回路信息  计算当前list的总成本、总长度、总重量
-
     public Map<String, Double> calculateLoppListCost(List<Map<String, Object>> loopList) {
         Map<String, Double> resultCost = new HashMap<>();
         resultCost.put("总成本", 0.0);

@@ -5,7 +5,6 @@ import HarnessPackOpti.Algorithm.FindAllPath;
 import HarnessPackOpti.Algorithm.FindBranchByNode;
 import HarnessPackOpti.Algorithm.GenerateTopoMatrix;
 
-import HarnessPackOpti.CircuitInfoCalculate.CalculateCircuitInfo;
 import HarnessPackOpti.CircuitInfoCalculate.CalculateInlineWet;
 import HarnessPackOpti.CircuitInfoCalculate.CalculatePathBreakNumber;
 import HarnessPackOpti.CircuitInfoCalculate.CalculatePathLength;
@@ -15,10 +14,6 @@ import HarnessPackOpti.JsonToMap;
 import HarnessPackOpti.directlyInterfaces.ProjectCircuitInfoOutput;
 import HarnessPackOpti.topoOptimize.OptimizeStopStatusStore;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.apache.commons.collections4.map.LinkedMap;
-
-import java.io.*;
-import java.nio.file.Files;
 import java.text.DecimalFormat;
 import java.util.*;
 import java.util.stream.Collectors;
