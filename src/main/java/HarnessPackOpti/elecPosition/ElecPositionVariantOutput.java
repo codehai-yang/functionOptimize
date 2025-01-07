@@ -6,13 +6,14 @@ import HarnessPackOpti.JsonToMap;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.io.File;
+import java.math.BigInteger;
 import java.nio.file.Files;
 import java.util.*;
 import java.util.stream.Collectors;
 
 public class ElecPositionVariantOutput {
     public static void main(String[] args) throws Exception {
-        File file = new File("data/DataCoopWithEB/elec/1206.txt");
+        File file = new File("data/DataCoopWithEB/20250106.txt");
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
         ElecPositionVariantOutput elecPositionVariantOutput = new ElecPositionVariantOutput();
         elecPositionVariantOutput.ElecPositionVariantOutput(jsonContent);
@@ -56,7 +57,6 @@ public class ElecPositionVariantOutput {
 //        检查用电器是否设置位置变种
 //        用电器选择了 在指定不过点上变更 却没有选点
 //        用电器选择了 在指定点上变更 选的点不在分支上
-//        List<String> changeAddressStatusIsNull = new ArrayList<>();
         List<String> lackAddress = new ArrayList<>();
         Map<String, List<String>> addressError = new HashMap<>();
         for (Map<String, Object> appPosition : appPositions) {
@@ -103,8 +103,8 @@ public class ElecPositionVariantOutput {
         }
 
         errorOutput.put("用电器选择了在指定不过点上变更却没有选点-error", lackAddress);
-        errorOutput.put(" 用电器选择了在指定点上变更选的点不在分支上-error", addressError);
-        errorOutput.put(" 用电器可以生成的变种和数量过多-warning", null);
+        errorOutput.put("用电器选择了在指定点上变更选的点不在分支上-error", addressError);
+        errorOutput.put("用电器可以生成的变种和数量过多-warning", null);
         if ( lackAddress.size()>0 || addressError.keySet().size()>0){
             String json = objectMapper.writeValueAsString(errorOutput);
             return json;
@@ -178,7 +178,7 @@ public class ElecPositionVariantOutput {
 //        对当前的用电器进行一个分组
         List<List<String>> lists = elecGroup(elecChangeablePositionSet.stream().collect(Collectors.toList()), correlationElec);
 //        按照当前的分组计算
-        Map<String, Long> costNumberMap=new HashMap<>();
+        Map<String, BigInteger> costNumberMap=new HashMap<>();
         for (List<String> group : lists) {
             StringBuilder sb = new StringBuilder();
             for (int i = 0; i < group.size(); i++) {
@@ -188,19 +188,18 @@ public class ElecPositionVariantOutput {
                 }
             }
             String resultElectrical = sb.toString();
-            int currentPossibility = 1;
+            BigInteger currentPossibility =new BigInteger("1");
             for (String s : group) {
-                currentPossibility *= elecChangeablePosition.get(s).size();
+                currentPossibility =currentPossibility.multiply(new BigInteger(String.valueOf(elecChangeablePosition.get(s).size()))) ;
             }
-            costNumberMap.put(resultElectrical, (long) currentPossibility);
+            costNumberMap.put(resultElectrical, currentPossibility);
         }
 //        计算出所有的
-        long allPossibilityNumber = 0;
-        for (Long value : costNumberMap.values()) {
-            allPossibilityNumber += value;
+        BigInteger allPossibilityNumber = new BigInteger("0");
+        for (BigInteger value : costNumberMap.values()) {
+            allPossibilityNumber=allPossibilityNumber.add(value);
         }
-        errorOutput.put(" 用电器可以生成的变种和数量过多-warning", costNumberMap);
-        if (allPossibilityNumber>1000){
+        if (allPossibilityNumber.compareTo(new BigInteger("100000000000")) ==1){
             StringBuilder errorString = new StringBuilder();
             List<String> costSet = costNumberMap.keySet().stream().collect(Collectors.toList());
             for (int i = 0; i < costSet.size(); i++) {
@@ -210,11 +209,11 @@ public class ElecPositionVariantOutput {
                 }
             }
             String resultElectrical = errorString.toString();
-            errorOutput.put(" 用电器可以生成的变种和数量过多-error",resultElectrical);
+            errorOutput.put("用电器可以生成的变种和数量过多-warning",resultElectrical);
             String json = objectMapper.writeValueAsString(errorOutput);
             return json;
         }else {
-            errorOutput.put(" 用电器可以生成的变种和数量过多-warning",null);
+            errorOutput.put("用电器可以生成的变种和数量过多-warning",null);
         }
 
         String json = objectMapper.writeValueAsString(errorOutput);

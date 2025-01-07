@@ -7,25 +7,25 @@ import java.nio.file.Files;
 
 public class Test {
     public static void main(String[] args) throws Exception {
-        File file = new File("data/DataCoopWithEB/elec/1206.txt");
+        File file = new File("data/DataCoopWithEB/20250106.txt");
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
         ElecPositionVariantCalculation elecPositionVariantCalculation = new ElecPositionVariantCalculation();
         OptimizeStopInput optimizeStopInput = new OptimizeStopInput();
-        elecPositionVariantCalculation.elecPositionVariantCalculation(jsonContent);
-//        Thread logicThread2 = new Thread(() -> {
-//            try {
-//                elecPositionVariantCalculation.ElecPositionVariantCalculation(jsonContent);
-//            } catch (Exception e) {
-//                throw new RuntimeException(e);
-//            }
-//        });
-//        logicThread2.start();
+//        elecPositionVariantCalculation.elecPositionVariantCalculation(jsonContent);
+        Thread logicThread2 = new Thread(() -> {
+            try {
+                elecPositionVariantCalculation.elecPositionVariantCalculation(jsonContent);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        logicThread2.start();
 
-//        try {
-//            Thread.sleep(300000); // 等待5秒
-//            optimizeStopInput.stopTopoOptimize("f8867789-63e1-4342-b791-bf3fedc1cac7");
-//        } catch (InterruptedException e) {
-//            Thread.currentThread().interrupt();
-//        }
+        try {
+            Thread.sleep(3000); // 等待5秒
+            optimizeStopInput.stopTopoOptimize("bafcebab-7f8b-4c71-8976-92d0f7e85e86");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 }

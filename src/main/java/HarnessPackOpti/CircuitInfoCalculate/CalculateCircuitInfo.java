@@ -22,8 +22,6 @@ public class CalculateCircuitInfo {
         Map<String, Object> resultMap = new HashMap<>();
         List<Map<String, String>> edges = (List<Map<String, String>>) map.get("所有分支信息");
 //      读取线径excel文件
-//        ReadWireInfoLibrary readWireInfoLibrary = new ReadWireInfoLibrary();
-//        Map<String, Map<String, String>> elecFixedLocationLibrary = readWireInfoLibrary.getElecFixedLocationLibrary();
         Map<String, String> materialsMsg = elecFixedLocationLibrary.get(wireType);
 //        根据路径获取途径点获取分支
         FindBranchByNode findBranchByNode = new FindBranchByNode();
@@ -67,7 +65,7 @@ public class CalculateCircuitInfo {
         double defenseCost = count * defensePrice * 2;
 //        外径
         double diameter = Double.parseDouble(materialsMsg.get("导线外径（毫米）"));
-        resultMap.put("回路长度", ((Double) pathLength.get("长度")+100) / 1000);
+        resultMap.put("回路长度", ((Double) pathLength.get("长度")+150) / 1000);
         resultMap.put("回路重量", weight);
         resultMap.put("回路打断成本", breakCost);
         resultMap.put("inline湿区连接器成本补偿", connectCost);

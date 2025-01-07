@@ -13,17 +13,17 @@ import java.util.stream.Collectors;
 
 public class HarnessBranchTopoOptimize {
     //    随机变换样本数量
-    public static Integer LessRandomSamleNumber = 10;
+    public static Integer LessRandomSamleNumber = 100;
     //   迭代最少样本数量
     public static Integer HybridizationLessRandomSamleNumber = 500;
     //    top几的数量规定
-    public static final Integer TopNumber = 10;
+    public static final Integer TopNumber = 20;
     //    每次迭代最优的成本
     public static Map<String, Double> BestCost = new HashMap<>();
     //    最优样本重复次数
     public static Integer BestRepetitionNumber = 0;
     //    迭代重复的次数限值
-    public static Integer IterationRestrictNumber = 10;
+    public static Integer IterationRestrictNumber = 30;
     //    定义一个仓库
     public static List<List<String>> WareHouse = new ArrayList<>();
     //    变异的次数
@@ -102,10 +102,25 @@ public class HarnessBranchTopoOptimize {
         System.out.println("开始对txt进行一个分类");
         //       找出那些符合变B的情况：用在随机取B  算闭环平均数
         List<String> conformList = new ArrayList<>();
+
+
+
+
+
+
+
         for (Map<String, Object> edge : edges) {
             normList.add(edge.get("id").toString());
             primeList.add(edge.get("topologyStatusCode").toString());
-
+            if (edge.get("statusB") == null) {
+                edge.put("statusB", "");
+            }
+            if (edge.get("statusC") == null) {
+                edge.put("statusC", "");
+            }
+            if (edge.get("statusS") == null) {
+                edge.put("statusS", "");
+            }
 
             if ((edge.get("statusB").toString().equals("B") && edge.get("statusS").toString().equals("S")) ||
                     (edge.get("statusC").toString().equals("C") && edge.get("statusB").toString().equals("B")) ||
@@ -233,7 +248,7 @@ public class HarnessBranchTopoOptimize {
 
 //            是否为cs这种情况   分别放入到对应的集合中去
             if (edge.get("statusB").toString().isEmpty() && edge.get("statusS").toString().equals("S") && edge.get("statusC").toString().equals("C")) {
-                if (edge.get("changeTogether").toString().isEmpty()) {
+                if (edge.get("changeTogether")==null || edge.get("changeTogether").toString().isEmpty()) {
                     singleSCList.add(edge.get("id").toString());
                     continue;
                 }
@@ -241,21 +256,21 @@ public class HarnessBranchTopoOptimize {
 
 //            当前为bs的的
             if (edge.get("statusB").toString().equals("B") && edge.get("statusS").toString().equals("S") && edge.get("statusC").toString().isEmpty()) {
-                if (edge.get("changeTogether").toString().isEmpty()) {
+                if (edge.get("changeTogether")==null || edge.get("changeTogether").toString().isEmpty()) {
                     singleBSList.add(edge.get("id").toString());
                     continue;
                 }
             }
 //            当前为bsc的的
             if (edge.get("statusB").toString().equals("B") && edge.get("statusS").toString().equals("S") && edge.get("statusC").toString().equals("C")) {
-                if (edge.get("changeTogether").toString().isEmpty()) {
+                if (edge.get("changeTogether")==null || edge.get("changeTogether").toString().isEmpty()) {
                     singleBSCList.add(edge.get("id").toString());
                     continue;
                 }
             }
 //            当前为bc的的
             if (edge.get("statusB").toString().equals("B") && edge.get("statusS").toString().isEmpty() && edge.get("statusC").toString().equals("C")) {
-                if (edge.get("changeTogether").toString().isEmpty()) {
+                if (edge.get("changeTogether")==null || edge.get("changeTogether").toString().isEmpty()) {
                     singleBCList.add(edge.get("id").toString());
                     continue;
                 }
@@ -359,6 +374,7 @@ public class HarnessBranchTopoOptimize {
                 List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal");
                 mapList.add(initializeCaseResultMap);
                 System.out.println(objectMapper.writeValueAsString(mapList));
+                String s = objectMapper.writeValueAsString(mapList);
                 return objectMapper.writeValueAsString(mapList);
             }
 //            是否结束当前循环
@@ -586,7 +602,6 @@ public class HarnessBranchTopoOptimize {
      * @input:togetherBCList 组团一起变的分支
      * @Return:  返回修改后的top的方案
      */
-
     public List<Map<String, Object>> bestOptionVariation(List<Map<String, Object>> findBest,
                                                          List<String> singleBCList,
                                                          List<String> singleSCList,

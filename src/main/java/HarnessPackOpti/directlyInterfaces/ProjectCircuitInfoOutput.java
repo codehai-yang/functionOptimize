@@ -1097,7 +1097,6 @@ public class ProjectCircuitInfoOutput {
         String materials = multiLoopinfoMap.get(0).get("回路导线选型");
         Map<String, String> materialsMsg = elecFixedLocationLibrary.get(materials);
         FindAllPath findAllPath = new FindAllPath();
-
 //        是族群
 //       首先找出中心点
 //       找出当中用电电器名称

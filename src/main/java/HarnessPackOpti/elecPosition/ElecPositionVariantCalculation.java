@@ -14,6 +14,8 @@ import HarnessPackOpti.JsonToMap;
 import HarnessPackOpti.directlyInterfaces.ProjectCircuitInfoOutput;
 import HarnessPackOpti.topoOptimize.OptimizeStopStatusStore;
 import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.math.BigInteger;
 import java.text.DecimalFormat;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -21,6 +23,7 @@ import java.util.stream.Collectors;
 public class ElecPositionVariantCalculation {
     //    top20
     public static Integer TopNumber = 0;
+    //    可能用点数量
     public static Integer PointNumber = 0;
     //    初始样本最少为多少
     public static final Integer LessRandomSamleNumber = 10000;
@@ -36,6 +39,8 @@ public class ElecPositionVariantCalculation {
     public static Integer IterationRestrictNumber = 30;
     //    初代样本量
     public static Integer InitialSampleNumber = 10000;
+    //    优化阈值
+    public static Integer OptimizeThresholdValue = 100000;
 
 
     private final OptimizeStopStatusStore optimizeStopStatusStore;
@@ -94,7 +99,7 @@ public class ElecPositionVariantCalculation {
         TopNumber = allPoint.size();
         PointNumber = allPoint.size();
 //        生成一个字典
-        Map<String, Object> filtration = filtration(adjacencyMatrixGraph, projectInfo);
+
 //        首先找出当中位置不固定的用电器以及不固定用电器可变的位置点
         Map<String, List<String>> elecChangeablePosition = new HashMap<>();
         for (Map<String, Object> appPosition : appPositions) {
@@ -120,24 +125,35 @@ public class ElecPositionVariantCalculation {
             }
         }
         Set<String> elecChangeablePositionSet = new HashSet<>(elecChangeablePosition.keySet());
+        List<String> elecChangeableList = new ArrayList<>(elecChangeablePositionSet);
+        System.out.println("计算用电器再每个点的成本");
 
 //        计算每个用电器在所有点的成本计算
         List<Map<String, Object>> elecInAllAddress = new ArrayList<>();
-        for (String s : elecChangeablePositionSet) {
-            if (optimizeStopStatusStore.get(optimizeRecordId) == false) {
-                return objectMapper.writeValueAsString(elecInAllAddress);
-            }
+        for (int i = 0; i < elecChangeableList.size(); i++) {
+            String s = elecChangeableList.get(i);
             Map<String, Object> elecInAllAddressDetail = new HashMap<>();
             Map<String, Object> mapFile = deepCopy(initmapFile);
             List<Map<String, Object>> best = findOneGroup(mapFile, s, allPoint, "0");
             elecInAllAddressDetail.put("group", s);
             elecInAllAddressDetail.put("detail", best);
             elecInAllAddress.add(elecInAllAddressDetail);
+            if (optimizeStopStatusStore.get(optimizeRecordId) == false) {
+                String s1 = objectMapper.writeValueAsString(elecInAllAddress);
+                return objectMapper.writeValueAsString(elecInAllAddress);
+            }
         }
 
+        System.out.println("计算用电器再每个点的成本完成");
         if (optimizeStopStatusStore.get(optimizeRecordId) == false) {
+            String s1 = objectMapper.writeValueAsString(elecInAllAddress);
             return objectMapper.writeValueAsString(elecInAllAddress);
         }
+
+
+        System.out.println("生成字典");
+        Map<String, Object> filtration = filtration(adjacencyMatrixGraph, projectInfo);
+        System.out.println("字典生成完成");
 //        筛选出可变的回路
         List<Map<String, Object>> unfixedLoopInfoList = new ArrayList<>();
         for (Map<String, Object> loopInfo : loopInfos) {
@@ -222,11 +238,11 @@ public class ElecPositionVariantCalculation {
                 writerToCSV.writeToExcel(best, result);
             } else {
 //               计算一共可能存在多少可能性
-                int currentPossibility = 1;
+                BigInteger currentPossibility = new BigInteger("1");
                 for (String s : list) {
-                    currentPossibility *= elecChangeablePosition.get(s).size();
+                    currentPossibility = currentPossibility.multiply(new BigInteger(String.valueOf(elecChangeablePosition.get(s).size())));
                 }
-                if (currentPossibility < 10000) {
+                if (currentPossibility.compareTo(new BigInteger(String.valueOf(OptimizeThresholdValue))) == -1) {
                     TopNumber = 20;
                     List<Map<String, Object>> moreGroup = findMoreGroup(mapFile, elecChangeablePosition, list, elecFixedLocationLibrary, elecBusinessPrice, filtration);
                     groupResult.put("group", result);
@@ -340,10 +356,9 @@ public class ElecPositionVariantCalculation {
         return result;
     }
 
-    //    当
 
     /**
-     * @Description: 分组之后   用电位置排列组合数量太大   进行优化
+     * @Description: 分组之后   用电位置排列组合数量太大时进行优化
      * @input: initMapFile  最初的接送转为map形式
      * @input: elecChangeablePosition 可变用电器 以及对应的可变位置
      * @input: electricalList 可变用电器
@@ -430,13 +445,13 @@ public class ElecPositionVariantCalculation {
         }
         String resultElectrical = sb.toString();
 //        计算处理处理后的样本数量
-        long possibilityNumber = 1;
+        BigInteger possibilityNumber = new BigInteger("1");
         for (String name : newElecChangeablePosition.keySet()) {
-            possibilityNumber = possibilityNumber * newElecChangeablePosition.get(name).size();
+            possibilityNumber = possibilityNumber.multiply(new BigInteger(String.valueOf(newElecChangeablePosition.get(name).size())));
         }
         Map<String, Object> mapFile = deepCopy(initMapFile);
 //        当前的可能性与初代样本数量进行一个比较：   初代样本*10   是否大于possibilityNumber   大于直接进行计算      小于则进行一个优化
-        if (possibilityNumber < InitialSampleNumber * 10) {
+        if (possibilityNumber.compareTo(new BigInteger(String.valueOf(InitialSampleNumber))) == -1) {
             List<Map<String, Object>> bestList = findMoreGroup(mapFile, newElecChangeablePosition, newElecChangeablePosition.keySet().stream().collect(Collectors.toList()), elecFixedLocationLibrary, elecBusinessPrice, filtration);
             writerToCSV.writeToExcel(bestList, resultElectrical);
             return bestList;
@@ -599,6 +614,7 @@ public class ElecPositionVariantCalculation {
         List<Map<String, Object>> hybridizationcompute = compute(allPossibilityLists, mapFile, electricalList, String.valueOf(hybridizationNumber), elecFixedLocationLibrary, elecBusinessPrice, filtration);
         return hybridizationcompute;
     }
+
     /**
      * @Description: 迭代的方案
      * @input: lists 所有的位置变种可能性
@@ -635,7 +651,6 @@ public class ElecPositionVariantCalculation {
         DecimalFormat df = new DecimalFormat("0.00");
         for (List<String> list : lists) {
             Map<String, Object> mapFile = deepCopy(initMapFile);
-            System.out.println("第" + numbber + "个方案");
             numbber++;
             if (optimizeStopStatusStore.get(optimizeRecordId) == false) {
                 break;
@@ -709,7 +724,7 @@ public class ElecPositionVariantCalculation {
      * @input: name    用电器名称
      * @input: list     用电器可能存在的位置点
      * @input: number   迭代
-     * @Return:  返回当前用电器在所有位置上的成本、重量、长度等一系列信息
+     * @Return: 返回当前用电器在所有位置上的成本、重量、长度等一系列信息
      */
     public List<Map<String, Object>> findOneGroup(Map<String, Object> mapFile, String name, List<String> list, String number) throws Exception {
 
@@ -756,7 +771,9 @@ public class ElecPositionVariantCalculation {
         baseCalculateMap.put("elecOptimizeResult", baseMap);
         recordsList.add(baseCalculateMap);
         List<Map<String, Object>> allArrangementList = new ArrayList<>();
+        System.out.println("开始计算=================");
         for (String s : list) {
+            System.out.println(s);
             Map<String, Object> map = new HashMap<>();
             for (Map<String, Object> appPosition : appPositions) {
                 if (appPosition.get("appName").toString().equals(name)) {
@@ -909,10 +926,10 @@ public class ElecPositionVariantCalculation {
     }
 
     /**
-     * @Description:  对最优的方案进行一个还原(通过字典计算出来的最优方案，缺少信息)
-     * @input:  originalMap 通过字典取得的最优方案
-     * @input:  initmapFile 初始化文件
-     * @Return:   按照一定格式处理完成的最优方案
+     * @Description: 对最优的方案进行一个还原(通过字典计算出来的最优方案 ， 缺少信息)
+     * @input: originalMap 通过字典取得的最优方案
+     * @input: initmapFile 初始化文件
+     * @Return: 按照一定格式处理完成的最优方案
      */
     public List<Map<String, Object>> restore(List<Map<String, Object>> originalMap, Map<String, Object> initmapFile) throws Exception {
         List<Map<String, Object>> resultList = new ArrayList<>();
@@ -940,6 +957,7 @@ public class ElecPositionVariantCalculation {
         }
         return resultList;
     }
+
     /**
      * @Description 获取最优的几条方案（首先找出这些回路中的 回路总成本、回路总量、回路长度的最大值和最小值 然后按照 （总成本-总成本最小值）/（总成本最大值-总成本最大值）+（回路长度-回路长度最小值）/（回路长度最大值-回路长度最大值）+（回路重量-回路重量最小值）/（回路重量最大值-回路重量最大值） 其值最小的一条回路 ）
      * @input radomList:所有路径信息
@@ -994,9 +1012,9 @@ public class ElecPositionVariantCalculation {
 
     /**
      * @Description: 找出分数前几的数据
-     * @input:  maps   需要筛选的数据
-     * @input:  key   以什么字段进行筛选
-     * @Return:  返回前几的数据
+     * @input: maps   需要筛选的数据
+     * @input: key   以什么字段进行筛选
+     * @Return: 返回前几的数据
      */
     public List<Map<String, Object>> findTopTenMinDoubleMaps(List<Map<String, Object>> maps, String key) {
         return maps.stream()
@@ -1009,6 +1027,12 @@ public class ElecPositionVariantCalculation {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * @Description: 从给定的 Map<String, Object> 中获取指定键对应的值 并将其转换为 Double 类型
+     * @input: map   需要获取的数据
+     * @input: key   以什么字段进行筛选
+     * @Return: 返回double类型的值
+     */
     private Double getDoubleValue(Map<String, Object> map, String key) {
         Object value = map.get(key);
         if (value instanceof Double) {
@@ -1047,6 +1071,7 @@ public class ElecPositionVariantCalculation {
         return groups;
     }
 
+    //这段代码实现了深度优先搜索（DFS）算法，用于遍历图结构
     private static void dfs(String node, Map<String, List<String>> graph, Map<String, Boolean> visited, List<String> group) {
         visited.put(node, true);
         group.add(node);
@@ -1064,7 +1089,7 @@ public class ElecPositionVariantCalculation {
      * @Description: 判断targetList 是否在 listOfLists中
      * @input: targetList
      * @input: listOfLists
-     * @Return:  返回true  或者 false
+     * @Return: 返回true  或者 false
      */
     public boolean containsList(List<String> targetList, List<List<String>> listOfLists) {
         for (List<String> list : listOfLists) {
@@ -1092,7 +1117,7 @@ public class ElecPositionVariantCalculation {
 
 
     /**
-     * @Description:  对传入的内容进行一个深拷贝
+     * @Description: 对传入的内容进行一个深拷贝
      * @Return: 返回一个传入的内容
      */
     public static Map<String, Object> deepCopy(Map<String, Object> originalMap) throws Exception {
@@ -1115,8 +1140,8 @@ public class ElecPositionVariantCalculation {
 
     /**
      * @Description: 根据用电器名称获取对应的位置点名称
-     * @input:  appName  用电器名称
-     * @input:  appPositions  用电器位置信息
+     * @input: appName  用电器名称
+     * @input: appPositions  用电器位置信息
      * @Return: 返回接收到用电器名称对应的位置
      */
     public String findNode(String appName, List<Map<String, Object>> appPositions) {
@@ -1137,8 +1162,8 @@ public class ElecPositionVariantCalculation {
 
     /**
      * @Description: 根据位置id获取对应的位置点名称
-     * @input:  id  位置id
-     * @input:  appPositions  用电器位置信息
+     * @input: id  位置id
+     * @input: appPositions  用电器位置信息
      * @Return: 返回接收到用电器id对应的位置名称
      */
     public String findNameById(String id, List<Map<String, Object>> points) {

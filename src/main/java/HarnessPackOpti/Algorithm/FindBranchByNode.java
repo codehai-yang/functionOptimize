@@ -22,7 +22,7 @@ public class FindBranchByNode {
         List<String> idList = new ArrayList<>();
         List<String> nameList = new ArrayList<>();
 //        可能存在只有一个点的情况   这种情况分支id就显示为""
-        if (node.size()>2){
+        if (node.size()>1){
             for (int i = 0; i < node.size()-1 ; i++) {
                 String start = node.get(i);
                 String end = node.get(i + 1);

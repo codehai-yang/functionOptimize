@@ -105,11 +105,11 @@ public class GenerateTopoGraph extends JFrame {
 
 
 //            //设置小车背景
-            try {
-                backgroundImage = ImageIO.read(new File("data/小车图.png"));
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
+//            try {
+//                backgroundImage = ImageIO.read(new File("data/小车图.png"));
+//            } catch (IOException e) {
+//                throw new RuntimeException(e);
+//            }
             g4.drawImage(backgroundImage, 50, 0, this);
 
 
@@ -156,7 +156,7 @@ public class GenerateTopoGraph extends JFrame {
 
                 //画端点
                 int diameter = 3;//设置端点圆的直径
-                g4.fillArc(X - diameter / 2, Y - diameter / 2, diameter, diameter, 0, 360);
+//                g4.fillArc(X - diameter / 2, Y - diameter / 2, diameter, diameter, 0, 360);
             }
 
             //设置线宽

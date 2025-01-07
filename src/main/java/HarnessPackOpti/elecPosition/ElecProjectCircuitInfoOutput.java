@@ -10,7 +10,6 @@ import org.apache.commons.collections4.map.LinkedMap;
 
 import java.text.DecimalFormat;
 import java.util.*;
-import java.util.stream.Collectors;
 
 public class ElecProjectCircuitInfoOutput {
 

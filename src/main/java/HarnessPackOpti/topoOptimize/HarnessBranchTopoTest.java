@@ -105,7 +105,15 @@ public class HarnessBranchTopoTest {
         for (Map<String, Object> edge : edges) {
             normList.add(edge.get("id").toString());
             primeList.add(edge.get("topologyStatusCode").toString());
-
+            if (edge.get("statusB") == null) {
+                edge.put("statusB", "");
+            }
+            if (edge.get("statusC") == null) {
+                edge.put("statusC", "");
+            }
+            if (edge.get("statusS") == null) {
+                edge.put("statusS", "");
+            }
 
             if ((edge.get("statusB").toString().equals("B") && edge.get("statusS").toString().equals("S")) ||
                     (edge.get("statusC").toString().equals("C") && edge.get("statusB").toString().equals("B")) ||
@@ -233,7 +241,7 @@ public class HarnessBranchTopoTest {
 
 //            是否为cs这种情况   分别放入到对应的集合中去
             if (edge.get("statusB").toString().isEmpty() && edge.get("statusS").toString().equals("S") && edge.get("statusC").toString().equals("C")) {
-                if (edge.get("changeTogether").toString().isEmpty()) {
+                if (edge.get("changeTogether")==null && edge.get("changeTogether").toString().isEmpty()) {
                     singleSCList.add(edge.get("id").toString());
                     continue;
                 }
@@ -241,21 +249,21 @@ public class HarnessBranchTopoTest {
 
 //            当前为bs的的
             if (edge.get("statusB").toString().equals("B") && edge.get("statusS").toString().equals("S") && edge.get("statusC").toString().isEmpty()) {
-                if (edge.get("changeTogether").toString().isEmpty()) {
+                if (edge.get("changeTogether")==null && edge.get("changeTogether").toString().isEmpty()) {
                     singleBSList.add(edge.get("id").toString());
                     continue;
                 }
             }
 //            当前为bsc的的
             if (edge.get("statusB").toString().equals("B") && edge.get("statusS").toString().equals("S") && edge.get("statusC").toString().equals("C")) {
-                if (edge.get("changeTogether").toString().isEmpty()) {
+                if (edge.get("changeTogether")==null && edge.get("changeTogether").toString().isEmpty()) {
                     singleBSCList.add(edge.get("id").toString());
                     continue;
                 }
             }
 //            当前为bc的的
             if (edge.get("statusB").toString().equals("B") && edge.get("statusS").toString().isEmpty() && edge.get("statusC").toString().equals("C")) {
-                if (edge.get("changeTogether").toString().isEmpty()) {
+                if (edge.get("changeTogether")==null && edge.get("changeTogether").toString().isEmpty()) {
                     singleBCList.add(edge.get("id").toString());
                     continue;
                 }
