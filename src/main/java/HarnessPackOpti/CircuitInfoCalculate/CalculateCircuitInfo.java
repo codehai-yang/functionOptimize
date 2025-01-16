@@ -31,12 +31,13 @@ public class CalculateCircuitInfo {
 //        获取回路长度
         CalculatePathLength calculatePathLength = new CalculatePathLength();
         Map<String, Object> pathLength = calculatePathLength.calculatePathLength(edgeIdList, map);
+        double length = (Double) pathLength.get("长度")+150;
 //        回路重量
         CalculatePathWireWeight calculatePathWireWeight = new CalculatePathWireWeight();
-        double weight = calculatePathWireWeight.calculatePathWireWeight(wireType, (Double) pathLength.get("长度") / 1000,elecFixedLocationLibrary);
+        double weight = calculatePathWireWeight.calculatePathWireWeight(wireType, length / 1000,elecFixedLocationLibrary);
 //        导线成本
         CalculatePathWireCost calculatePathWireCost = new CalculatePathWireCost();
-        double cost = calculatePathWireCost.calculatePathWireCost(wireType, (Double) pathLength.get("长度") / 1000,elecFixedLocationLibrary);
+        double cost = calculatePathWireCost.calculatePathWireCost(wireType, length / 1000,elecFixedLocationLibrary);
 //        回路打断次数
         CalculatePathBreakNumber calculatePathBreakNumber = new CalculatePathBreakNumber();
         Map<String, Object> objectMap = calculatePathBreakNumber.calculatePathBreakNumber(edgeIdList, map);
@@ -65,7 +66,7 @@ public class CalculateCircuitInfo {
         double defenseCost = count * defensePrice * 2;
 //        外径
         double diameter = Double.parseDouble(materialsMsg.get("导线外径（毫米）"));
-        resultMap.put("回路长度", ((Double) pathLength.get("长度")+150) / 1000);
+        resultMap.put("回路长度", length / 1000);
         resultMap.put("回路重量", weight);
         resultMap.put("回路打断成本", breakCost);
         resultMap.put("inline湿区连接器成本补偿", connectCost);

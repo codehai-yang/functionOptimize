@@ -449,7 +449,7 @@ public class HarnessBranchTopoOptimize {
         }
 
 
-//        对当前的平均数做一个排序找到第一个闭合平均值小于6的B的数量
+ //       对当前的平均数做一个排序找到第一个闭合平均值小于6的B的数量
         List<Map.Entry<Integer, Double>> list = new ArrayList<>(averageNumberB.entrySet());
         Collections.sort(list, new Comparator<Map.Entry<Integer, Double>>() {
             @Override
@@ -1404,6 +1404,7 @@ public class HarnessBranchTopoOptimize {
         int totalNumber = 0;
 //        最少生成随机方案数量  不然一直循环
         int completeNumber = 0;
+
         while (resultList.size() < LessRandomSamleNumber) {
             for (int i = minLoopNumber; i <= maxLoopNumber; i++) {
                 if (optimizeStopStatusStore.get(optimizeRecordId) == false) {
@@ -1529,7 +1530,7 @@ public class HarnessBranchTopoOptimize {
                 }
 
                 Map<String, List<String>> percentage = getPercentage(sortedMapExcel, sortedMap, circuitInfoList, 0.5);
-                List<String> getTopintersection = percentage.get("getLastintersection");
+                List<String> getTopintersection = percentage.get("getLastunion");
                 getTopintersection.retainAll(conformList);
 
                 List<String> list = selectId(getTopintersection, i - needChangeBId.size());
