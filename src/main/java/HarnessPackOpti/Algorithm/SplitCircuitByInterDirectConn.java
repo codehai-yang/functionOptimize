@@ -22,10 +22,19 @@ public class SplitCircuitByInterDirectConn {
             String endAppPort = loopInfo.get("回路终点用电器接口编号") != null ? (String) loopInfo.get("回路终点用电器接口编号") : null;
             Set<String> searchList = new HashSet<>();
             if (pointList.contains(startApp)) {
-                searchList.add(getKey(startApp, startAppPort));
+                if (!(startAppPort == null || startAppPort.isEmpty()) || startApp.startsWith("[")) {
+                    searchList.add(getKey(startApp, startAppPort));
+                }
             }
             if (pointList.contains(endApp)) {
-                searchList.add(getKey(endApp, endAppPort));
+                if (!(endAppPort == null || endAppPort.isEmpty()) || endApp.startsWith("[")) {
+                    searchList.add(getKey(endApp, endAppPort));
+                }
+            }
+            if (searchList.size()==0){
+                familyList.add(group);
+                remainingcircuitList.remove(loopInfo);
+                continue;
             }
             remainingcircuitList.remove(loopInfo);
             while (searchList.size() > 0) {
@@ -39,10 +48,10 @@ public class SplitCircuitByInterDirectConn {
                     String remainingendAppPort = objectMap.get("回路终点用电器接口编号") != null ? (String) objectMap.get("回路终点用电器接口编号") : null;
                     if (searchList.contains(getKey(remainingstartApp, remainingstartAppPort)) || searchList.contains(getKey(remainingendApp, remainingendAppPort))) {
                         group.add(objectMap);
-                        if (pointList.contains(remainingstartApp) && !searchList.contains(getKey(remainingstartApp, remainingstartAppPort))) {
+                        if (pointList.contains(remainingstartApp)  && !searchList.contains(getKey(remainingstartApp, remainingstartAppPort))  && (!(remainingstartAppPort == null || remainingstartAppPort.isEmpty()) || remainingstartApp.startsWith("["))  ) {
                             temp.add(getKey(remainingstartApp, remainingstartAppPort));
                         }
-                        if (pointList.contains(remainingendApp) && !searchList.contains(getKey(remainingendApp, remainingendAppPort))) {
+                        if (pointList.contains(remainingendApp) && !searchList.contains(getKey(remainingendApp, remainingendAppPort))  && (!(remainingendAppPort == null || remainingendAppPort.isEmpty()) || remainingendApp.startsWith("["))) {
                             temp.add(getKey(remainingendApp, remainingendAppPort));
                         }
                         iterator.remove(); // 使用迭代器安全地移除元素

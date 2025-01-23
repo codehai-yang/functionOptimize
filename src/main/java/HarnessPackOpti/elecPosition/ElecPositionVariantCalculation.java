@@ -2,6 +2,7 @@ package HarnessPackOpti.elecPosition;
 
 
 import HarnessPackOpti.Algorithm.FindAllPath;
+import HarnessPackOpti.Algorithm.FindBest;
 import HarnessPackOpti.Algorithm.FindBranchByNode;
 import HarnessPackOpti.Algorithm.GenerateTopoMatrix;
 
@@ -224,7 +225,7 @@ public class ElecPositionVariantCalculation {
                         best.add(detail.get(0));
                         for (Map<String, Object> map : detail) {
                             Map<String, Object> elecOptimizeResult = (Map<String, Object>) map.get("elecOptimizeResult");
-                            if (elecOptimizeResult.get("number").toString().equals("base")){
+                            if (elecOptimizeResult.get("number").toString().equals("base")) {
                                 continue;
                             }
                             Map<String, String> address = (Map<String, String>) elecOptimizeResult.get("address");
@@ -282,7 +283,7 @@ public class ElecPositionVariantCalculation {
                 best.add(detail.get(0));
                 for (Map<String, Object> map : detail) {
                     Map<String, Object> elecOptimizeResult = (Map<String, Object>) map.get("elecOptimizeResult");
-                    if (elecOptimizeResult.get("number").toString().equals("base")){
+                    if (elecOptimizeResult.get("number").toString().equals("base")) {
                         continue;
                     }
                     Map<String, String> address = (Map<String, String>) elecOptimizeResult.get("address");
@@ -641,6 +642,7 @@ public class ElecPositionVariantCalculation {
                                              Map<String, Map<String, String>> elecFixedLocationLibrary,
                                              Map<String, Double> elecBusinessPrice,
                                              Map<String, Object> filtration) throws Exception {
+        FindBest findBest = new FindBest();
         List<Map<String, Object>> result = new ArrayList<>();
         ElecProjectCircuitInfoOutput projectCircuitInfoOutput = new ElecProjectCircuitInfoOutput();
         ObjectMapper objectMapper = new ObjectMapper();
@@ -698,7 +700,7 @@ public class ElecPositionVariantCalculation {
             mapFile = null;
 
         }
-        List<Map<String, Object>> best = findBest(result, "成本");
+        List<Map<String, Object>> best = findBest.findBest(result, "成本", TopNumber);
         result = null;
         System.gc();
         return best;
@@ -736,6 +738,7 @@ public class ElecPositionVariantCalculation {
      */
     public List<Map<String, Object>> findOneGroup(Map<String, Object> mapFile, String name, List<String> list, String number) throws Exception {
 
+        FindBest findBest = new FindBest();
         List<Map<String, Object>> loopInfos = (List<Map<String, Object>>) mapFile.get("loopInfos");
         List<Map<String, Object>> appPositions = (List<Map<String, Object>>) mapFile.get("appPositions");
         ProjectCircuitInfoOutput projectCircuitInfoOutput = new ProjectCircuitInfoOutput();
@@ -807,7 +810,7 @@ public class ElecPositionVariantCalculation {
             calculatemap.put("成本", cost);
             allArrangementList.add(calculatemap);
         }
-        List<Map<String, Object>> cost = findBest(allArrangementList, "成本");
+        List<Map<String, Object>> cost = findBest.findBest(allArrangementList, "成本", TopNumber);
         recordsList.addAll(cost);
         allArrangementList = null;
         return recordsList;
@@ -830,6 +833,7 @@ public class ElecPositionVariantCalculation {
                                                    Map<String, Map<String, String>> elecFixedLocationLibrary,
                                                    Map<String, Double> elecBusinessPrice,
                                                    Map<String, Object> filtration) throws Exception {
+        FindBest findBest = new FindBest();
         ElecProjectCircuitInfoOutput projectCircuitInfoOutput = new ElecProjectCircuitInfoOutput();
         ObjectMapper objectMapper = new ObjectMapper();
         JsonToMap jsonToMap = new JsonToMap();
@@ -925,7 +929,7 @@ public class ElecPositionVariantCalculation {
             calculatemap.put("成本", cost);
             allArrangementList.add(calculatemap);
         }
-        List<Map<String, Object>> cost = findBest(allArrangementList, "成本");
+        List<Map<String, Object>> cost = findBest.findBest(allArrangementList, "成本", TopNumber);
         List<Map<String, Object>> restore = restore(cost, initmapFile);
         result.addAll(restore);
         allArrangementList = null;
@@ -967,91 +971,6 @@ public class ElecPositionVariantCalculation {
         }
         return resultList;
     }
-
-    /**
-     * @Description 获取最优的几条方案（首先找出这些回路中的 回路总成本、回路总量、回路长度的最大值和最小值 然后按照 （总成本-总成本最小值）/（总成本最大值-总成本最大值）+（回路长度-回路长度最小值）/（回路长度最大值-回路长度最大值）+（回路重量-回路重量最小值）/（回路重量最大值-回路重量最大值） 其值最小的一条回路 ）
-     * @input radomList:所有路径信息
-     * @input name:所有路径信息
-     * @Return 最优的几条方案
-     */
-    public List<Map<String, Object>> findBest(List<Map<String, Object>> radomList, String name) {
-//       找出当中的最大值最小值
-        double minCost = Double.parseDouble(((Map<String, Object>) radomList.get(0).get(name)).get("总成本").toString());
-        double maxCost = Double.parseDouble(((Map<String, Object>) radomList.get(0).get(name)).get("总成本").toString());
-        double minWeight = Double.parseDouble(((Map<String, Object>) radomList.get(0).get(name)).get("总重量").toString());
-        double maxWeight = Double.parseDouble(((Map<String, Object>) radomList.get(0).get(name)).get("总重量").toString());
-        double minLength = Double.parseDouble(((Map<String, Object>) radomList.get(0).get(name)).get("总长度").toString());
-        double maxLength = Double.parseDouble(((Map<String, Object>) radomList.get(0).get(name)).get("总长度").toString());
-//        首先最大最小值
-        for (Map<String, Object> map : radomList) {
-            if (minCost > Double.parseDouble(((Map<String, Object>) map.get(name)).get("总成本").toString())) {
-                minCost = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总成本").toString());
-            }
-            if (maxCost < Double.parseDouble(((Map<String, Object>) map.get(name)).get("总成本").toString())) {
-                maxCost = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总成本").toString());
-            }
-            if (minWeight > Double.parseDouble(((Map<String, Object>) map.get(name)).get("总重量").toString())) {
-                minWeight = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总重量").toString());
-            }
-            if (maxWeight < Double.parseDouble(((Map<String, Object>) map.get(name)).get("总重量").toString())) {
-                maxWeight = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总重量").toString());
-            }
-
-            if (minLength > Double.parseDouble(((Map<String, Object>) map.get(name)).get("总长度").toString())) {
-                minLength = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总长度").toString());
-            }
-            if (maxLength < Double.parseDouble(((Map<String, Object>) map.get(name)).get("总长度").toString())) {
-                maxLength = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总长度").toString());
-            }
-        }
-//        对每一个list 添加一个评分
-        for (Map<String, Object> map : radomList) {
-            double allCost = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总成本").toString());
-            double weight = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总重量").toString());
-            double length = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总长度").toString());
-            double score = (allCost - minCost) / ((maxCost - minCost) + 0.0001) * 0.8 + (weight - minWeight) / ((maxWeight - minWeight) + 0.0001) * 0.5 + (length - minLength) / ((maxLength - minLength) + 0.0001) * 0.15;
-            map.put("score", score);
-        }
-        List<Map<String, Object>> score = findTopTenMinDoubleMaps(radomList, "score");
-        for (Map<String, Object> objectMap : score) {
-            objectMap.remove("score");
-            objectMap.remove("成本");
-        }
-        return score;
-    }
-
-    /**
-     * @Description: 找出分数前几的数据
-     * @input: maps   需要筛选的数据
-     * @input: key   以什么字段进行筛选
-     * @Return: 返回前几的数据
-     */
-    public List<Map<String, Object>> findTopTenMinDoubleMaps(List<Map<String, Object>> maps, String key) {
-        return maps.stream()
-                .sorted((m1, m2) -> {
-                    Double value1 = getDoubleValue(m1, key);
-                    Double value2 = getDoubleValue(m2, key);
-                    return value1.compareTo(value2);
-                })
-                .limit(TopNumber)
-                .collect(Collectors.toList());
-    }
-
-    /**
-     * @Description: 从给定的 Map<String, Object> 中获取指定键对应的值 并将其转换为 Double 类型
-     * @input: map   需要获取的数据
-     * @input: key   以什么字段进行筛选
-     * @Return: 返回double类型的值
-     */
-    private Double getDoubleValue(Map<String, Object> map, String key) {
-        Object value = map.get(key);
-        if (value instanceof Double) {
-            return (Double) value;
-        } else {
-            return Double.MAX_VALUE;
-        }
-    }
-
 
     //    对用电器进行一个分组
     public List<List<String>> elecGroup(List<String> elecName, List<List<String>> correlationElec) {

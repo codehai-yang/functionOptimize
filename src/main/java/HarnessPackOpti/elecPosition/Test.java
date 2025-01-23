@@ -7,7 +7,7 @@ import java.nio.file.Files;
 
 public class Test {
     public static void main(String[] args) throws Exception {
-        File file = new File("data/DataCoopWithEB/20250106.txt");
+        File file = new File("data/DataCoopWithEB/elec/1206.txt");
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
         ElecPositionVariantCalculation elecPositionVariantCalculation = new ElecPositionVariantCalculation();
         OptimizeStopInput optimizeStopInput = new OptimizeStopInput();

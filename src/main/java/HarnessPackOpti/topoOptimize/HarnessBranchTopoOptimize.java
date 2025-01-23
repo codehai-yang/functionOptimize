@@ -1,5 +1,6 @@
 package HarnessPackOpti.topoOptimize;
 
+import HarnessPackOpti.Algorithm.FindBest;
 import HarnessPackOpti.Algorithm.FindShortestPath;
 import HarnessPackOpti.Algorithm.FindTopoBreak;
 import HarnessPackOpti.Algorithm.GenerateTopoMatrix;
@@ -1233,6 +1234,7 @@ public class HarnessBranchTopoOptimize {
                                                        List<String> canChangeS,
                                                        Map<String, Object> jsonMap,
                                                        List<String> edgeChooseBS) throws Exception {
+        FindBest findBest = new FindBest();
         Map<String, Object> caseInfo = (Map<String, Object>) jsonMap.get("caseInfo");
         Boolean whetherOnLoop = caseInfo.get("loopcreate").toString().equals("true") ? true : false;
 
@@ -1358,7 +1360,7 @@ public class HarnessBranchTopoOptimize {
             }
         }
 //        每个方案进行计算
-        List<Map<String, Object>> topBeat = findBest(resultList, "成本");
+        List<Map<String, Object>> topBeat =findBest.findBest(resultList, "成本",TopNumber);
         return topBeat;
     }
 
@@ -2124,72 +2126,9 @@ public class HarnessBranchTopoOptimize {
     }
 
 
-    //    对交叉变化后每个样本进行计算找出当中最优的是个值
-    public List<Map<String, Object>> findBest(List<Map<String, Object>> radomList, String name) {
-//       找出当中的最大值最小值
-        double minCost = Double.parseDouble(((Map<String, Object>) radomList.get(0).get(name)).get("总成本").toString());
-        double maxCost = Double.parseDouble(((Map<String, Object>) radomList.get(0).get(name)).get("总成本").toString());
-        double minWeight = Double.parseDouble(((Map<String, Object>) radomList.get(0).get(name)).get("总重量").toString());
-        double maxWeight = Double.parseDouble(((Map<String, Object>) radomList.get(0).get(name)).get("总重量").toString());
-        double minLength = Double.parseDouble(((Map<String, Object>) radomList.get(0).get(name)).get("总长度").toString());
-        double maxLength = Double.parseDouble(((Map<String, Object>) radomList.get(0).get(name)).get("总长度").toString());
-//        首先最大最小值
-        for (Map<String, Object> map : radomList) {
-            if (minCost > Double.parseDouble(((Map<String, Object>) map.get(name)).get("总成本").toString())) {
-                minCost = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总成本").toString());
-            }
-            if (maxCost < Double.parseDouble(((Map<String, Object>) map.get(name)).get("总成本").toString())) {
-                maxCost = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总成本").toString());
-            }
-            if (minWeight > Double.parseDouble(((Map<String, Object>) map.get(name)).get("总重量").toString())) {
-                minWeight = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总重量").toString());
-            }
-            if (maxWeight < Double.parseDouble(((Map<String, Object>) map.get(name)).get("总重量").toString())) {
-                maxWeight = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总重量").toString());
-            }
-
-            if (minLength > Double.parseDouble(((Map<String, Object>) map.get(name)).get("总长度").toString())) {
-                minLength = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总长度").toString());
-            }
-            if (maxLength < Double.parseDouble(((Map<String, Object>) map.get(name)).get("总长度").toString())) {
-                maxLength = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总长度").toString());
-            }
-        }
-//        对每一个list 添加一个评分
-        for (Map<String, Object> map : radomList) {
-            double allCost = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总成本").toString());
-            double weight = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总重量").toString());
-            double length = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总长度").toString());
-            double score = (allCost - minCost) / ((maxCost - minCost) + 0.0001) * 0.8 + (weight - minWeight) / ((maxWeight - minWeight) + 0.0001) * 0.5 + (length - minLength) / ((maxLength - minLength) + 0.0001) * 0.15;
-            map.put("score", score);
-        }
-        List<Map<String, Object>> score = findTopTenMinDoubleMaps(radomList, "score");
-        for (Map<String, Object> objectMap : score) {
-            objectMap.remove("score");
-        }
-        return score;
-    }
 
 
-    public List<Map<String, Object>> findTopTenMinDoubleMaps(List<Map<String, Object>> maps, String key) {
-        return maps.stream()
-                .sorted((m1, m2) -> {
-                    Double value1 = getDoubleValue(m1, key);
-                    Double value2 = getDoubleValue(m2, key);
-                    return value1.compareTo(value2);
-                })
-                .limit(TopNumber)
-                .collect(Collectors.toList());
-    }
 
-    private Double getDoubleValue(Map<String, Object> map, String key) {
-        Object value = map.get(key);
-        if (value instanceof Double) {
-            return (Double) value;
-        } else {
-            return Double.MAX_VALUE;
-        }
-    }
 
 
 }
