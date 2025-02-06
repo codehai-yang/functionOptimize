@@ -36,6 +36,15 @@ public class HarnessBranchTopoOptimize {
     //    自动补全得次数
     public static Integer AutoCompleteNumber = 30;
 
+
+    //    定义一个仓库
+    public static List<List<String>> WareHouseTop = new ArrayList<>();
+    //每次迭代得到的top10
+    public static List<Map<String, Object>> TopCostDetail = new ArrayList<>();
+
+
+
+
     //    当前方案的id
     private static String CaseId = null;
     private static String optimizeRecordId = null;
@@ -103,12 +112,6 @@ public class HarnessBranchTopoOptimize {
         System.out.println("开始对txt进行一个分类");
         //       找出那些符合变B的情况：用在随机取B  算闭环平均数
         List<String> conformList = new ArrayList<>();
-
-
-
-
-
-
 
         for (Map<String, Object> edge : edges) {
             normList.add(edge.get("id").toString());
@@ -374,7 +377,6 @@ public class HarnessBranchTopoOptimize {
                 initializeCaseResultMap.put("finishStatue", "abnormal");
                 List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal");
                 mapList.add(initializeCaseResultMap);
-                System.out.println(objectMapper.writeValueAsString(mapList));
                 String s = objectMapper.writeValueAsString(mapList);
                 return objectMapper.writeValueAsString(mapList);
             }
@@ -476,9 +478,6 @@ public class HarnessBranchTopoOptimize {
                 mutexGroupList, chooseOneList, sortedMapExcel, sortedMap, circuitInfoList);
         simpleList.add(primeList);
         if (optimizeStopStatusStore.get(optimizeRecordId) == false) {
-            if (TopDetail != null && TopDetail.size() > 4) {
-                TopDetail.subList(4, TopDetail.size()).clear();
-            }
             initializeCaseResultMap.put("finishStatue", "abnormal");
             List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal");
             mapList.add(initializeCaseResultMap);
@@ -494,9 +493,6 @@ public class HarnessBranchTopoOptimize {
         List<Map<String, Object>> findBest = changeAndFindBest(simpleList, edges, normList, wearId, canChangeS, jsonMap, edgeChooseBS);
         TopDetail = findBest;
         if (optimizeStopStatusStore.get(optimizeRecordId) == false) {
-            if (TopDetail != null && TopDetail.size() > 4) {
-                TopDetail.subList(4, TopDetail.size()).clear();
-            }
             initializeCaseResultMap.put("finishStatue", "abnormal");
             List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal");
             mapList.add(initializeCaseResultMap);
@@ -519,9 +515,6 @@ public class HarnessBranchTopoOptimize {
 
         while (true) {
             if (optimizeStopStatusStore.get(optimizeRecordId) == false) {
-                if (TopDetail != null && TopDetail.size() > 4) {
-                    TopDetail.subList(4, TopDetail.size()).clear();
-                }
                 initializeCaseResultMap.put("finishStatue", "abnormal");
                 List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal");
                 mapList.add(initializeCaseResultMap);
@@ -535,9 +528,6 @@ public class HarnessBranchTopoOptimize {
             findBest = hybridization(findBest, onlyNameS, normList, conformList, togetherBCList, canChangeS, edges, appPositions, eleclection,
                     mutexMap, minLoopNumber, maxLoopNumber, initialScheme, wearId, jsonMap, edgeChooseBS, chooseOneList, mutexGroupList, sortedMapExcel, sortedMap, circuitInfoList);
             if (optimizeStopStatusStore.get(optimizeRecordId) == false) {
-                if (TopDetail != null && TopDetail.size() > 4) {
-                    TopDetail.subList(4, TopDetail.size()).clear();
-                }
                 initializeCaseResultMap.put("finishStatue", "abnormal");
                 List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal");
                 mapList.add(initializeCaseResultMap);
@@ -837,7 +827,7 @@ public class HarnessBranchTopoOptimize {
      * @Return:   返回top10的方案，对返回的格式进行了修改
      */
     public List<Map<String, Object>> handleAndShowTop(Map<String, Object> jsonMap, String finishStatue) throws Exception {
-
+        FindBest findBest = new FindBest();
         ProjectCircuitInfoOutput projectCircuitInfoOutput = new ProjectCircuitInfoOutput();
         ObjectMapper objectMapper = new ObjectMapper();
         JsonToMap jsonToMap = new JsonToMap();
@@ -845,8 +835,10 @@ public class HarnessBranchTopoOptimize {
         Map<String, Object> projectInfo = (Map<String, Object>) jsonMap.get("projectInfo");
 
         List<Map<String, Object>> resultList = new ArrayList<>();
-        if (TopDetail != null) {
-            for (Map<String, Object> objectMap : TopDetail) {
+        if (TopCostDetail != null) {
+
+            List<Map<String, Object>> topBeat =findBest.findBest(TopCostDetail, "成本",TopNumber);
+            for (Map<String, Object> objectMap : topBeat) {
 
                 List<Map<String, Object>> mapList = (List<Map<String, Object>>) objectMap.get("serviceableEdges");
                 jsonMap.put("edges", mapList);
@@ -1361,6 +1353,14 @@ public class HarnessBranchTopoOptimize {
         }
 //        每个方案进行计算
         List<Map<String, Object>> topBeat =findBest.findBest(resultList, "成本",TopNumber);
+
+        for (Map<String, Object> map : topBeat) {
+            List<String> list = (List<String>) map.get("serviceableStatue");
+            if (!containsList(list,WareHouseTop)){
+                WareHouseTop.add(list);
+                TopCostDetail.add(map);
+            }
+        }
         return topBeat;
     }
 
