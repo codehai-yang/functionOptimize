@@ -508,65 +508,65 @@ public class HarnessBranchTopoOptimize {
         System.out.println("开始进行迭代");
 
 //        将初始化方案也放入到迭代中去
-        Map<String, Object> addtoMap = new HashMap<>();
-        addtoMap.put("serviceableStatue", primeList);
-        findBest.add(addtoMap);
+//        Map<String, Object> addtoMap = new HashMap<>();
+//        addtoMap.put("serviceableStatue", primeList);
+//        findBest.add(addtoMap);
 
 
-        while (true) {
-            if (optimizeStopStatusStore.get(optimizeRecordId) == false) {
-                initializeCaseResultMap.put("finishStatue", "abnormal");
-                List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal");
-                mapList.add(initializeCaseResultMap);
-                System.out.println(objectMapper.writeValueAsString(mapList));
-                String s = objectMapper.writeValueAsString(mapList);
-                return objectMapper.writeValueAsString(mapList);
-            }
-            System.out.println(hybridizationNumber + "代迭代开始");
-            long startTime = System.currentTimeMillis();
-//            只有当迭代的结果top1都是同一个值的时候    才结束迭代
-            findBest = hybridization(findBest, onlyNameS, normList, conformList, togetherBCList, canChangeS, edges, appPositions, eleclection,
-                    mutexMap, minLoopNumber, maxLoopNumber, initialScheme, wearId, jsonMap, edgeChooseBS, chooseOneList, mutexGroupList, sortedMapExcel, sortedMap, circuitInfoList);
-            if (optimizeStopStatusStore.get(optimizeRecordId) == false) {
-                initializeCaseResultMap.put("finishStatue", "abnormal");
-                List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal");
-                mapList.add(initializeCaseResultMap);
-                System.out.println(objectMapper.writeValueAsString(mapList));
-                String s = objectMapper.writeValueAsString(mapList);
-                return objectMapper.writeValueAsString(mapList);
-            }
-            TopDetail = findBest;
-            writerToCSV.writeToExcel(findBest, Integer.toString(hybridizationNumber));
-            System.out.println("第" + hybridizationNumber + "代迭代结束，耗时：" + (System.currentTimeMillis() - startTime));
-            if (hybridizationNumber == 1) {
-                double costTotal = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总成本").toString());
-                double costLenth = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总长度").toString());
-                double costWeight = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总重量").toString());
-                BestCost.put("总成本", costTotal);
-                BestCost.put("总长度", costLenth);
-                BestCost.put("总重量", costWeight);
-            } else {
-                double costTotal = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总成本").toString());
-                double costLenth = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总长度").toString());
-                double costWeight = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总重量").toString());
-//            当前最优解中的长度判断当前的成本、长度、重量是都一样
-                if (Math.abs(BestCost.get("总成本") - costTotal) < 0.000001
-                        && Math.abs(BestCost.get("总长度") - costLenth) < 0.000001
-                        && Math.abs(BestCost.get("总重量") - costWeight) < 0.000001) {
-                    BestRepetitionNumber = BestRepetitionNumber + 1;
-                } else {
-                    BestRepetitionNumber = 0;
-                    BestCost.put("总成本", costTotal);
-                    BestCost.put("总长度", costLenth);
-                    BestCost.put("总重量", costWeight);
-                }
-            }
-            if (BestRepetitionNumber == IterationRestrictNumber) {
-                break;
-            }
-            hybridizationNumber++;
-        }
-        findBest = bestOptionVariation(findBest, singleBCList, singleSCList, singleBSList, singleBSCList, normList, jsonMap, eleclection, wearId, mutexMap, chooseOneList, togetherBCList);
+//        while (true) {
+//            if (optimizeStopStatusStore.get(optimizeRecordId) == false) {
+//                initializeCaseResultMap.put("finishStatue", "abnormal");
+//                List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal");
+//                mapList.add(initializeCaseResultMap);
+//                System.out.println(objectMapper.writeValueAsString(mapList));
+//                String s = objectMapper.writeValueAsString(mapList);
+//                return objectMapper.writeValueAsString(mapList);
+//            }
+//            System.out.println(hybridizationNumber + "代迭代开始");
+//            long startTime = System.currentTimeMillis();
+////            只有当迭代的结果top1都是同一个值的时候    才结束迭代
+//            findBest = hybridization(findBest, onlyNameS, normList, conformList, togetherBCList, canChangeS, edges, appPositions, eleclection,
+//                    mutexMap, minLoopNumber, maxLoopNumber, initialScheme, wearId, jsonMap, edgeChooseBS, chooseOneList, mutexGroupList, sortedMapExcel, sortedMap, circuitInfoList);
+//            if (optimizeStopStatusStore.get(optimizeRecordId) == false) {
+//                initializeCaseResultMap.put("finishStatue", "abnormal");
+//                List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal");
+//                mapList.add(initializeCaseResultMap);
+//                System.out.println(objectMapper.writeValueAsString(mapList));
+//                String s = objectMapper.writeValueAsString(mapList);
+//                return objectMapper.writeValueAsString(mapList);
+//            }
+//            TopDetail = findBest;
+//            writerToCSV.writeToExcel(findBest, Integer.toString(hybridizationNumber));
+//            System.out.println("第" + hybridizationNumber + "代迭代结束，耗时：" + (System.currentTimeMillis() - startTime));
+//            if (hybridizationNumber == 1) {
+//                double costTotal = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总成本").toString());
+//                double costLenth = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总长度").toString());
+//                double costWeight = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总重量").toString());
+//                BestCost.put("总成本", costTotal);
+//                BestCost.put("总长度", costLenth);
+//                BestCost.put("总重量", costWeight);
+//            } else {
+//                double costTotal = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总成本").toString());
+//                double costLenth = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总长度").toString());
+//                double costWeight = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总重量").toString());
+////            当前最优解中的长度判断当前的成本、长度、重量是都一样
+//                if (Math.abs(BestCost.get("总成本") - costTotal) < 0.000001
+//                        && Math.abs(BestCost.get("总长度") - costLenth) < 0.000001
+//                        && Math.abs(BestCost.get("总重量") - costWeight) < 0.000001) {
+//                    BestRepetitionNumber = BestRepetitionNumber + 1;
+//                } else {
+//                    BestRepetitionNumber = 0;
+//                    BestCost.put("总成本", costTotal);
+//                    BestCost.put("总长度", costLenth);
+//                    BestCost.put("总重量", costWeight);
+//                }
+//            }
+//            if (BestRepetitionNumber == IterationRestrictNumber) {
+//                break;
+//            }
+//            hybridizationNumber++;
+//        }
+//        findBest = bestOptionVariation(findBest, singleBCList, singleSCList, singleBSList, singleBSCList, normList, jsonMap, eleclection, wearId, mutexMap, chooseOneList, togetherBCList);
         TopDetail = findBest;
         writerToCSV.writeToExcel(findBest, "最终展示");
         List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "normal");
@@ -797,8 +797,6 @@ public class HarnessBranchTopoOptimize {
                     continue;
                 }
             }
-
-
 //            对最终的方案进行一个计算  并且按照格式进行一个返回
             List<Map<String, Object>> finalEdgeresult = createNewEdges(statueList, edges, normList);
             jsonMap.put("edges", finalEdgeresult);
@@ -837,7 +835,11 @@ public class HarnessBranchTopoOptimize {
         List<Map<String, Object>> resultList = new ArrayList<>();
         if (TopCostDetail != null) {
 
-            List<Map<String, Object>> topBeat =findBest.findBest(TopCostDetail, "成本",TopNumber);
+            List<Map<String, Object>> topBeat =findBest(TopCostDetail, "成本");
+//            对topBeat逐个进行还原
+
+
+
             for (Map<String, Object> objectMap : topBeat) {
 
                 List<Map<String, Object>> mapList = (List<Map<String, Object>>) objectMap.get("serviceableEdges");
@@ -2127,6 +2129,86 @@ public class HarnessBranchTopoOptimize {
 
 
 
+
+
+    /**
+     * @Description 获取最优的几条方案（首先找出这些回路中的 回路总成本、回路总量、回路长度的最大值和最小值 然后按照 （总成本-总成本最小值）/（总成本最大值-总成本最大值）+（回路长度-回路长度最小值）/（回路长度最大值-回路长度最大值）+（回路重量-回路重量最小值）/（回路重量最大值-回路重量最大值） 其值最小的一条回路 ）
+     * @input radomList:所有路径信息
+     * @input name:所有路径信息
+     * @Return 最优的几条方案
+     */
+    public List<Map<String, Object>> findBest(List<Map<String, Object>> radomList, String name) {
+//       找出当中的最大值最小值
+        double minCost = Double.parseDouble(((Map<String, Object>) radomList.get(0).get(name)).get("总成本").toString());
+        double maxCost = Double.parseDouble(((Map<String, Object>) radomList.get(0).get(name)).get("总成本").toString());
+        double minWeight = Double.parseDouble(((Map<String, Object>) radomList.get(0).get(name)).get("总重量").toString());
+        double maxWeight = Double.parseDouble(((Map<String, Object>) radomList.get(0).get(name)).get("总重量").toString());
+        double minLength = Double.parseDouble(((Map<String, Object>) radomList.get(0).get(name)).get("总长度").toString());
+        double maxLength = Double.parseDouble(((Map<String, Object>) radomList.get(0).get(name)).get("总长度").toString());
+//        首先最大最小值
+        for (Map<String, Object> map : radomList) {
+            if (minCost > Double.parseDouble(((Map<String, Object>) map.get(name)).get("总成本").toString())) {
+                minCost = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总成本").toString());
+            }
+            if (maxCost < Double.parseDouble(((Map<String, Object>) map.get(name)).get("总成本").toString())) {
+                maxCost = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总成本").toString());
+            }
+            if (minWeight > Double.parseDouble(((Map<String, Object>) map.get(name)).get("总重量").toString())) {
+                minWeight = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总重量").toString());
+            }
+            if (maxWeight < Double.parseDouble(((Map<String, Object>) map.get(name)).get("总重量").toString())) {
+                maxWeight = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总重量").toString());
+            }
+
+            if (minLength > Double.parseDouble(((Map<String, Object>) map.get(name)).get("总长度").toString())) {
+                minLength = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总长度").toString());
+            }
+            if (maxLength < Double.parseDouble(((Map<String, Object>) map.get(name)).get("总长度").toString())) {
+                maxLength = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总长度").toString());
+            }
+        }
+//        对每一个list 添加一个评分
+        for (Map<String, Object> map : radomList) {
+            double allCost = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总成本").toString());
+            double weight = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总重量").toString());
+            double length = Double.parseDouble(((Map<String, Object>) map.get(name)).get("总长度").toString());
+            double score = (allCost - minCost) / ((maxCost - minCost) + 0.0001) * 0.98 + (weight - minWeight) / ((maxWeight - minWeight) + 0.0001) * 0.01 + (length - minLength) / ((maxLength - minLength) + 0.0001) * 0.01;
+            map.put("score", score);
+        }
+        List<Map<String, Object>> score = findTopTenMinDoubleMaps(radomList, "score");
+        for (Map<String, Object> objectMap : score) {
+            objectMap.remove("score");
+        }
+        return score;
+    }
+    /**
+     * @Description: 找出分数前几的数据
+     * @input: maps   需要筛选的数据
+     * @input: key   以什么字段进行筛选
+     * @Return: 返回前几的数据
+     */
+    public List<Map<String, Object>> findTopTenMinDoubleMaps(List<Map<String, Object>> maps, String key) {
+        return maps.stream()
+                .sorted((m1, m2) -> {
+                    Double value1 = getDoubleValue(m1, key);
+                    Double value2 = getDoubleValue(m2, key);
+                    return value1.compareTo(value2);
+                }).collect(Collectors.toList());
+    }
+    /**
+     * @Description: 从给定的 Map<String, Object> 中获取指定键对应的值 并将其转换为 Double 类型
+     * @input: map   需要获取的数据
+     * @input: key   以什么字段进行筛选
+     * @Return: 返回double类型的值
+     */
+    private Double getDoubleValue(Map<String, Object> map, String key) {
+        Object value = map.get(key);
+        if (value instanceof Double) {
+            return (Double) value;
+        } else {
+            return Double.MAX_VALUE;
+        }
+    }
 
 
 

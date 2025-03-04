@@ -99,7 +99,7 @@ public class ElecPositionVariantCalculation {
         List<String> allPoint = adjacencyMatrixGraph.getAllPoint();
         TopNumber = allPoint.size();
         PointNumber = allPoint.size();
-//        生成一个字典
+
 
 //        首先找出当中位置不固定的用电器以及不固定用电器可变的位置点
         Map<String, List<String>> elecChangeablePosition = new HashMap<>();
@@ -151,7 +151,7 @@ public class ElecPositionVariantCalculation {
             return objectMapper.writeValueAsString(elecInAllAddress);
         }
 
-
+//        生成一个字典
         System.out.println("生成字典");
         Map<String, Object> filtration = filtration(adjacencyMatrixGraph, projectInfo);
         System.out.println("字典生成完成");
@@ -325,7 +325,7 @@ public class ElecPositionVariantCalculation {
                 for (List<Integer> list : allPathBetweenTwoPoint) {
                     //           将路径中的数字转化为对应的名称
                     List<String> listname = convertPathToNumbers(list, adjacencyMatrixGraph.getAllPoint());
-//                        开始及逆行一个计算
+//                        开始及进行一个计算
                     Map<String, Object> information = new HashMap<>();
                     FindBranchByNode findBranchByNode = new FindBranchByNode();
                     Map<String, Object> MapbranchByNode = findBranchByNode.findBranchByNode(listname, edges);

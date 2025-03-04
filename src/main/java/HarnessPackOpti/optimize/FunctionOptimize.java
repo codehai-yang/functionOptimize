@@ -139,7 +139,7 @@ public class FunctionOptimize {
             hybridization = null;
             hybridization = new ArrayList<>(hybridizationResult);
             hybridizationResult = null;
-//            FirstIterationNumber = 0;
+//          FirstIterationNumber = 0;
             WareHouse = null;
             WareHouse = new HashMap<>();
             loopNumber++;
@@ -174,7 +174,7 @@ public class FunctionOptimize {
         List<String> functionPointList = (List<String>) topTenList.get(0).get("功能点排放顺序");
 //       篮子排放位置名称集合
         List<List<String>> localPoint = new ArrayList<>();
-        //        进行交叉变化
+//        进行交叉变化
         List<List<String>> reflectionIntersect = new ArrayList<>();
         List<List<String>> localPointIntersect = new ArrayList<>();
 //        对两个list进行去重
@@ -398,7 +398,10 @@ public class FunctionOptimize {
      * @inputExample
      * @Return
      */
-    public List<Map<String, Object>> initialOptimize(Map<String, Object> projectInfo, Map<String, Object> functionPointList, List<String> pointNameList, Map<String, Object> dictionary) throws Exception {
+    public List<Map<String, Object>> initialOptimize(Map<String, Object> projectInfo,
+                                                     Map<String, Object> functionPointList,
+                                                     List<String> pointNameList,
+                                                     Map<String, Object> dictionary) throws Exception {
 
 
         long l = System.currentTimeMillis();
@@ -415,7 +418,7 @@ public class FunctionOptimize {
         Map<String, Object> twoRsult = (Map<String, Object>) dictionary.get("twoRsult");
         Map<String, Object> oneRsult = (Map<String, Object>) dictionary.get("oneRsult");
 //     所有的功能点集合
-//        获取单个功能点的所有功能点名称
+//     获取单个功能点的所有功能点名称
         Set<String> keySet = oneFunctionalAssociation.keySet();
         Set<String> functionSet = new HashSet<>(keySet);
         for (Map<String, Object> objectMap : twoFunctionalAssociation) {
@@ -445,7 +448,7 @@ public class FunctionOptimize {
                 for (String address : basketAddress) {
                     Map<String, Object> objectMap = (Map<String, Object>) basket.get(address);
                     List<String> list = (List<String>) objectMap.get("functionPoint");
-                    if (list.contains(s)) {
+                     if (list.contains(s)) {
                         Map<String, Object> pointData = (Map<String, Object>) pointCost.get(objectMap.get("adress").toString());
                         costFunctionData.put("总成本", df.format(Double.parseDouble(costFunctionData.get("总成本").toString()) + Double.parseDouble(pointData.get("总成本").toString())));
                         costFunctionData.put("总长度", df.format(Double.parseDouble(costFunctionData.get("总长度").toString()) + Double.parseDouble(pointData.get("总长度").toString())));
@@ -745,6 +748,11 @@ public class FunctionOptimize {
     }
 
 
+    /**
+     * @Description: 对传入的集合进行一个变异
+     * @input:  List<List<String>> list
+     * @Return:   经过变异后的集合 List<List<String>>
+     */
     public List<List<String>> functionPointVariation(List<List<String>> list) {
         Random random = new Random();
         List<List<String>> result = new ArrayList<>();
@@ -787,7 +795,13 @@ public class FunctionOptimize {
         return result;
     }
 
-    //    篮子对应的位置点名称变种
+    //    篮子对应的位置点名称变异
+    /**
+     * @Description:  篮子对应的位置点名称变异
+     * @input: list
+     * @input: points
+     * @Return:
+     */
     public List<List<String>> variant(List<List<String>> list, List<String> points) {
         Random random = new Random();
         List<List<String>> result = new ArrayList<>();
