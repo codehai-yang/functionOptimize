@@ -16,6 +16,10 @@ import HarnessPackOpti.directlyInterfaces.ProjectCircuitInfoOutput;
 import HarnessPackOpti.topoOptimize.OptimizeStopStatusStore;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import java.io.BufferedWriter;
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
 import java.math.BigInteger;
 import java.text.DecimalFormat;
 import java.util.*;
@@ -27,11 +31,11 @@ public class ElecPositionVariantCalculation {
     //    可能用点数量
     public static Integer PointNumber = 0;
     //    初始样本最少为多少
-    public static final Integer LessRandomSamleNumber = 10000;
+    public static final Integer LessRandomSamleNumber = 100;
     //    仓库
     public static List<List<String>> WareHouse = new ArrayList<>();
     //    自动补全的次数
-    public static Integer AutoComplete = 100;
+    public static Integer AutoComplete = 10;
     //    每次迭代最优的成本
     public static Map<String, Double> BestCost = new HashMap<>();
     //    最优样本重复次数
@@ -39,7 +43,7 @@ public class ElecPositionVariantCalculation {
     //    迭代重复的次数限值
     public static Integer IterationRestrictNumber = 5;
     //    初代样本量
-    public static Integer InitialSampleNumber = 10000;
+    public static Integer InitialSampleNumber = 100;
     //    优化阈值
     public static Integer OptimizeThresholdValue = 100000;
 
@@ -300,6 +304,13 @@ public class ElecPositionVariantCalculation {
             }
         }
         String json = objectMapper.writeValueAsString(bestList);
+
+        File file = new File("data/DataCoopWithEB/111111.txt");
+                try (BufferedWriter writer = new BufferedWriter(new FileWriter(file))) {
+            writer.write(json.toString());
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
         System.out.println(json);
         return json;
     }

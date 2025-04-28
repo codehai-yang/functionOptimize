@@ -43,8 +43,6 @@ public class HarnessBranchTopoOptimize {
     public static List<Map<String, Object>> TopCostDetail = new ArrayList<>();
 
 
-
-
     //    当前方案的id
     private static String CaseId = null;
     private static String optimizeRecordId = null;
@@ -252,7 +250,7 @@ public class HarnessBranchTopoOptimize {
 
 //            是否为cs这种情况   分别放入到对应的集合中去
             if (edge.get("statusB").toString().isEmpty() && edge.get("statusS").toString().equals("S") && edge.get("statusC").toString().equals("C")) {
-                if (edge.get("changeTogether")==null || edge.get("changeTogether").toString().isEmpty()) {
+                if (edge.get("changeTogether") == null || edge.get("changeTogether").toString().isEmpty()) {
                     singleSCList.add(edge.get("id").toString());
                     continue;
                 }
@@ -260,21 +258,21 @@ public class HarnessBranchTopoOptimize {
 
 //            当前为bs的的
             if (edge.get("statusB").toString().equals("B") && edge.get("statusS").toString().equals("S") && edge.get("statusC").toString().isEmpty()) {
-                if (edge.get("changeTogether")==null || edge.get("changeTogether").toString().isEmpty()) {
+                if (edge.get("changeTogether") == null || edge.get("changeTogether").toString().isEmpty()) {
                     singleBSList.add(edge.get("id").toString());
                     continue;
                 }
             }
 //            当前为bsc的的
             if (edge.get("statusB").toString().equals("B") && edge.get("statusS").toString().equals("S") && edge.get("statusC").toString().equals("C")) {
-                if (edge.get("changeTogether")==null || edge.get("changeTogether").toString().isEmpty()) {
+                if (edge.get("changeTogether") == null || edge.get("changeTogether").toString().isEmpty()) {
                     singleBSCList.add(edge.get("id").toString());
                     continue;
                 }
             }
 //            当前为bc的的
             if (edge.get("statusB").toString().equals("B") && edge.get("statusS").toString().isEmpty() && edge.get("statusC").toString().equals("C")) {
-                if (edge.get("changeTogether")==null || edge.get("changeTogether").toString().isEmpty()) {
+                if (edge.get("changeTogether") == null || edge.get("changeTogether").toString().isEmpty()) {
                     singleBCList.add(edge.get("id").toString());
                     continue;
                 }
@@ -375,7 +373,7 @@ public class HarnessBranchTopoOptimize {
         while (true) {
             if (optimizeStopStatusStore.get(optimizeRecordId) == false) {
                 initializeCaseResultMap.put("finishStatue", "abnormal");
-                List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal");
+                List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal", singleBCList, singleSCList, singleBSList, singleBSCList, normList, eleclection, wearId, mutexMap, chooseOneList, togetherBCList);
                 mapList.add(initializeCaseResultMap);
                 String s = objectMapper.writeValueAsString(mapList);
                 return objectMapper.writeValueAsString(mapList);
@@ -452,7 +450,7 @@ public class HarnessBranchTopoOptimize {
         }
 
 
- //       对当前的平均数做一个排序找到第一个闭合平均值小于6的B的数量
+        //       对当前的平均数做一个排序找到第一个闭合平均值小于6的B的数量
         List<Map.Entry<Integer, Double>> list = new ArrayList<>(averageNumberB.entrySet());
         Collections.sort(list, new Comparator<Map.Entry<Integer, Double>>() {
             @Override
@@ -479,7 +477,7 @@ public class HarnessBranchTopoOptimize {
         simpleList.add(primeList);
         if (optimizeStopStatusStore.get(optimizeRecordId) == false) {
             initializeCaseResultMap.put("finishStatue", "abnormal");
-            List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal");
+            List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal", singleBCList, singleSCList, singleBSList, singleBSCList, normList, eleclection, wearId, mutexMap, chooseOneList, togetherBCList);
             mapList.add(initializeCaseResultMap);
             System.out.println(objectMapper.writeValueAsString(mapList));
             return objectMapper.writeValueAsString(mapList);
@@ -494,7 +492,7 @@ public class HarnessBranchTopoOptimize {
         TopDetail = findBest;
         if (optimizeStopStatusStore.get(optimizeRecordId) == false) {
             initializeCaseResultMap.put("finishStatue", "abnormal");
-            List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal");
+            List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal", singleBCList, singleSCList, singleBSList, singleBSCList, normList, eleclection, wearId, mutexMap, chooseOneList, togetherBCList);
             mapList.add(initializeCaseResultMap);
             System.out.println(objectMapper.writeValueAsString(mapList));
             return objectMapper.writeValueAsString(mapList);
@@ -508,68 +506,68 @@ public class HarnessBranchTopoOptimize {
         System.out.println("开始进行迭代");
 
 //        将初始化方案也放入到迭代中去
-//        Map<String, Object> addtoMap = new HashMap<>();
-//        addtoMap.put("serviceableStatue", primeList);
-//        findBest.add(addtoMap);
+        Map<String, Object> addtoMap = new HashMap<>();
+        addtoMap.put("serviceableStatue", primeList);
+        findBest.add(addtoMap);
 
 
-//        while (true) {
-//            if (optimizeStopStatusStore.get(optimizeRecordId) == false) {
-//                initializeCaseResultMap.put("finishStatue", "abnormal");
-//                List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal");
-//                mapList.add(initializeCaseResultMap);
-//                System.out.println(objectMapper.writeValueAsString(mapList));
-//                String s = objectMapper.writeValueAsString(mapList);
-//                return objectMapper.writeValueAsString(mapList);
-//            }
-//            System.out.println(hybridizationNumber + "代迭代开始");
-//            long startTime = System.currentTimeMillis();
-////            只有当迭代的结果top1都是同一个值的时候    才结束迭代
-//            findBest = hybridization(findBest, onlyNameS, normList, conformList, togetherBCList, canChangeS, edges, appPositions, eleclection,
-//                    mutexMap, minLoopNumber, maxLoopNumber, initialScheme, wearId, jsonMap, edgeChooseBS, chooseOneList, mutexGroupList, sortedMapExcel, sortedMap, circuitInfoList);
-//            if (optimizeStopStatusStore.get(optimizeRecordId) == false) {
-//                initializeCaseResultMap.put("finishStatue", "abnormal");
-//                List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal");
-//                mapList.add(initializeCaseResultMap);
-//                System.out.println(objectMapper.writeValueAsString(mapList));
-//                String s = objectMapper.writeValueAsString(mapList);
-//                return objectMapper.writeValueAsString(mapList);
-//            }
-//            TopDetail = findBest;
-//            writerToCSV.writeToExcel(findBest, Integer.toString(hybridizationNumber));
-//            System.out.println("第" + hybridizationNumber + "代迭代结束，耗时：" + (System.currentTimeMillis() - startTime));
-//            if (hybridizationNumber == 1) {
-//                double costTotal = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总成本").toString());
-//                double costLenth = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总长度").toString());
-//                double costWeight = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总重量").toString());
-//                BestCost.put("总成本", costTotal);
-//                BestCost.put("总长度", costLenth);
-//                BestCost.put("总重量", costWeight);
-//            } else {
-//                double costTotal = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总成本").toString());
-//                double costLenth = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总长度").toString());
-//                double costWeight = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总重量").toString());
-////            当前最优解中的长度判断当前的成本、长度、重量是都一样
-//                if (Math.abs(BestCost.get("总成本") - costTotal) < 0.000001
-//                        && Math.abs(BestCost.get("总长度") - costLenth) < 0.000001
-//                        && Math.abs(BestCost.get("总重量") - costWeight) < 0.000001) {
-//                    BestRepetitionNumber = BestRepetitionNumber + 1;
-//                } else {
-//                    BestRepetitionNumber = 0;
-//                    BestCost.put("总成本", costTotal);
-//                    BestCost.put("总长度", costLenth);
-//                    BestCost.put("总重量", costWeight);
-//                }
-//            }
-//            if (BestRepetitionNumber == IterationRestrictNumber) {
-//                break;
-//            }
-//            hybridizationNumber++;
-//        }
+        while (true) {
+            if (optimizeStopStatusStore.get(optimizeRecordId) == false) {
+                initializeCaseResultMap.put("finishStatue", "abnormal");
+                List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal", singleBCList, singleSCList, singleBSList, singleBSCList, normList, eleclection, wearId, mutexMap, chooseOneList, togetherBCList);
+                mapList.add(initializeCaseResultMap);
+                System.out.println(objectMapper.writeValueAsString(mapList));
+                String s = objectMapper.writeValueAsString(mapList);
+                return objectMapper.writeValueAsString(mapList);
+            }
+            System.out.println(hybridizationNumber + "代迭代开始");
+            long startTime = System.currentTimeMillis();
+//            只有当迭代的结果top1都是同一个值的时候    才结束迭代
+            findBest = hybridization(findBest, onlyNameS, normList, conformList, togetherBCList, canChangeS, edges, appPositions, eleclection,
+                    mutexMap, minLoopNumber, maxLoopNumber, initialScheme, wearId, jsonMap, edgeChooseBS, chooseOneList, mutexGroupList, sortedMapExcel, sortedMap, circuitInfoList);
+            if (optimizeStopStatusStore.get(optimizeRecordId) == false) {
+                initializeCaseResultMap.put("finishStatue", "abnormal");
+                List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "abnormal", singleBCList, singleSCList, singleBSList, singleBSCList, normList, eleclection, wearId, mutexMap, chooseOneList, togetherBCList);
+                mapList.add(initializeCaseResultMap);
+                System.out.println(objectMapper.writeValueAsString(mapList));
+                String s = objectMapper.writeValueAsString(mapList);
+                return objectMapper.writeValueAsString(mapList);
+            }
+            TopDetail = findBest;
+            writerToCSV.writeToExcel(findBest, Integer.toString(hybridizationNumber));
+            System.out.println("第" + hybridizationNumber + "代迭代结束，耗时：" + (System.currentTimeMillis() - startTime));
+            if (hybridizationNumber == 1) {
+                double costTotal = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总成本").toString());
+                double costLenth = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总长度").toString());
+                double costWeight = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总重量").toString());
+                BestCost.put("总成本", costTotal);
+                BestCost.put("总长度", costLenth);
+                BestCost.put("总重量", costWeight);
+            } else {
+                double costTotal = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总成本").toString());
+                double costLenth = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总长度").toString());
+                double costWeight = Double.parseDouble(((Map<String, Object>) findBest.get(0).get("成本")).get("总重量").toString());
+//            当前最优解中的长度判断当前的成本、长度、重量是都一样
+                if (Math.abs(BestCost.get("总成本") - costTotal) < 0.000001
+                        && Math.abs(BestCost.get("总长度") - costLenth) < 0.000001
+                        && Math.abs(BestCost.get("总重量") - costWeight) < 0.000001) {
+                    BestRepetitionNumber = BestRepetitionNumber + 1;
+                } else {
+                    BestRepetitionNumber = 0;
+                    BestCost.put("总成本", costTotal);
+                    BestCost.put("总长度", costLenth);
+                    BestCost.put("总重量", costWeight);
+                }
+            }
+            if (BestRepetitionNumber == IterationRestrictNumber) {
+                break;
+            }
+            hybridizationNumber++;
+        }
 //        findBest = bestOptionVariation(findBest, singleBCList, singleSCList, singleBSList, singleBSCList, normList, jsonMap, eleclection, wearId, mutexMap, chooseOneList, togetherBCList);
         TopDetail = findBest;
         writerToCSV.writeToExcel(findBest, "最终展示");
-        List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "normal");
+        List<Map<String, Object>> mapList = handleAndShowTop(jsonMap, "normal", singleBCList, singleSCList, singleBSList, singleBSCList, normList, eleclection, wearId, mutexMap, chooseOneList, togetherBCList);
         initializeCaseResultMap.put("finishStatue", "normal");
         mapList.add(initializeCaseResultMap);
         String s = objectMapper.writeValueAsString(mapList);
@@ -591,12 +589,12 @@ public class HarnessBranchTopoOptimize {
      * @input: mutexMap  互斥的情况的分支
      * @input: chooseOneList   多选一的分支
      * @input:togetherBCList 组团一起变的分支
-     * @Return:  返回修改后的top的方案
+     * @Return: 返回修改后的top的方案
      */
     public List<Map<String, Object>> bestOptionVariation(List<Map<String, Object>> findBest,
                                                          List<String> singleBCList,
                                                          List<String> singleSCList,
-                                                         List<String> singleBSLis,
+                                                         List<String> singleBSList,
                                                          List<String> singleBSCList,
                                                          List<String> normList,
                                                          Map<String, Object> jsonMap,
@@ -614,12 +612,11 @@ public class HarnessBranchTopoOptimize {
 //        可打B的分支
         List<String> canChangeToB = new ArrayList<>();
         canChangeToB.addAll(singleBCList);
-        canChangeToB.addAll(singleBSLis);
+        canChangeToB.addAll(singleBSList);
         canChangeToB.addAll(singleBSCList);
 //        S可还原为C的集合
         List<String> restore = new ArrayList<>();
         restore.addAll(singleSCList);
-        restore.addAll(singleBSLis);
         restore.addAll(singleBSCList);
 
         for (Map<String, Object> map : findBest) {
@@ -774,7 +771,10 @@ public class HarnessBranchTopoOptimize {
             List<String> list3 = new ArrayList<>();
             breakCostMap.entrySet().stream().filter(entry -> 0 < entry.getValue() && entry.getValue() < 3).forEach(entry -> {
                 String key = entry.getKey();
-                list3.add(key);
+                if (canChangeToB.contains(key)){
+                    list3.add(key);
+                }
+
             });
 //            list3逐一进行检擦
             for (String s : list3) {
@@ -797,6 +797,8 @@ public class HarnessBranchTopoOptimize {
                     continue;
                 }
             }
+
+
 //            对最终的方案进行一个计算  并且按照格式进行一个返回
             List<Map<String, Object>> finalEdgeresult = createNewEdges(statueList, edges, normList);
             jsonMap.put("edges", finalEdgeresult);
@@ -822,26 +824,46 @@ public class HarnessBranchTopoOptimize {
      * @Description: 对top10的数据进行一个处理返回给前端
      * @input: jsonMap  最初的json字串转为map格式
      * @input: finishStatue   返回的状态
-     * @Return:   返回top10的方案，对返回的格式进行了修改
+     * @Return: 返回top10的方案，对返回的格式进行了修改
      */
-    public List<Map<String, Object>> handleAndShowTop(Map<String, Object> jsonMap, String finishStatue) throws Exception {
+    public List<Map<String, Object>> handleAndShowTop(Map<String, Object> jsonMap,
+                                                      String finishStatue,
+                                                      List<String> singleBCList,
+                                                      List<String> singleSCList,
+                                                      List<String> singleBSList,
+                                                      List<String> singleBSCList,
+                                                      List<String> normList,
+                                                      Map<String, String> eleclection,
+                                                      List<String> wearId,
+                                                      Map<String, Map<String, List<String>>> mutexMap,
+                                                      List<Map<String, List<String>>> chooseOneList,
+                                                      List<List<String>> togetherBCList) throws Exception {
         FindBest findBest = new FindBest();
         ProjectCircuitInfoOutput projectCircuitInfoOutput = new ProjectCircuitInfoOutput();
         ObjectMapper objectMapper = new ObjectMapper();
         JsonToMap jsonToMap = new JsonToMap();
         Map<String, Object> topoInfoMap = (Map<String, Object>) jsonMap.get("topoInfo");
         Map<String, Object> projectInfo = (Map<String, Object>) jsonMap.get("projectInfo");
-
         List<Map<String, Object>> resultList = new ArrayList<>();
+        List<Map<String, Double>> costDeail = new ArrayList<>();
         if (TopCostDetail != null) {
-
-            List<Map<String, Object>> topBeat =findBest(TopCostDetail, "成本");
-//            对topBeat逐个进行还原
-
-
-
-            for (Map<String, Object> objectMap : topBeat) {
-
+            List<Map<String, Object>> sortcost = findBest(TopCostDetail, "成本");
+            for (Map<String, Object> sortcostMap : sortcost) {
+                if (resultList.size() == TopNumber) {
+                    break;
+                }
+                List<Map<String, Object>> mapArrayList = new ArrayList<>();
+                mapArrayList.add(sortcostMap);
+                List<Map<String, Object>> handleList = bestOptionVariation(mapArrayList, singleBCList, singleSCList, singleBSList, singleBSCList, normList, jsonMap, eleclection, wearId, mutexMap, chooseOneList, togetherBCList);
+                if (handleList.size() == 0) {
+                    continue;
+                }
+                Map<String, Object> objectMap = handleList.get(0);
+                Map<String, Double> cost = (Map<String, Double>) objectMap.get("成本");
+                if (costDeail.contains(cost)) {
+                    continue;
+                }
+                costDeail.add(cost);
                 List<Map<String, Object>> mapList = (List<Map<String, Object>>) objectMap.get("serviceableEdges");
                 jsonMap.put("edges", mapList);
                 String s = projectCircuitInfoOutput.projectCircuitInfoOutput(objectMapper.writeValueAsString(jsonMap));
@@ -853,6 +875,13 @@ public class HarnessBranchTopoOptimize {
                     topoOptimizeResult.add(result);
                 }
                 Map<String, Object> map = jsonToMap.TransJsonToMap(s);
+                Map<String, Object> projectCircuitInfo = (Map<String, Object>) map.get("projectCircuitInfo");
+                Map<String, Double> projectCost = new HashMap<>();
+                projectCost.put("总成本", (Double) projectCircuitInfo.get("总成本"));
+                projectCost.put("总重量", (Double) projectCircuitInfo.get("回路总重量"));
+                projectCost.put("总长度", (Double) projectCircuitInfo.get("回路总长度"));
+
+                map.put("成本", projectCost);
                 map.put("topoId", topoInfoMap.get("id").toString());
                 map.put("caseId", projectInfo.get("caseId").toString());
                 map.put("topoOptimizeResult", topoOptimizeResult);
@@ -861,6 +890,12 @@ public class HarnessBranchTopoOptimize {
                 resultList.add(map);
             }
         }
+
+         resultList = findBest(resultList, "成本");
+        for (Map<String, Object> map : resultList){
+            map.remove("成本");
+        }
+
         return resultList;
     }
 
@@ -888,7 +923,7 @@ public class HarnessBranchTopoOptimize {
      * @input sortedMapExcel   导线选型excel中sheet1中的西悉尼   并且按照导线的商务价格继续进行一个排序
      * @input sortedMap 分支的打断代价并按照打断代价进行一个升序
      * @input circuitInfoList   回路信息
-     * @Return  返回迭代过后的top10
+     * @Return 返回迭代过后的top10
      */
     public List<Map<String, Object>> hybridization(List<Map<String, Object>> findBest,
                                                    List<String> onlyNameS,
@@ -1174,12 +1209,17 @@ public class HarnessBranchTopoOptimize {
         while (simple.size() < HybridizationLessRandomSamleNumber) {
             List<List<String>> simpleList = initialOptimize(minLoopNumber, maxLoopNumber, initialScheme, togetherBCList,
                     conformList, normList, onlyNameS, edges, appPositions, eleclection, mutexMap, mutexGroupList, chooseOneList, sortedMapExcel, sortedMap, circuitInfoList);
-            for (List<String> list : simpleList) {
-                if (!containsList(list, WareHouse) && !containsList(list, simple)) {
-                    simple.add(list);
-                    WareHouse.add(list);
+
+            if (simpleList != null && simpleList.size() > 0) {
+                for (List<String> list : simpleList) {
+                    if (!containsList(list, WareHouse) && !containsList(list, simple)) {
+                        simple.add(list);
+                        WareHouse.add(list);
+                    }
                 }
             }
+
+
             if (completeNumber > AutoCompleteNumber) {
                 break;
             }
@@ -1197,7 +1237,7 @@ public class HarnessBranchTopoOptimize {
      * @input: edgeStatue  分支打断状况
      * @input: edgeDetails   分支模板
      * @input: normList   分支的id编号
-     * @Return:  根据传入的分支打断情况  创建一个分支详情
+     * @Return: 根据传入的分支打断情况  创建一个分支详情
      */
     public List<Map<String, Object>> createNewEdges(List<String> edgeStatue, List<Map<String, Object>> edgeDetails, List<String> normList) {
         List<Map<String, Object>> newEdges = edgeDetails.stream().collect(Collectors.toList());
@@ -1219,7 +1259,7 @@ public class HarnessBranchTopoOptimize {
      * @input: canChangeS   可以变s的分支id
      * @input: jsonMap txt内容单纯的转为map
      * @input: edgeChooseBS 分支打断可以选BS的集合
-     * @Return:  返回最优的top10方案
+     * @Return: 返回最优的top10方案
      */
     public List<Map<String, Object>> changeAndFindBest(List<List<String>> simpleList,
                                                        List<Map<String, Object>> edges,
@@ -1245,9 +1285,9 @@ public class HarnessBranchTopoOptimize {
             Map<String, Object> map = new HashMap<>();
             System.out.println("当前方案：" + addSNum);
             addSNum++;
-            if (optimizeStopStatusStore.get(optimizeRecordId) == false) {
-                return null;
-            }
+//            if (optimizeStopStatusStore.get(optimizeRecordId) == false) {
+//               break;
+//            }
             List<String> serviceableStatue = strings.stream().collect(Collectors.toList());
             for (int i = 0; i < serviceableStatue.size(); i++) {
                 if (serviceableStatue.get(i).equals("C") && edgeChooseBS.contains(normList.get(i))) {
@@ -1354,11 +1394,11 @@ public class HarnessBranchTopoOptimize {
             }
         }
 //        每个方案进行计算
-        List<Map<String, Object>> topBeat =findBest.findBest(resultList, "成本",TopNumber);
+        List<Map<String, Object>> topBeat = findBest.findBest(resultList, "成本", TopNumber);
 
         for (Map<String, Object> map : topBeat) {
             List<String> list = (List<String>) map.get("serviceableStatue");
-            if (!containsList(list,WareHouseTop)){
+            if (!containsList(list, WareHouseTop)) {
                 WareHouseTop.add(list);
                 TopCostDetail.add(map);
             }
@@ -1385,7 +1425,7 @@ public class HarnessBranchTopoOptimize {
      * @input: sortedMapExcel 导线选型excel中sheet1中的西悉尼   并且按照导线的商务价格继续进行一个排序
      * @input: sortedMap 分支的打断代价并按照打断代价进行一个升序
      * @input: circuitInfoList 回路信息
-     * @Return:  返回随机生成的随机方案
+     * @Return: 返回随机生成的随机方案
      */
     public List<List<String>> initialOptimize(int minLoopNumber,
                                               int maxLoopNumber,
@@ -1595,7 +1635,7 @@ public class HarnessBranchTopoOptimize {
     /**
      * @Description: 分支闭环数量检查
      * @input: edges  分支详情
-     * @Return:  返回每一个闭环详情
+     * @Return: 返回每一个闭环详情
      */
     public List<List<String>> recognizeLoopNew(List<Map<String, Object>> edges) {
 
@@ -1707,7 +1747,7 @@ public class HarnessBranchTopoOptimize {
      * @input: appPositions 没有解析txt中的用电器像信息
      * @input: eleclection  用电器对应的位置
      * @input: mutexMap   互斥的情况集合
-     * @Return:  根据给定的方案检查   返回是否符合的状态
+     * @Return: 根据给定的方案检查   返回是否符合的状态
      */
     public Boolean checkFirstOption(List<String> normList, List<String> changeList, List<Map<String, Object>> edges,
                                     List<Map<String, String>> appPositions, Map<String, String> eleclection,
@@ -2128,9 +2168,6 @@ public class HarnessBranchTopoOptimize {
     }
 
 
-
-
-
     /**
      * @Description 获取最优的几条方案（首先找出这些回路中的 回路总成本、回路总量、回路长度的最大值和最小值 然后按照 （总成本-总成本最小值）/（总成本最大值-总成本最大值）+（回路长度-回路长度最小值）/（回路长度最大值-回路长度最大值）+（回路重量-回路重量最小值）/（回路重量最大值-回路重量最大值） 其值最小的一条回路 ）
      * @input radomList:所有路径信息
@@ -2181,6 +2218,7 @@ public class HarnessBranchTopoOptimize {
         }
         return score;
     }
+
     /**
      * @Description: 找出分数前几的数据
      * @input: maps   需要筛选的数据
@@ -2195,6 +2233,7 @@ public class HarnessBranchTopoOptimize {
                     return value1.compareTo(value2);
                 }).collect(Collectors.toList());
     }
+
     /**
      * @Description: 从给定的 Map<String, Object> 中获取指定键对应的值 并将其转换为 Double 类型
      * @input: map   需要获取的数据
@@ -2209,8 +2248,6 @@ public class HarnessBranchTopoOptimize {
             return Double.MAX_VALUE;
         }
     }
-
-
 
 
 }

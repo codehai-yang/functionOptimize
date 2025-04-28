@@ -77,6 +77,7 @@ public class CalculateCircuitInfo {
         resultMap.put("所有分支", edgeIdList);
         resultMap.put("所有分支名称", edgeNameList);
         resultMap.put("回路导线成本", cost);
+        resultMap.put("回路打断次数", breakNumber);
         return resultMap;
     }
 }

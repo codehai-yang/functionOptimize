@@ -74,11 +74,11 @@ public class ChangeElecLocation {
         int a=1;
 //
 //
-//        try (BufferedWriter writer = new BufferedWriter(new FileWriter(file))) {
-//            writer.write(s.toString());
-//        } catch (IOException e) {
-//            e.printStackTrace();
-//        }
+        try (BufferedWriter writer = new BufferedWriter(new FileWriter(file))) {
+            writer.write(s.toString());
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
     }
 
 
