@@ -1,10 +1,14 @@
 package HarnessPackOpti.DiagnoseLibrary;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+import HarnessPackOpti.JsonToMap;
+import HarnessPackOpti.ProjectInfoOutPut.ConfigOutput;
+
+import java.io.IOException;
+import java.util.*;
 
 public class CircuitDiagnoseLibrary {
+    public static Properties resource;
+
     /*
      回路起点用电器缺失 error
     回路终点用电器缺失 error
@@ -106,4 +110,43 @@ public class CircuitDiagnoseLibrary {
         }
         return startAppLack;
     }
+
+
+
+
+//    导线选型不存在
+    public List<String> wireTypeInexistence(List<Map<String, Object>> circuitList) throws Exception {
+        List<String> inexistenceList = new ArrayList<>();
+        ConfigOutput configOutput=new ConfigOutput();
+        String config = configOutput.getConfig();
+        JsonToMap jsonToMap = new JsonToMap();
+        Map<String, Object> mapFile = jsonToMap.TransJsonToMap(config);
+        List<String> wireType = (List<String>)mapFile.get("wireType");//导线选型
+        for (Map<String, Object> objectMap : circuitList) {
+            if ( !wireType.contains(objectMap.get("回路导线选型").toString())){
+                inexistenceList.add(objectMap.get("回路id").toString());
+            }
+        }
+        return inexistenceList;
+    }
+
+
+
+    public List<String> circuitPropertyError(List<Map<String, Object>> circuitList) throws Exception {
+        List<String> circuitPropertyList = new ArrayList<>();
+        ConfigOutput configOutput=new ConfigOutput();
+        String config = configOutput.getConfig();
+        JsonToMap jsonToMap = new JsonToMap();
+        Map<String, Object> mapFile = jsonToMap.TransJsonToMap(config);
+        List<String> circuitProperty = (List<String>)mapFile.get("circuitProperty");//导线选型
+        for (Map<String, Object> objectMap : circuitList) {
+            if(objectMap.get("回路属性")!=null && !objectMap.get("回路属性").toString().isEmpty()
+                    && !circuitProperty.contains(objectMap.get("回路属性").toString())){
+                circuitPropertyList.add(objectMap.get("回路id").toString());
+            }
+        }
+        return circuitPropertyList;
+    }
+
+
 }

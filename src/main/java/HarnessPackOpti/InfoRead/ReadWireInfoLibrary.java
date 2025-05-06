@@ -19,11 +19,11 @@ public class ReadWireInfoLibrary {
     public  Map<String,Map<String,String >> getElecFixedLocationLibrary() {
 
         try {
-            String filePath = "./data/DataCoopWithEB/WireInfo.xlsx";
-
-            FileInputStream inputStream = new FileInputStream(filePath);
-//            URL filePath = ReadWireInfoLibrary.class.getResource("/WireInfo.xlsx");//这里的路径是以斜杠 / 开头的，表示从类路径的根开始查找资源
-//            InputStream inputStream = filePath.openStream();
+//            String filePath = "./data/DataCoopWithEB/WireInfo.xlsx";
+//
+//            FileInputStream inputStream = new FileInputStream(filePath);
+            URL filePath = ReadWireInfoLibrary.class.getResource("/WireInfo.xlsx");//这里的路径是以斜杠 / 开头的，表示从类路径的根开始查找资源
+            InputStream inputStream = filePath.openStream();
             Workbook workbook = WorkbookFactory.create(inputStream);//URL转换为InputStream
             Sheet sheet = workbook.getSheetAt(0);
 
@@ -66,11 +66,10 @@ public class ReadWireInfoLibrary {
     public  Map<String,Double> getElecBusinessPrice() {
 
         try {
-            String filePath = "./data/DataCoopWithEB/WireInfo.xlsx";
-
-            FileInputStream inputStream = new FileInputStream(filePath);
-//            URL filePath = ReadWireInfoLibrary.class.getResource("/WireInfo.xlsx");//这里的路径是以斜杠 / 开头的，表示从类路径的根开始查找资源
-//            InputStream inputStream = filePath.openStream();
+//            String filePath = "./data/DataCoopWithEB/WireInfo.xlsx";
+//            FileInputStream inputStream = new FileInputStream(filePath);
+            URL filePath = ReadWireInfoLibrary.class.getResource("/WireInfo.xlsx");//这里的路径是以斜杠 / 开头的，表示从类路径的根开始查找资源
+            InputStream inputStream = filePath.openStream();
             Workbook workbook = WorkbookFactory.create(inputStream);//URL转换为InputStream
             Sheet sheet = workbook.getSheetAt(1);
 

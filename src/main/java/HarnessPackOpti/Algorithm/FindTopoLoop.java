@@ -7,19 +7,13 @@ import java.util.stream.Collectors;
 
 public class FindTopoLoop {
 
-    /**
-     *
-     * @param adj
-     * @param allPoint
-     * @param edgeList
-     * @return
-     */
+
     public List<List<String>> recognizeLoopNew(List<List<Integer>> adj, List<String> allPoint,
                                                List<Map<String, Object>> edgeList) {
         List<List<String>> recognizeLoop = new ArrayList<>();
 //        对分支进行循环
         for (Map<String, Object> objectMap : edgeList) {
-            if ( objectMap.get("分支打断").toString().equalsIgnoreCase("B")) {
+            if (objectMap.get("分支打断").toString().equalsIgnoreCase("S") || objectMap.get("分支打断").toString().equalsIgnoreCase("B")) {
                 continue;
             }
 //            获取到分支起点和分支终点

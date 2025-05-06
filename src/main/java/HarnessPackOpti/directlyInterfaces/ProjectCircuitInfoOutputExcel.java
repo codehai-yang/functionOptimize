@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
 
 public class ProjectCircuitInfoOutputExcel {
     public static void main(String[] args) throws Exception {
-        File file = new File("data/DataCoopWithEB/1113.txt");
+        File file = new File("data/DataCoopWithEB/20250428(下午).txt");
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
         ProjectCircuitInfoOutputExcel projectCircuitInfoOutput = new ProjectCircuitInfoOutputExcel();
         projectCircuitInfoOutput.projectCircuitInfoOutput(jsonContent);
@@ -586,12 +586,12 @@ public class ProjectCircuitInfoOutputExcel {
 
 
         Map<String, Object> resultMap = new HashMap<>();
-//        resultMap.put("systemCircuitInfo", systemCircuitInfo);
-//        resultMap.put("elecRelatedCircuitInfo", elecRelatedCircuitInfo);
-//        resultMap.put("elecInterfaceRelatedCircuitInfo", elecInterfaceRelatedCircuitInfo);
-//        resultMap.put("bundeleRelatedCircuitInfo", bundeleRelatedCircuitInfo);
-//        resultMap.put("circuitInfo", circuitInfo);
-//        resultMap.put("projectCircuitInfo", projectCircuitInfo);
+        resultMap.put("systemCircuitInfo", systemCircuitInfo);
+        resultMap.put("elecRelatedCircuitInfo", elecRelatedCircuitInfo);
+        resultMap.put("elecInterfaceRelatedCircuitInfo", elecInterfaceRelatedCircuitInfo);
+        resultMap.put("bundeleRelatedCircuitInfo", bundeleRelatedCircuitInfo);
+        resultMap.put("circuitInfo", circuitInfo);
+        resultMap.put("projectCircuitInfo", projectCircuitInfo);
 
 
 //        回路信息统计
@@ -604,17 +604,24 @@ public class ProjectCircuitInfoOutputExcel {
         Map<String, Map<String, Integer>> inlineStatistics = inlineStatistics(edges, bundeleRelatedCircuitInfo, circuitInfo);
 
 
-        resultMap.put("circuitStatistics", circuitStatistics);
-        resultMap.put("edgeStatistics", edgeStatistics);
-        resultMap.put("elecStatistics", elecStatistics);
-        resultMap.put("inlineStatistics", inlineStatistics);
+        Map<String, Map<String, Map<String, Object>>> specialStatistics = specialStatistics(elecBusinessPrice.keySet().stream().collect(Collectors.toList()), elecRelatedCircuitInfo, circuitInfo);
+
+
+        Map<String, Object> calculateStatistics = calculateStatistics(circuitStatistics, specialStatistics);
+
+
+//        resultMap.put("circuitStatistics", circuitStatistics);
+//        resultMap.put("edgeStatistics", edgeStatistics);
+//        resultMap.put("elecStatistics", elecStatistics);
+//        resultMap.put("inlineStatistics", inlineStatistics);
 
         DataWriterToExcel dataWriterToExcel = new DataWriterToExcel();
 
-        dataWriterToExcel.circuitStatistics(circuitStatistics);
+        dataWriterToExcel.circuitStatistics(calculateStatistics,specialStatistics);
         dataWriterToExcel.edgeStatistics(edgeStatistics);
         dataWriterToExcel.elecStatistics(elecStatistics);
         dataWriterToExcel.inlineStatistics(inlineStatistics);
+
 
         ObjectMapper objectMapper = new ObjectMapper();// 创建ObjectMapper实例
         String json = objectMapper.writeValueAsString(resultMap);// 将Map转换为JSON字符串
@@ -622,9 +629,124 @@ public class ProjectCircuitInfoOutputExcel {
         return json;
     }
 
+    /**
+     * @Description: 特殊信息统计
+     * @input:
+     * @inputExample:
+     * @Return:
+     */
+    public Map<String, Object> calculateStatistics(Map<String, Object> circuitStatistics,
+                                                 Map<String, Map<String, Map<String, Object>>> specialStatistics) {
+
+        List<String> collect = circuitStatistics.keySet().stream().collect(Collectors.toList());
+        for (String s : collect) {
+            Set<String> specialStatisticsSet = specialStatistics.keySet();
+            for (String s1 : specialStatisticsSet) {
+                Map<String, Map<String, Object>> map = specialStatistics.get(s1);
+                if (map.containsKey(s)) {
+                    Map<String, Object> map1 = (Map<String, Object>) circuitStatistics.get(s);
+                    Map<String, Object> map2 = map.get(s);
+                    map1.put("回路数量", (Integer) map1.get("回路数量") - (Integer) map2.get("回路数量"));
+                    map1.put("回路成本", (Double) map1.get("回路成本") - (Double) map2.get("回路成本"));
+                    map1.put("回路长度", (Double) map1.get("回路长度") - (Double) map2.get("回路长度"));
+                    map1.put("回路重量", (Double) map1.get("回路重量") - (Double) map2.get("回路重量"));
+
+                    map1.put("回路导线成本", (Double) map1.get("回路导线成本") - (Double) map2.get("回路导线成本"));
+                    map1.put("回路打断成本", (Double) map1.get("回路打断成本") - (Double) map2.get("回路打断成本"));
+                    map1.put("回路两端端子成本", (Double) map1.get("回路两端端子成本") - (Double) map2.get("回路两端端子成本"));
+                    map1.put("回路湿区成本加成", (Double) map1.get("回路湿区成本加成") - (Double) map2.get("回路湿区成本加成"));
+                    map1.put("湿区两端连接器成本补偿", (Double) map1.get("湿区两端连接器成本补偿") - (Double) map2.get("湿区两端连接器成本补偿"));
+                    map1.put("湿区两端防水塞成本补偿", (Double) map1.get("湿区两端防水塞成本补偿") - (Double) map2.get("湿区两端防水塞成本补偿"));
+                    map1.put("inline湿区连接器成本补偿", (Double) map1.get("inline湿区连接器成本补偿") - (Double) map2.get("inline湿区连接器成本补偿"));
+                    map1.put("inline湿区防水塞成本补偿", (Double) map1.get("inline湿区防水塞成本补偿") - (Double) map2.get("inline湿区防水塞成本补偿"));
+
+
+                }
+            }
+        }
+        return circuitStatistics;
+
+
+    }
+
 
     /**
-     * @Description: inline信息统计
+     * @Description: 特殊信息统计
+     * @input:
+     * @inputExample:
+     * @Return:
+     */
+    public Map<String, Map<String, Map<String, Object>>> specialStatistics(List<String> elecBusinessNameList,
+                                                                           Map<String, Object> elecRelatedCircuitInfo,
+                                                                           List<Map<String, Object>> circuitInfo) {
+        Map<String, Map<String, Map<String, Object>>> specialStatistics = new HashMap<>();
+
+        Map<String, Object> lowerCaseMap = elecRelatedCircuitInfo.entrySet()
+                .stream()
+                .collect(Collectors.toMap(
+                        entry -> entry.getKey().toLowerCase(),
+                        Map.Entry::getValue
+                ));
+
+        for (String s : elecBusinessNameList) {
+            if (lowerCaseMap.containsKey(s)) {
+                Map<String, Map<String, Object>> specialList = new HashMap<>();
+                Map<String, Object> objectMap = (Map<String, Object>) lowerCaseMap.get(s);
+                List<String> list = (List<String>) objectMap.get("circuitList");
+                for (Map<String, Object> map : circuitInfo) {
+                    String id = map.get("回路id").toString();
+                    if (list.contains(id)) {
+                        String wireType = map.get("导线选型").toString();
+                        if (specialList.containsKey(wireType)) {
+                            Map<String, Object> map1 = (Map<String, Object>) specialList.get(wireType);
+                            map1.put("回路数量", (Integer) map1.get("回路数量") +(Integer)map.get("回路打断次数")+ 1);
+                            map1.put("回路成本", (Double) map1.get("回路成本") + (Double) map.get("回路总成本"));
+                            map1.put("回路长度", (Double) map1.get("回路长度") + (Double) map.get("回路长度"));
+                            map1.put("回路重量", (Double) map1.get("回路重量") + (Double) map.get("回路重量"));
+
+
+                            map1.put("回路导线成本", (Double) map1.get("回路导线成本") + (Double) map.get("回路导线成本"));
+                            map1.put("回路打断成本", (Double) map1.get("回路打断成本") + (Double) map.get("回路打断成本"));
+                            map1.put("回路两端端子成本", (Double) map1.get("回路两端端子成本") + (Double) map.get("回路两端端子成本"));
+                            map1.put("回路湿区成本加成", (Double) map1.get("回路湿区成本加成") + (Double) map.get("回路湿区成本加成"));
+                            map1.put("湿区两端连接器成本补偿", (Double) map1.get("湿区两端连接器成本补偿") + (Double) map.get("湿区两端连接器成本补偿"));
+                            map1.put("湿区两端防水塞成本补偿", (Double) map1.get("湿区两端防水塞成本补偿") + (Double) map.get("湿区两端防水塞成本补偿"));
+                            map1.put("inline湿区连接器成本补偿", (Double) map1.get("inline湿区连接器成本补偿") + (Double) map.get("inline湿区连接器成本补偿"));
+                            map1.put("inline湿区防水塞成本补偿", (Double) map1.get("inline湿区防水塞成本补偿") + (Double) map.get("inline湿区防水塞成本补偿"));
+
+
+                        } else {
+                            Map<String, Object> detail = new HashMap<>();
+                            detail.put("回路数量", (Integer)map.get("回路打断次数")+1);
+                            detail.put("回路成本", (Double) map.get("回路总成本"));
+                            detail.put("回路长度", (Double) map.get("回路长度"));
+                            detail.put("回路重量", (Double) map.get("回路重量"));
+
+
+
+
+                            detail.put("回路导线成本", (Double) map.get("回路导线成本"));
+                            detail.put("回路打断成本", (Double) map.get("回路打断成本"));
+                            detail.put("回路两端端子成本", (Double) map.get("回路两端端子成本"));
+                            detail.put("回路湿区成本加成", (Double) map.get("回路湿区成本加成"));
+                            detail.put("湿区两端连接器成本补偿", (Double) map.get("湿区两端连接器成本补偿"));
+                            detail.put("湿区两端防水塞成本补偿", (Double) map.get("湿区两端防水塞成本补偿"));
+                            detail.put("inline湿区连接器成本补偿", (Double) map.get("inline湿区连接器成本补偿"));
+                            detail.put("inline湿区防水塞成本补偿", (Double) map.get("inline湿区防水塞成本补偿"));
+
+                            specialList.put(wireType, detail);
+                        }
+                    }
+                }
+                specialStatistics.put(s, specialList);
+            }
+        }
+        return specialStatistics;
+    }
+
+
+    /**
+     * @Description: elec信息统计
      * @input:
      * @inputExample:
      * @Return:
@@ -655,19 +777,19 @@ public class ProjectCircuitInfoOutputExcel {
                                 if (stringMapMap.containsKey(s1)) {
                                     Map<String, Integer> stringIntegerMap = stringMapMap.get(s1);
                                     if (stringIntegerMap.containsKey(map.get("导线选型").toString())) {
-                                        stringIntegerMap.put(map.get("导线选型").toString(), stringIntegerMap.get(map.get("导线选型").toString()) + (Integer) map.get("回路打断次数") + 1);
+                                        stringIntegerMap.put(map.get("导线选型").toString(), stringIntegerMap.get(map.get("导线选型").toString()) + 1);
                                     } else {
-                                        stringIntegerMap.put(map.get("导线选型").toString(), (Integer) map.get("回路打断次数") + 1);
+                                        stringIntegerMap.put(map.get("导线选型").toString(), 1);
                                     }
                                 } else {
                                     Map<String, Integer> numberMap = new HashMap<>();
-                                    numberMap.put(map.get("导线选型").toString(), (Integer) map.get("回路打断次数") + 1);
+                                    numberMap.put(map.get("导线选型").toString(), 1);
                                     stringMapMap.put(s1, numberMap);
                                 }
                             } else {
                                 Map<String, Map<String, Integer>> stringMapMap = new HashMap<>();
                                 Map<String, Integer> numberMap = new HashMap<>();
-                                numberMap.put(map.get("导线选型").toString(), (Integer) map.get("回路打断次数") + 1);
+                                numberMap.put(map.get("导线选型").toString(), 1);
                                 stringMapMap.put(s1, numberMap);
                                 elecStatistics.put(s, stringMapMap);
                             }
@@ -684,14 +806,14 @@ public class ProjectCircuitInfoOutputExcel {
                             Map<String, Map<String, Integer>> stringMapMap = (Map<String, Map<String, Integer>>) elecStatistics.get(s);
                             Map<String, Integer> stringIntegerMap = stringMapMap.get("暂未定义");
                             if (stringIntegerMap.containsKey(map.get("导线选型").toString())) {
-                                stringIntegerMap.put(map.get("导线选型").toString(), stringIntegerMap.get(map.get("导线选型").toString()) + (Integer) map.get("回路打断次数") + 1);
+                                stringIntegerMap.put(map.get("导线选型").toString(), stringIntegerMap.get(map.get("导线选型").toString()) + 1);
                             } else {
-                                stringIntegerMap.put(map.get("导线选型").toString(), (Integer) map.get("回路打断次数") + 1);
+                                stringIntegerMap.put(map.get("导线选型").toString(), 1);
                             }
                         } else {
                             Map<String, Map<String, Integer>> stringMapMap = new HashMap<>();
                             Map<String, Integer> numberMap = new HashMap<>();
-                            numberMap.put(map.get("导线选型").toString(), (Integer) map.get("回路打断次数") + 1);
+                            numberMap.put(map.get("导线选型").toString(), 1);
                             stringMapMap.put("暂未定义", numberMap);
                             elecStatistics.put(s, stringMapMap);
                         }
@@ -731,15 +853,15 @@ public class ProjectCircuitInfoOutputExcel {
                     if (inlineStatistics.containsKey(s)) {
                         Map<String, Integer> stringIntegerMap = inlineStatistics.get(s);
                         if (stringIntegerMap.containsKey(map.get("导线选型").toString())) {
-                            stringIntegerMap.put(map.get("导线选型").toString(), stringIntegerMap.get(map.get("导线选型").toString()) + (Integer) map.get("回路打断次数") + 1);
+                            stringIntegerMap.put(map.get("导线选型").toString(), stringIntegerMap.get(map.get("导线选型").toString()) + 1);
                         } else {
-                            stringIntegerMap.put(map.get("导线选型").toString(), (Integer) map.get("回路打断次数") + 1);
+                            stringIntegerMap.put(map.get("导线选型").toString(), 1);
                         }
 
 
                     } else {
                         Map<String, Integer> numberMap = new HashMap<>();
-                        numberMap.put(map.get("导线选型").toString(), (Integer) map.get("回路打断次数") + 1);
+                        numberMap.put(map.get("导线选型").toString(), 1);
                         inlineStatistics.put(s, numberMap);
                     }
 
@@ -751,8 +873,8 @@ public class ProjectCircuitInfoOutputExcel {
         Map<String, Map<String, Integer>> resultStatistics = new HashMap<>();
         for (Map<String, Object> edge : edges) {
             String id = edge.get("分支id编号").toString();
-            if (inlineStatistics.containsKey(id)){
-                resultStatistics.put(edge.get("分支名称").toString(),inlineStatistics.get(edge.get("分支id编号").toString()));
+            if (inlineStatistics.containsKey(id)) {
+                resultStatistics.put(edge.get("分支名称").toString(), inlineStatistics.get(edge.get("分支id编号").toString()));
             }
         }
         return resultStatistics;
@@ -765,9 +887,9 @@ public class ProjectCircuitInfoOutputExcel {
      * @inputExample:
      * @Return:
      */
-    public  List< Map<String, Object> > edgeStatistics(List<Map<String, Object>> edges, List<Map<String, Object>> appPositions) {
-       List< Map<String, Object> > circuitStatistics = new ArrayList<>();
-        Map<String, String> pointAppPositionsMap = pointAppPositions(appPositions);
+    public List<Map<String, Object>> edgeStatistics(List<Map<String, Object>> edges, List<Map<String, Object>> appPositions) {
+        List<Map<String, Object>> circuitStatistics = new ArrayList<>();
+        Map<String, List<String>> pointAppPositionsMap = pointAppPositions(appPositions);
         List<String> strPointName = new ArrayList<>();
         List<String> endPointName = new ArrayList<>();
         List<String> topologyStatusCode = new ArrayList<>();
@@ -799,6 +921,7 @@ public class ProjectCircuitInfoOutputExcel {
         for (List<String> list : breakRec) {
             Map<String, Object> map1 = new HashMap<>();
             int length = 0;
+            List<String> edgesNameList = new ArrayList<>();
             for (Map<String, Object> edge : edges) {
                 String StartPointName = edge.get("分支起点名称").toString();
                 String EndPointName = edge.get("分支终点名称").toString();
@@ -808,22 +931,24 @@ public class ProjectCircuitInfoOutputExcel {
                     } else {
                         length = length + Integer.parseInt(edge.get("参考长度").toString());
                     }
-                }else if (list.contains(StartPointName) || list.contains(EndPointName)){
+                    edgesNameList.add(edge.get("分支名称").toString());
+                } else if (list.contains(StartPointName) || list.contains(EndPointName)) {
                     if (edge.get("用户确认的分支长度") != null) {
-                        length = length + Integer.parseInt(edge.get("用户确认的分支长度").toString())/2;
+                        length = length + Integer.parseInt(edge.get("用户确认的分支长度").toString()) / 2;
                     } else {
-                        length = length + Integer.parseInt(edge.get("参考长度").toString())/2;
+                        length = length + Integer.parseInt(edge.get("参考长度").toString()) / 2;
                     }
                 }
             }
             List<String> appPositionsList = new ArrayList<>();
             for (String s : list) {
-                if (pointAppPositionsMap.containsKey(s)){
-                    appPositionsList.add(pointAppPositionsMap.get(s));
+                if (pointAppPositionsMap.containsKey(s)) {
+                    appPositionsList.addAll(pointAppPositionsMap.get(s));
                 }
 
             }
             double result = (double) length / 1000;
+            System.out.println(appPositionsList.size());
             map1.put("length", result);
             map1.put("appPosition", appPositionsList);
             circuitStatistics.add(map1);
@@ -846,16 +971,44 @@ public class ProjectCircuitInfoOutputExcel {
             String wireType = map.get("导线选型").toString();
             if (circuitStatistics.containsKey(wireType)) {
                 Map<String, Object> map1 = (Map<String, Object>) circuitStatistics.get(wireType);
-                map1.put("回路数量", (Integer) map1.get("回路数量") + (Integer) map.get("回路打断次数") + 1);
+                map1.put("回路数量", (Integer) map1.get("回路数量") +(Integer)map.get("回路打断次数")+ 1);
                 map1.put("回路成本", (Double) map1.get("回路成本") + (Double) map.get("回路总成本"));
                 map1.put("回路长度", (Double) map1.get("回路长度") + (Double) map.get("回路长度"));
                 map1.put("回路重量", (Double) map1.get("回路重量") + (Double) map.get("回路重量"));
+
+                map1.put("回路导线成本", (Double) map1.get("回路导线成本") + (Double) map.get("回路导线成本"));
+                map1.put("回路打断成本", (Double) map1.get("回路打断成本") + (Double) map.get("回路打断成本"));
+                map1.put("回路两端端子成本", (Double) map1.get("回路两端端子成本") + (Double) map.get("回路两端端子成本"));
+                map1.put("回路湿区成本加成", (Double) map1.get("回路湿区成本加成") + (Double) map.get("回路湿区成本加成"));
+                map1.put("湿区两端连接器成本补偿", (Double) map1.get("湿区两端连接器成本补偿") + (Double) map.get("湿区两端连接器成本补偿"));
+                map1.put("湿区两端防水塞成本补偿", (Double) map1.get("湿区两端防水塞成本补偿") + (Double) map.get("湿区两端防水塞成本补偿"));
+                map1.put("inline湿区连接器成本补偿", (Double) map1.get("inline湿区连接器成本补偿") + (Double) map.get("inline湿区连接器成本补偿"));
+                map1.put("inline湿区防水塞成本补偿", (Double) map1.get("inline湿区防水塞成本补偿") + (Double) map.get("inline湿区防水塞成本补偿"));
+
+
+
+
+
+
             } else {
                 Map<String, Object> map1 = new HashMap<>();
-                map1.put("回路数量", (Integer) map.get("回路打断次数") + 1);
+                map1.put("回路数量", (Integer)map.get("回路打断次数")+ 1);
                 map1.put("回路成本", (Double) map.get("回路总成本"));
                 map1.put("回路长度", (Double) map.get("回路长度"));
                 map1.put("回路重量", (Double) map.get("回路重量"));
+
+                map1.put("回路导线成本", (Double) map.get("回路导线成本"));
+                map1.put("回路打断成本", (Double) map.get("回路打断成本"));
+                map1.put("回路两端端子成本", (Double) map.get("回路两端端子成本"));
+                map1.put("回路湿区成本加成", (Double) map.get("回路湿区成本加成"));
+                map1.put("湿区两端连接器成本补偿", (Double) map.get("湿区两端连接器成本补偿"));
+                map1.put("湿区两端防水塞成本补偿", (Double) map.get("湿区两端防水塞成本补偿"));
+                map1.put("inline湿区连接器成本补偿", (Double) map.get("inline湿区连接器成本补偿"));
+                map1.put("inline湿区防水塞成本补偿", (Double) map.get("inline湿区防水塞成本补偿"));
+
+
+
+
                 circuitStatistics.put(wireType, map1);
             }
         }
@@ -2035,14 +2188,27 @@ public class ProjectCircuitInfoOutputExcel {
      * @input: appPositions  用电器位置信息
      * @Return: 返回接收到用电器名称对应的位置
      */
-    public Map<String, String> pointAppPositions(List<Map<String, Object>> appPositions) {
-        Map<String, String> pointAppPositions = new HashMap<>();
+    public Map<String, List<String>> pointAppPositions(List<Map<String, Object>> appPositions) {
+        Map<String, List<String>> pointAppPositions = new HashMap<>();
         for (Map<String, Object> appPosition : appPositions) {
             if (appPosition.get("用户更改后用电器位置名称") != null) {
-                pointAppPositions.put(appPosition.get("用户更改后用电器位置名称").toString(), appPosition.get("用电器名称").toString());
+                if (pointAppPositions.containsKey(appPosition.get("用户更改后用电器位置名称").toString())) {
+                    pointAppPositions.get(appPosition.get("用户更改后用电器位置名称").toString()).add(appPosition.get("用电器名称").toString());
+                } else {
+                    List<String> list = new ArrayList<>();
+                    list.add(appPosition.get("用电器名称").toString());
+                    pointAppPositions.put(appPosition.get("用户更改后用电器位置名称").toString(), list);
+                }
                 continue;
             } else if (appPosition.get("用户更改后用电器位置名称") == null && appPosition.get("用电器固化位置点名称") != null) {
-                pointAppPositions.put(appPosition.get("用电器固化位置点名称").toString(), appPosition.get("用电器名称").toString());
+
+                if (pointAppPositions.containsKey(appPosition.get("用电器固化位置点名称").toString())) {
+                    pointAppPositions.get(appPosition.get("用电器固化位置点名称").toString()).add(appPosition.get("用电器名称").toString());
+                } else {
+                    List<String> list = new ArrayList<>();
+                    list.add(appPosition.get("用电器名称").toString());
+                    pointAppPositions.put(appPosition.get("用电器固化位置点名称").toString(), list);
+                }
                 continue;
             }
         }

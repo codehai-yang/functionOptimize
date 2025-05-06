@@ -31,7 +31,7 @@ public class CalculateCircuitInfo {
 //        获取回路长度
         CalculatePathLength calculatePathLength = new CalculatePathLength();
         Map<String, Object> pathLength = calculatePathLength.calculatePathLength(edgeIdList, map);
-        double length = (Double) pathLength.get("长度")+150;
+        double length = (Double) pathLength.get("长度")+200;
 //        回路重量
         CalculatePathWireWeight calculatePathWireWeight = new CalculatePathWireWeight();
         double weight = calculatePathWireWeight.calculatePathWireWeight(wireType, length / 1000,elecFixedLocationLibrary);
@@ -77,7 +77,7 @@ public class CalculateCircuitInfo {
         resultMap.put("所有分支", edgeIdList);
         resultMap.put("所有分支名称", edgeNameList);
         resultMap.put("回路导线成本", cost);
-        resultMap.put("回路打断次数", breakNumber);
+		resultMap.put("回路打断次数", breakNumber);
         return resultMap;
     }
 }

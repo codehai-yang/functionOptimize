@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
 
 public class ProjectCircuitInfoOutput {
     public static void main(String[] args) throws Exception {
-        File file = new File("data/DataCoopWithEB/1022.txt");
+        File file = new File("data/DataCoopWithEB/20250428.txt");
         String jsonContent = new String(Files.readAllBytes(file.toPath()));//将文件中内容转为字符串
         ProjectCircuitInfoOutput projectCircuitInfoOutput = new ProjectCircuitInfoOutput();
         projectCircuitInfoOutput.projectCircuitInfoOutput(jsonContent);
@@ -597,7 +597,6 @@ public class ProjectCircuitInfoOutput {
         return json;
     }
 
-
     /**
      * @Description: 对当前所有回路进行一个分组
      * @input: projectInfo 解析完成的项目信息
@@ -951,7 +950,7 @@ public class ProjectCircuitInfoOutput {
             startName = findNode(start, appPositions);
             endName = findNode(end, appPositions);
         } else {
-            if (electricalSet.contains(start)) {
+            if (electricalSet.contains(start) && objectMap.containsKey(start)) {
                 if (twoMap.get("回路起点用电器接口编号") != null) {
                     String startAppPort = twoMap.get("回路起点用电器接口编号").toString();
                     if (objectMap.containsKey(start)) {
@@ -975,7 +974,7 @@ public class ProjectCircuitInfoOutput {
             } else {
                 startName = findNode(start, appPositions);
             }
-            if (electricalSet.contains(end)) {
+            if (electricalSet.contains(end) &&  objectMap.containsKey(end)) {
                 if (twoMap.get("回路终点用电器接口编号") != null) {
                     String endAppPort = twoMap.get("回路终点用电器接口编号").toString();
                     if (objectMap.containsKey(end)) {
@@ -1023,7 +1022,7 @@ public class ProjectCircuitInfoOutput {
 //               计算两端连接器干湿
                 String startParam = getWaterParam(listname.get(0), pointList);
                 String endParam = getWaterParam(listname.get(listname.size() - 1), pointList);
-                twoPointMsg.put("端子成本", Double.parseDouble(materialsMsg.get("导线打断成本（元/次）")));
+                twoPointMsg.put("端子成本", Double.parseDouble(materialsMsg.get("导线打断成本（元/次）")));//端子成本   实际上指的是导线打断成本
 //            回路两端湿区数量
                 Integer wetNumber = 0;
                 if ("w".toUpperCase().equals(startParam)) {
@@ -1147,7 +1146,7 @@ public class ProjectCircuitInfoOutput {
             for (Map<String, String> stringMap : multiLoopinfoMap) {
                 if (!stringMap.get("回路起点用电器").startsWith("[")) {
                     String elecName = stringMap.get("回路起点用电器");
-                    if (electricalSet.contains(elecName)) {
+                    if (electricalSet.contains(elecName) && objectMap.containsKey(elecName)) {
                         if (stringMap.get("回路起点用电器接口编号") != null) {
                             String startAppPort = stringMap.get("回路起点用电器接口编号");
                             Map<String, String> map1 = (Map<String, String>) objectMap.get(elecName);
@@ -1161,7 +1160,7 @@ public class ProjectCircuitInfoOutput {
                     }
                 } else {
                     String elecName = stringMap.get("回路终点用电器");
-                    if (electricalSet.contains(elecName)) {
+                    if (electricalSet.contains(elecName) && objectMap.containsKey(elecName)) {
                         if (stringMap.get("回路终点用电器接口编号") != null) {
                             String endAppPort = stringMap.get("回路终点用电器接口编号");
                             Map<String, String> map1 = (Map<String, String>) objectMap.get(elecName);
@@ -1247,7 +1246,7 @@ public class ProjectCircuitInfoOutput {
                         CalculateCircuitInfo acceptLoopInfo = new CalculateCircuitInfo();
                         List<String> listname = convertPathToNumbers(list, adjacencyMatrixGraph.getAllPoint());
                         Map<String, Object> twoPointMsg = acceptLoopInfo.calculateCircuitInfo(materials, listname, projectInfo, elecFixedLocationLibrary);
-                        twoPointMsg.put("端子成本", Double.parseDouble(materialsMsg.get("导线打断成本（元/次）")) / 2);
+                        twoPointMsg.put("端子成本", Double.parseDouble(materialsMsg.get("导线打断成本（元/次）")) / 2);//端子成本   实际上指的是导线打断成本
                         String startParam = getWaterParam(endName, pointList);
                         Integer wetNumber = 0;
                         if ("w".toUpperCase().equals(startParam)) {
@@ -1359,7 +1358,7 @@ public class ProjectCircuitInfoOutput {
                 List<String> list = new ArrayList<>();
                 list.add("");
                 Map<String, Object> twoPointMsg = acceptLoopInfo.calculateCircuitInfo(materials, list, projectInfo, elecFixedLocationLibrary);
-                twoPointMsg.put("端子成本", Double.parseDouble(materialsMsg.get("导线打断成本（元/次）")) / 2);
+                twoPointMsg.put("端子成本", Double.parseDouble(materialsMsg.get("导线打断成本（元/次）")) / 2);//端子成本   实际上指的是导线打断成本
                 String startParam = getWaterParam(endName, pointList);
                 Integer wetNumber = 0;
                 if ("w".toUpperCase().equals(startParam)) {

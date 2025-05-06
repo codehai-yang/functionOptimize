@@ -110,7 +110,7 @@ public class GenerateTopoGraph extends JFrame {
 //            } catch (IOException e) {
 //                throw new RuntimeException(e);
 //            }
-            g4.drawImage(backgroundImage, 50, 0, this);
+//            g4.drawImage(backgroundImage, 50, 0, this);
 
 
             //为小车设置前围板分界线
@@ -134,18 +134,18 @@ public class GenerateTopoGraph extends JFrame {
 
             //获取inline通道的起点坐标与终点坐标
 //            List<String> inlineTunnel = readPowDistriHarTunnel.getTunnelInfo().get(3);
-//            List<Double> unBroTunstrNodeCoordX = new ArrayList<>();
-//            List<Double> unBroTunstrNodeCoordY = new ArrayList<>();
-//            List<Double> unBroTunendNodeCoordX = new ArrayList<>();
-//            List<Double> unBroTunendNodeCoordY = new ArrayList<>();
-//            for (int i = 0; i < inlineInfo.size(); i++) {
-//                if (inlineInfo.get(i).equals("S")) {
-//                    unBroTunstrNodeCoordX.add(strNodeCoordinateX.get(i));
-//                    unBroTunstrNodeCoordY.add(-strNodeCoordinateY.get(i));
-//                    unBroTunendNodeCoordX.add(endNodeCoordinateX.get(i));
-//                    unBroTunendNodeCoordY.add(-endNodeCoordinateY.get(i));
-//                }
-//            }
+            List<Double> unBroTunstrNodeCoordX = new ArrayList<>();
+            List<Double> unBroTunstrNodeCoordY = new ArrayList<>();
+            List<Double> unBroTunendNodeCoordX = new ArrayList<>();
+            List<Double> unBroTunendNodeCoordY = new ArrayList<>();
+            for (int i = 0; i < inlineInfo.size(); i++) {
+                if (inlineInfo.get(i).equals("S")) {
+                    unBroTunstrNodeCoordX.add(strNodeCoordinateX.get(i));
+                    unBroTunstrNodeCoordY.add(-strNodeCoordinateY.get(i));
+                    unBroTunendNodeCoordX.add(endNodeCoordinateX.get(i));
+                    unBroTunendNodeCoordY.add(-endNodeCoordinateY.get(i));
+                }
+            }
 
             //每一个端点都用灰色显示作为背景
             for (int i = 0; i < strNodeCoordinateX.size(); i++) {
@@ -156,7 +156,7 @@ public class GenerateTopoGraph extends JFrame {
 
                 //画端点
                 int diameter = 3;//设置端点圆的直径
-//                g4.fillArc(X - diameter / 2, Y - diameter / 2, diameter, diameter, 0, 360);
+                g4.fillArc(X - diameter / 2, Y - diameter / 2, diameter, diameter, 0, 360);
             }
 
             //设置线宽
@@ -173,31 +173,31 @@ public class GenerateTopoGraph extends JFrame {
                 int endY = -endNodeCoordinateY.get(i).intValue() * topo_Y_scale + topo_Y_offset;
                 //画线
                 g4.drawLine(strX, strY, endX, endY);
-//                //画端点
-//                int diameter = 10;//设置端点圆的直径
+                //画端点
+                int diameter = 10;//设置端点圆的直径
                 g4.setColor(Color.RED);
-//                g4.fillArc(strX - diameter / 2, strY - diameter / 2, diameter, diameter, 0, 360);
-//                g4.fillArc(endX - diameter / 2, endY - diameter / 2, diameter, diameter, 0, 360);
+                g4.fillArc(strX - diameter / 2, strY - diameter / 2, diameter, diameter, 0, 360);
+                g4.fillArc(endX - diameter / 2, endY - diameter / 2, diameter, diameter, 0, 360);
             }
 
             //画打断的分支与端点，覆盖到所有分支上
-//            for (int i = 0; i < unBroTunstrNodeCoordX.size(); i++) {
-//                //设置分支颜色
-//                g4.setColor(Color.BLACK);
-//
-//                //坐标值String转int,坐标转换
-//                int strX = unBroTunstrNodeCoordX.get(i).intValue() * topo_X_scale + topo_X_offset;
-//                int strY = unBroTunstrNodeCoordY.get(i).intValue() * topo_Y_scale + topo_Y_offset;
-//                int endX = unBroTunendNodeCoordX.get(i).intValue() * topo_X_scale + topo_X_offset;
-//                int endY = unBroTunendNodeCoordY.get(i).intValue() * topo_Y_scale + topo_Y_offset;
-//                //画线
-//                g4.drawLine(strX, strY, endX, endY);
-//                //画端点
-//                int diameter = 10;//设置端点圆的直径
-//                g4.setColor(Color.RED);
-//                g4.fillArc(strX - diameter / 2, strY - diameter / 2, diameter, diameter, 0, 360);
-//                g4.fillArc(endX - diameter / 2, endY - diameter / 2, diameter, diameter, 0, 360);
-//            }
+            for (int i = 0; i < unBroTunstrNodeCoordX.size(); i++) {
+                //设置分支颜色
+                g4.setColor(Color.BLACK);
+
+                //坐标值String转int,坐标转换
+                int strX = unBroTunstrNodeCoordX.get(i).intValue() * topo_X_scale + topo_X_offset;
+                int strY = unBroTunstrNodeCoordY.get(i).intValue() * topo_Y_scale + topo_Y_offset;
+                int endX = unBroTunendNodeCoordX.get(i).intValue() * topo_X_scale + topo_X_offset;
+                int endY = unBroTunendNodeCoordY.get(i).intValue() * topo_Y_scale + topo_Y_offset;
+                //画线
+                g4.drawLine(strX, strY, endX, endY);
+                //画端点
+                int diameter = 10;//设置端点圆的直径
+                g4.setColor(Color.RED);
+                g4.fillArc(strX - diameter / 2, strY - diameter / 2, diameter, diameter, 0, 360);
+                g4.fillArc(endX - diameter / 2, endY - diameter / 2, diameter, diameter, 0, 360);
+            }
 
             //显示分支两侧侧点的名字
             for (int i = 0; i < strNodeCoordinateX.size(); i++) {
@@ -205,7 +205,7 @@ public class GenerateTopoGraph extends JFrame {
                 int X = strEndNodeCoordinateX.get(i).intValue() * topo_X_scale + topo_X_offset;
                 int Y = -strEndNodeCoordinateY.get(i).intValue() * topo_Y_scale + topo_Y_offset;
                 //创建字体
-                Font font = new Font("宋体", Font.BOLD, 10 );
+                Font font = new Font("宋体", Font.BOLD, 12);
                 g4.setFont(font);
                 //字体颜色
 //                Random c= new Random();
@@ -219,6 +219,8 @@ public class GenerateTopoGraph extends JFrame {
                 g4.drawString(strEndNode.get(i), X+5*PosNegOne, Y+5*PosNegOne);
 //                g4.drawString(strEndNode.get(i), X, Y);
             }
+
+
 
         }
     }

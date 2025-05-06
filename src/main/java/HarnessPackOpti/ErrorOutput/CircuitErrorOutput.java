@@ -44,7 +44,15 @@ public class CircuitErrorOutput {
 //    回路终点用电器接口编号缺失 warning
       List<String> endElecInterfaceLack = circuitDiagnoseLibrary.endElecInterfaceLack(mapList);
       listMap.put("回路终点用电器接口编号缺失-warn",endElecInterfaceLack);
+      List<String> circuitPropertyError = circuitDiagnoseLibrary.circuitPropertyError(mapList);
+      listMap.put("回路属性选择不存在-error",circuitPropertyError);
 
+      if(wireTypeLack.size()==0){
+        List<String> wireTypeInexistence = circuitDiagnoseLibrary.wireTypeInexistence(mapList);
+        listMap.put("回路导线选型不存在-error",wireTypeInexistence);
+      }else {
+        listMap.put("回路导线选型不存在-error",null);
+      }
         //将bunLenErrorMap转为json文件
         ObjectMapper objectMapper = new ObjectMapper();// 创建ObjectMapper实例
         String json = objectMapper.writeValueAsString(listMap);// 将Map转换为JSON字符串
